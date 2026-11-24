@@ -105,6 +105,8 @@ affix.ward_lightning.name = Stormward
 affix.ward_lightning.desc = Takes less damage from lightning.
 affix.ward_water.name = Waterward
 affix.ward_water.desc = Takes less damage from water.
+affix.ward_life.name = Lifeward
+affix.ward_life.desc = Takes less damage from life magic.
 affix.rallying.name = Rallying
 affix.rallying.desc = Lets out a war cry that drives itself and the creatures around it into a frenzy. Stop it before it finishes, or step away.
 

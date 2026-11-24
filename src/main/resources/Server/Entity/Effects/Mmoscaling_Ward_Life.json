@@ -1,0 +1,13 @@
+{
+  "$Comment": "Life is ziggfreed-common's damage type, beside the game's own; this mod depends on that library, so the type is always loaded.",
+  "DamageResistance": {
+    "Life": [
+      {
+        "CalculationType": "Percent",
+        "Amount": 0.4
+      }
+    ]
+  },
+  "OverlapBehavior": "Extend",
+  "Infinite": true
+}
