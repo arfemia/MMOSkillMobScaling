@@ -65,6 +65,44 @@ public record SpawnDifficulty(double place, double stat, double roll) {
         return Math.min(1.0, statShare);
     }
 
+    /** The most a rarity-chance boost may be set to: the boost is a share of the base chance, held to {@code [0, 1]}. */
+    public static final double MAX_CHANCE_BOOST = 1.0;
+
+    /** A rarity-chance boost as the spawn reads it: held to {@code [0, MAX_CHANCE_BOOST]}, a non-number reads as 0. */
+    public static double clampChanceBoost(double boost) {
+        return !(boost > 0.0) ? 0.0 : Math.min(MAX_CHANCE_BOOST, boost);
+    }
+
+    /**
+     * How strong the group is, from 0 to 1: its move over the place ({@link #groupDelta}, the one reading the
+     * tier choice rolls on) as a fraction of the band it may move in. 0 for no group, a group that only softens
+     * the roll, or no band; 1 for a group that pushes the roll the whole band.
+     */
+    public double groupStrength(double bandWidth) {
+        return strengthOf(groupDelta(), bandWidth);
+    }
+
+    /** {@link #groupStrength} from a bare group delta. */
+    public static double strengthOf(double groupDelta, double bandWidth) {
+        if (!(groupDelta > 0.0) || !(bandWidth > 0.0)) {
+            return 0.0; // NaN, a negative, zero or no band: no group strength
+        }
+        return Math.min(1.0, groupDelta / bandWidth);
+    }
+
+    /**
+     * The chance a spawn is special at all (any rarity tier, before the tier pick): the base chance, raised by
+     * {@code boost} (a share of the base, held to {@code [0, MAX_CHANCE_BOOST]}) times the group's strength, so a
+     * group of strength 1 meets {@code base * (1 + boost)} and no group meets exactly {@code base}. Never above 1,
+     * never below the base.
+     */
+    public static double boostedChance(double baseChance, double strength, double boost) {
+        double base = Math.max(0.0, Math.min(1.0, baseChance));
+        double b = clampChanceBoost(boost);
+        double s = !(strength > 0.0) ? 0.0 : Math.min(1.0, strength);
+        return Math.min(1.0, base * (1.0 + b * s));
+    }
+
     /** What the group adds to the roll over the place (negative only where a weaker group may soften it). */
     public double groupDelta() {
         return roll - place;

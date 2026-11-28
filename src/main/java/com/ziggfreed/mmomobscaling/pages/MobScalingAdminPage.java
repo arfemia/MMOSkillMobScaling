@@ -200,6 +200,7 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
     private static final String LEAF_MAX_CAP = "Difficulty.MaxCap";
     private static final String LEAF_ONLY_RAISE = "OpenWorld.OnlyRaiseDifficulty";
     private static final String LEAF_STAT_SHARE = "OpenWorld.GroupDeltaStatShare";
+    private static final String LEAF_RARITY_BOOST = "OpenWorld.GroupRarityChanceBoost";
     private static final String LEAF_PARTY_ENABLED = "Party.Enabled";
 
     // The 9 named corner presets (technical ids, shown literally in the position dropdowns).
@@ -1337,6 +1338,7 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
         seed.put("regionSize", String.valueOf(cfg.getRegionSizeChunks()));
         seed.put("bandWidth", num(cfg.getGroupDeltaBandWidth()));
         seed.put("statShare", num(cfg.getGroupDeltaStatShare()));
+        seed.put("rarityBoost", num(cfg.getGroupRarityChanceBoost()));
         seed.put("onlyRaise", onOff(cfg.isOnlyRaiseDifficulty()));
         PartyRule party = cfg.partyRule();
         seed.put("partyEnabled", onOff(party.enabled()));
@@ -1417,6 +1419,7 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
         seed.put("wRegionSize", intOrBlank(ow == null ? null : ow.getRegionSizeChunks()));
         seed.put("wBandWidth", numOrBlank(ow == null ? null : ow.getGroupDeltaBandWidth()));
         seed.put("wStatShare", numOrBlank(ow == null ? null : ow.getGroupDeltaStatShare()));
+        seed.put("wRarityBoost", numOrBlank(ow == null ? null : ow.getGroupRarityChanceBoost()));
         seed.put("wOnlyRaise", triOrInherit(ow == null ? null : ow.getOnlyRaiseDifficulty()));
         Party party = ws == null ? null : ws.getParty();
         seed.put("wPartyEnabled", triOrInherit(party == null ? null : party.getEnabled()));
@@ -1575,6 +1578,8 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
                 ? ow.getGroupDeltaBandWidth() : cfg.getGroupDeltaBandWidth())));
         m.put("wStatShare", Message.raw(num(ow != null && ow.getGroupDeltaStatShare() != null
                 ? SpawnDifficulty.share(ow.getGroupDeltaStatShare()) : cfg.getGroupDeltaStatShare())));
+        m.put("wRarityBoost", Message.raw(num(ow != null && ow.getGroupRarityChanceBoost() != null
+                ? SpawnDifficulty.clampChanceBoost(ow.getGroupRarityChanceBoost()) : cfg.getGroupRarityChanceBoost())));
         m.put("wRegionSize", Message.raw(String.valueOf(ow != null && ow.getRegionSizeChunks() != null
                 ? ow.getRegionSizeChunks() : cfg.getRegionSizeChunks())));
         m.put("wOnlyRaise", onOffDisplay(ow != null && ow.getOnlyRaiseDifficulty() != null
@@ -1757,6 +1762,8 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
                 .withHint("mmomobscaling.ui.hint.band_width"));
         s.add(FieldSpec.chance("statShare", LEAF_STAT_SHARE, "mmomobscaling.ui.global.stat_share")
                 .withHint("mmomobscaling.ui.hint.stat_share"));
+        s.add(FieldSpec.chance("rarityBoost", LEAF_RARITY_BOOST, "mmomobscaling.ui.global.rarity_boost")
+                .withHint("mmomobscaling.ui.hint.rarity_boost"));
         s.add(FieldSpec.toggle("onlyRaise", "mmomobscaling.ui.global.only_raise").withHint("mmomobscaling.ui.hint.only_raise"));
         s.add(FieldSpec.header("hdrParty", "mmomobscaling.ui.global.party_header"));
         s.add(FieldSpec.toggle("partyEnabled", "mmomobscaling.ui.global.party_enabled")
@@ -1864,6 +1871,8 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
                 .withHint("mmomobscaling.ui.hint.band_width"));
         s.add(FieldSpec.chance("wStatShare", LEAF_STAT_SHARE, "mmomobscaling.ui.global.stat_share")
                 .withHint("mmomobscaling.ui.hint.stat_share"));
+        s.add(FieldSpec.chance("wRarityBoost", LEAF_RARITY_BOOST, "mmomobscaling.ui.global.rarity_boost")
+                .withHint("mmomobscaling.ui.hint.rarity_boost"));
         s.add(FieldSpec.tristate("wOnlyRaise", LEAF_ONLY_RAISE, "mmomobscaling.ui.global.only_raise")
                 .withHint("mmomobscaling.ui.hint.w_only_raise"));
         s.add(FieldSpec.header("wHdrParty", "mmomobscaling.ui.global.party_header"));

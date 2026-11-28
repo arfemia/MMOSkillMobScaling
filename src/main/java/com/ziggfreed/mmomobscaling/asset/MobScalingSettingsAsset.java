@@ -248,6 +248,17 @@ public final class MobScalingSettingsAsset
                         + " raises health and damage as well, by as much as it moves what mobs roll. Between the"
                         + " two blends: 0.5 gives health and damage half the group's move.")
                 .add()
+                // How much more often a spawn is special at all for a strong group (the tier choice already rises
+                // with the group; this is the chance of being special in the first place).
+                .append(new KeyedCodec<>("GroupRarityChanceBoost", Codec.DOUBLE, false),
+                        (o, v) -> o.groupRarityChanceBoost = v, o -> o.groupRarityChanceBoost)
+                .metadata(EditorSchema.defaultValue(0.5))
+                .documentation("How much more often a spawn is a Rare, Epic or Legendary mob (any special tier) when a"
+                        + " strong group is nearby, from 0 to 1, as a share of the normal special chance. The boost"
+                        + " grows with how far the group lifts what mobs roll, up to the full amount at"
+                        + " GroupDeltaBandWidth. 0 turns it off: the special chance is the same whoever walks up."
+                        + " 0.5 lets the strongest group meet special mobs 1.5 times as often.")
+                .add()
                 .build();
 
         @Nullable private String aggregationMode;
@@ -257,6 +268,7 @@ public final class MobScalingSettingsAsset
         @Nullable private Boolean playerScalingEnabled;
         @Nullable private Double playerScalingStartRingBlocks;
         @Nullable private Double groupDeltaStatShare;
+        @Nullable private Double groupRarityChanceBoost;
 
         @Nullable public String getAggregationMode() { return aggregationMode; }
         @Nullable public Integer getRegionSizeChunks() { return regionSizeChunks; }
@@ -265,6 +277,7 @@ public final class MobScalingSettingsAsset
         @Nullable public Boolean getPlayerScalingEnabled() { return playerScalingEnabled; }
         @Nullable public Double getPlayerScalingStartRingBlocks() { return playerScalingStartRingBlocks; }
         @Nullable public Double getGroupDeltaStatShare() { return groupDeltaStatShare; }
+        @Nullable public Double getGroupRarityChanceBoost() { return groupRarityChanceBoost; }
     }
 
     /**

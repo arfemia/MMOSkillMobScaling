@@ -212,6 +212,12 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
                 ? SpawnDifficulty.share(o.getGroupDeltaStatShare()) : g.getGroupDeltaStatShare();
     }
 
+    @Override public double getGroupRarityChanceBoost() {
+        OpenWorld o = ow();
+        return o != null && o.getGroupRarityChanceBoost() != null
+                ? SpawnDifficulty.clampChanceBoost(o.getGroupRarityChanceBoost()) : g.getGroupRarityChanceBoost();
+    }
+
     @Override public boolean isOnlyRaiseDifficulty() {
         OpenWorld o = ow();
         return o != null && o.getOnlyRaiseDifficulty() != null

@@ -144,4 +144,33 @@ class SpawnDifficultyTest {
         assertTrue(resolve(place, pairPower, 1.0).stat() > resolve(place, alonePower, 1.0).stat(),
                 "at share 1 the group's power reaches health and damage again");
     }
+
+    @Test
+    void theSpecialChanceRisesWithGroupStrengthAndNeverPastTheOwnersMaximum() {
+        double base = 0.2;
+        double boost = 0.5;
+        assertEquals(base, SpawnDifficulty.boostedChance(base, 0.0, boost), 1e-12, "no group strength is the base chance");
+        assertEquals(base, SpawnDifficulty.boostedChance(base, 1.0, 0.0), 1e-12, "boost 0 is off");
+
+        double last = base;
+        for (double s = 0.0; s <= 1.0; s += 0.1) {
+            double c = SpawnDifficulty.boostedChance(base, s, boost);
+            assertTrue(c >= last - 1e-12, "monotone in strength");
+            assertTrue(c <= base * (1.0 + boost) + 1e-12, "never above base times one plus the boost");
+            last = c;
+        }
+        assertEquals(base * (1.0 + boost), SpawnDifficulty.boostedChance(base, 5.0, boost), 1e-12,
+                "a strength past 1 is held at 1");
+        assertEquals(base * (1.0 + SpawnDifficulty.MAX_CHANCE_BOOST), SpawnDifficulty.boostedChance(base, 1.0, 9.0), 1e-12,
+                "a boost past its range is held");
+        assertEquals(1.0, SpawnDifficulty.boostedChance(0.9, 1.0, 1.0), 1e-12, "a chance never passes 1");
+    }
+
+    @Test
+    void groupStrengthIsTheRollsMoveOverThePlaceAcrossTheBand() {
+        assertEquals(0.0, resolve(40.0, 10.0, 0.0).groupStrength(BAND), 1e-12, "a weak group adds nothing");
+        assertEquals(0.0, SpawnDifficulty.placeOnly(40.0).groupStrength(BAND), 1e-12, "no group");
+        assertEquals(0.0, SpawnDifficulty.strengthOf(10.0, 0.0), 1e-12, "no band, no strength");
+        assertEquals(1.0, resolve(40.0, 500.0, 0.0).groupStrength(BAND), 1e-12, "a full-band move is strength 1");
+    }
 }

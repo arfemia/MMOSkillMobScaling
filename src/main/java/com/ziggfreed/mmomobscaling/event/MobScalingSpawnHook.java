@@ -218,7 +218,11 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
                         settings.getDifficultyMaxCap(), settings.isOnlyRaiseDifficulty(),
                         settings.getGroupDeltaStatShare())
                 : SpawnDifficulty.placeOnly(floor.effectiveFloor());
-        return new SpawnScaling(difficulty, floor.raritySpawnChance(), floor.zoneName(),
+        // How often a spawn is special at all rises with the same group strength the tier choice rolls on
+        // (the roll's move over the place, over the band); a spawn with no group delta keeps the place's chance.
+        double specialChance = SpawnDifficulty.boostedChance(floor.raritySpawnChance(),
+                difficulty.groupStrength(settings.getGroupDeltaBandWidth()), settings.getGroupRarityChanceBoost());
+        return new SpawnScaling(difficulty, specialChance, floor.zoneName(),
                 floor.baseFloor(), floor.escalationBonus(), floor.effectiveFloor(), regionPower,
                 floor.biomeName(), floor.insideStartRing(), playerScalingApplied, floor.distanceFromSpawn());
     }

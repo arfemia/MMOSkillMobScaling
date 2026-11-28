@@ -92,6 +92,14 @@ public interface SpawnScalingSettings {
      */
     double getGroupDeltaStatShare();
 
+    /**
+     * How much more often a spawn is special at all (any rarity tier) for the strongest group, as a share of the
+     * base chance ({@code OpenWorld.GroupRarityChanceBoost}, in {@code [0, 1]}): 0 is off (the base chance
+     * whatever the group), 0.5 gives a group that moves the roll the whole band 1.5 times the base chance
+     * ({@code scaling/SpawnDifficulty#boostedChance}).
+     */
+    double getGroupRarityChanceBoost();
+
     /** When true, the group delta may only RAISE difficulty over the floor, never soften it. */
     boolean isOnlyRaiseDifficulty();
 

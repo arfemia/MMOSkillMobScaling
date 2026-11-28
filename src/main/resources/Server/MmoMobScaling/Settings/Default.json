@@ -10,7 +10,8 @@
     "OnlyRaiseDifficulty": true,
     "PlayerScalingEnabled": true,
     "PlayerScalingStartRingBlocks": 5000.0,
-    "GroupDeltaStatShare": 0.0
+    "GroupDeltaStatShare": 0.0,
+    "GroupRarityChanceBoost": 0.5
   },
   "Difficulty": {
     "Floor": 30.0,
