@@ -1,6 +1,6 @@
 # pages/
 
-- `/mobscaling ui` is the only entry point.
+- `MobScalingAdminPage.open` is the one way the page opens: `/mobscaling ui` and the owner menu's tile (`MobScalingOwnerMenu`, `/zigadmin`) both call it, and its constructor is private. A screen of settings that is only leaves over an owner file is an owner form (`Server/ZiggfreedCommon/OwnerForms/MmoMobScaling/`), never a tab here.
 - A new knob is a `FieldSpec` in the matching `buildXSpecs()` list plus label and hint keys in en-US, which the release's lang wave carries into the other eight locales (the MMO's `LangKeyParityTest` fails a gap under `-PlangGate`; `ScalingLangTest` checks each translation's placeholders); never a hand-written `.ui` row or a new `EventData` key.
 - Never reopen the page; answer every event with a partial `sendUpdate`.
 - Editors seed from the authored body (`authoredById`), never the `Parent`-merged view, or a save materializes inherited leaves.

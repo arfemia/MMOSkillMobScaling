@@ -1,0 +1,36 @@
+{
+  "$Comment": "Mob Scaling's Casters screen on the owner menu (/zigadmin): one row per caster roster, the shipped example and any a pack or a file in mods/MmoMobScaling/casters adds. Each opens whether it is on and which mob role it targets. Every setting is saved into mods/MmoMobScaling/casters.json under the roster's id, which lays over the roster files per leaf; Reset takes yours back out. A roster's list of abilities is written in its roster file. Every word is a key of mmomobscaling.lang.",
+  "Title": "mmomobscaling.form.caster.title",
+  "Description": "mmomobscaling.form.caster.desc",
+  "Icon": "Weapon_Staff_Crystal_Ice",
+  "Section": "mmomobscaling",
+  "Order": 130,
+  "File": "MmoMobScaling/casters.json",
+  "Entries": {},
+  "Sections": [
+    {
+      "Heading": "mmomobscaling.form.caster.heading.main",
+      "Note": "mmomobscaling.form.caster.note.main",
+      "Fields": [
+        {
+          "Path": "Enabled",
+          "Kind": "Switch",
+          "Label": "mmomobscaling.form.caster.enabled",
+          "Hint": "mmomobscaling.form.caster.enabled.hint"
+        },
+        {
+          "Path": "Role.Id",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.caster.role_id",
+          "Hint": "mmomobscaling.form.caster.role_id.hint"
+        },
+        {
+          "Path": "Role.Glob",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.caster.role_glob",
+          "Hint": "mmomobscaling.form.caster.role_glob.hint"
+        }
+      ]
+    }
+  ]
+}

@@ -1,19 +1,31 @@
 package com.ziggfreed.mmomobscaling.config;
 
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.bson.BsonBoolean;
+import org.bson.BsonDocument;
+import org.bson.BsonString;
+import org.bson.BsonValue;
+
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.hypixel.hytale.logger.HytaleLogger;
+import com.ziggfreed.common.asset.OwnerLayerReader;
+import com.ziggfreed.common.owner.OwnerFileBinding;
 import com.ziggfreed.mmomobscaling.asset.CasterRosterAsset;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 
@@ -32,6 +44,12 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
  * nothing ships must carry its own {@code Role}, and one that does not is skipped with a warning. Delete a
  * file and the shipped roster stands again on the next refold. The layer refolds on the caster store's
  * {@code LoadedAssetsEvent}, once the shipped rosters a partial file inherits from have landed.
+ *
+ * <p><b>The owner form's file.</b> The Mob Scaling owner form {@code Mmoscaling_Casters} ({@code /zigadmin}) writes one
+ * more owner file, {@code mods/MmoMobScaling/casters.json}, a map from a roster id to the leaves it changes
+ * ({@code {"Demo_Boss_Caster": {"Enabled": true}}}), because a form edits one file and this folder is many. It is
+ * laid over the folder's result per leaf, so a form save wins over a hand-written file of the same roster. A roster's
+ * {@code Abilities} list stays in a roster file: a form has no control for a list of ability rows.
  */
 public final class CasterOwnerLayer {
 
@@ -136,8 +154,134 @@ public final class CasterOwnerLayer {
                 ids.add(e.getKey());
             }
         }
+        Path formFile = formFile();
+        JsonObject formRoot = formFile == null ? null : OwnerLayerReader.readEntries("mobscaling", formFile);
+        if (formRoot != null) {
+            for (Map.Entry<String, JsonElement> e : formRoot.entrySet()) {
+                if (e.getKey().startsWith("$") || !e.getValue().isJsonObject()) {
+                    continue;
+                }
+                String key = OwnerFiles.idKey(e.getKey());
+                CasterRoster below = layer.containsKey(key) ? layer.get(key) : config.packRoster(key);
+                CasterRoster roster = overlay(key, e.getValue().getAsJsonObject(), below);
+                if (roster != null) {
+                    layer.put(key, roster);
+                    ids.add(key);
+                }
+            }
+        }
         this.ownerIds = Collections.unmodifiableSet(ids);
         config.mergeOwnerLayer(layer);
+    }
+
+    /** The owner form's file, {@code casters.json} beside the roster folder; null with no owner dir (tests). */
+    @Nullable
+    private Path formFile() {
+        Path dir = this.ownerDir;
+        return dir == null ? null : dir.resolveSibling(FORM_FILE);
+    }
+
+    /** The owner file's name the owner form writes, beside {@code mob-scaling.json}. */
+    public static final String FORM_FILE = "casters.json";
+
+    /** The owner file's id as an owner form names it: its path under {@code mods/}. */
+    public static final String BINDING = "MmoMobScaling/" + FORM_FILE;
+
+    /**
+     * The binding the owner form writes through (registered once at setup): the form's file, id-keyed, one entry per
+     * roster, written through the roster store's own entry writer and read back by a refold of the layer. A roster
+     * reads as {@code Enabled} and {@code Role} ({@code Id} or {@code Glob}), what a form can address.
+     */
+    @Nonnull
+    public static OwnerFileBinding binding(@Nonnull Runnable rebuild) {
+        CasterRosterConfig config = CasterRosterConfig.getInstance();
+        Supplier<Path> file = () -> {
+            Path dir = INSTANCE.ownerDir;
+            return dir != null ? dir.resolveSibling(FORM_FILE) : Paths.get("mods", "MmoMobScaling", FORM_FILE);
+        };
+        OwnerFileBinding.Entries entries = new OwnerFileBinding.Entries() {
+            @Override
+            @Nonnull
+            public List<String> ids() {
+                List<String> out = new ArrayList<>();
+                for (CasterRoster roster : config.all().values()) {
+                    out.add(roster.id());
+                }
+                return out;
+            }
+
+            @Override
+            public boolean hasBelow(@Nonnull String id) {
+                return config.packRoster(id) != null;
+            }
+
+            @Override
+            @Nullable
+            public BsonDocument resolved(@Nonnull String id) {
+                CasterRoster roster = config.resolve(id);
+                return roster == null ? null : document(roster);
+            }
+
+            @Override
+            public boolean accepts(@Nullable String id) {
+                return config.acceptsOwnerEntryId(id);
+            }
+
+            @Override
+            public boolean put(@Nonnull Path path, @Nonnull String id, @Nonnull Map<String, Object> leaves) {
+                return config.putOwnerLeaves(path, id, leaves);
+            }
+
+            @Override
+            public boolean remove(@Nonnull Path path, @Nonnull String id) {
+                return config.removeOwnerEntry(path, id);
+            }
+        };
+        return OwnerFileBinding.builder(BINDING, file)
+                .entries(entries)
+                .below((entry, path) -> {
+                    CasterRoster below = entry == null ? null : config.packRoster(entry);
+                    return below == null ? null : leafOf(document(below), path);
+                })
+                .reload(() -> {
+                    INSTANCE.refold();
+                    rebuild.run();
+                })
+                .build();
+    }
+
+    /** The boolean or string leaf at a dotted path of {@code doc}; null when absent. */
+    @Nullable
+    private static Object leafOf(@Nonnull BsonDocument doc, @Nonnull String path) {
+        BsonValue cursor = doc;
+        for (String part : path.split("[.]")) {
+            if (cursor == null || !cursor.isDocument()) {
+                return null;
+            }
+            cursor = cursor.asDocument().get(part);
+        }
+        if (cursor == null) {
+            return null;
+        }
+        return cursor.isBoolean() ? (Object) cursor.asBoolean().getValue()
+                : cursor.isString() ? cursor.asString().getValue() : null;
+    }
+
+    /** A roster as the leaves a form addresses: {@code Enabled}, and {@code Role.Id} or {@code Role.Glob}. */
+    @Nonnull
+    static BsonDocument document(@Nonnull CasterRoster roster) {
+        BsonDocument role = new BsonDocument();
+        if (roster.hasRoleId()) {
+            role.put("Id", new BsonString(roster.roleId()));
+        }
+        if (roster.hasRoleGlob()) {
+            role.put("Glob", new BsonString(roster.roleGlob()));
+        }
+        BsonDocument doc = new BsonDocument("Enabled", new BsonBoolean(roster.enabled()));
+        if (!role.isEmpty()) {
+            doc.put("Role", role);
+        }
+        return doc;
     }
 
     /**

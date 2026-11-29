@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
  * (another crier's) holds its own cry until the buff runs out, as the game's scrapper does.
  *
  * <p>Pure data: every number is authored on the affix asset (its owner layer, {@code mods/MmoMobScaling/affixes.json},
- * and the CommonLib owner form {@code Mmoscaling_Affix_Cries} edit it). Sanitised here so a bad value never stalls a
+ * and the CommonLib owner form {@code Mmoscaling_Affixes} edit it). Sanitised here so a bad value never stalls a
  * mob: no negative time or reach, a repeat window that is never backwards.
  *
  * @param windupSeconds    how long the mob cries before the buff lands (0 lands it at once)

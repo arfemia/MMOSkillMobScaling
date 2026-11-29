@@ -143,7 +143,7 @@ public final class MobScalingCommand extends CommandBase {
                 if (p == null) {
                     return;
                 }
-                p.getPageManager().openCustomPage(ref, store, new MobScalingAdminPage(player));
+                MobScalingAdminPage.open(ref, store, p, player);
             } catch (Throwable t) {
                 safeWarn("ui open failed: " + t);
             }

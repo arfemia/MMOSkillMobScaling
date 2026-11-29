@@ -43,6 +43,7 @@ import com.ziggfreed.mmomobscaling.event.MobScalingRollSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingSpawnHook;
 import com.ziggfreed.mmomobscaling.factor.EncounterPowerFill;
 import com.ziggfreed.mmomobscaling.factor.MobScalingFactors;
+import com.ziggfreed.mmomobscaling.pages.MobScalingOwnerMenu;
 import com.ziggfreed.mmomobscaling.scaling.RegionPowerTracker;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
@@ -221,14 +222,15 @@ public class MobScalingPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new MobScalingCasterTickSystem());
 
         // What a scaled mob does once it turns on a target: count the party in front of it once, give its affixes'
-        // war cries. Ticks only the mobs the roll stamped a watch onto. The affix owner file's binding (the
-        // /zigadmin war-cry form writes it) and this mod's owner-menu section register beside it.
+        // war cries. Ticks only the mobs the roll stamped a watch onto. The owner files' bindings (the
+        // /zigadmin forms write them) and this mod's owner-menu section register beside it.
         getEntityStoreRegistry().registerSystem(new MobScalingEngageSystem());
         try {
             AffixOwnerLayer.register();
+            MobScalingOwnerMenu.register();
         } catch (LinkageError e) {
-            safeWarn("ziggfreed-common's owner screens are unavailable on this jar; the war cries are edited in "
-                    + "mods/MmoMobScaling/affixes.json alone. Cause: " + e);
+            safeWarn("ziggfreed-common's owner screens are unavailable on this jar; the affixes, rarities, variants and "
+                    + "casters are edited in their files under mods/MmoMobScaling alone. Cause: " + e);
         }
 
         // Open-world group delta: track player presence per region grid (updates only on region cross)

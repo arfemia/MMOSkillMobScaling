@@ -1,0 +1,12 @@
+{
+  "$Comment": "Earth and Poison are the game's own damage types; this one ward turns away both, since the Earth school deals either.",
+  "Name": "Ward_Earth",
+  "DisplayNameKey": "mmomobscaling.affix.ward_earth.name",
+  "DescriptionKey": "mmomobscaling.affix.ward_earth.desc",
+  "EffectId": "Mmoscaling_Ward_Earth",
+  "Roll": { "Weight": 1.5, "MinDifficulty": 10, "AllowedRarities": ["*"] },
+  "Kind": "STAT",
+  "ResistanceBearing": true,
+  "FoldDeltas": { "ResistancePercent": 0.4 },
+  "Icon": { "ItemId": "Rock_Stone_Cobble" }
+}

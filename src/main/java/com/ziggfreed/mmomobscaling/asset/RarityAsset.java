@@ -79,17 +79,17 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
                     (a, name) -> { /* no-op - id comes from the filename */ },
                     a -> a.id)
             .add()
-            .append(new KeyedCodec<>("DisplayNameKey", Codec.STRING, false),
-                    (a, v) -> a.displayNameKey = v, a -> a.displayNameKey)
+            .appendInherited(new KeyedCodec<>("DisplayNameKey", Codec.STRING, false),
+                    (a, v) -> a.displayNameKey = v, a -> a.displayNameKey, (a, p) -> a.displayNameKey = p.displayNameKey)
             .add()
             // Display colour (#rrggbb) for this tier's name on the mob-inspector HUD (and any future
             // rarity-coloured render site). Absent = plain white at render time.
-            .append(new KeyedCodec<>("NameColor", Codec.STRING, false), (a, v) -> a.nameColor = v, a -> a.nameColor)
+            .appendInherited(new KeyedCodec<>("NameColor", Codec.STRING, false), (a, v) -> a.nameColor = v, a -> a.nameColor, (a, p) -> a.nameColor = p.nameColor)
             .add()
             // Whether the tier's name goes into the mob's display name ("Epic Skeleton" in death messages
             // and the kill feed). Absent = true.
-            .append(new KeyedCodec<>("DecorateName", Codec.BOOLEAN, false),
-                    (a, v) -> a.decorateName = v, a -> a.decorateName)
+            .appendInherited(new KeyedCodec<>("DecorateName", Codec.BOOLEAN, false),
+                    (a, v) -> a.decorateName = v, a -> a.decorateName, (a, p) -> a.decorateName = p.decorateName)
             .metadata(EditorSchema.defaultValue(true))
             .documentation("Whether this tier's name is put in front of the mob's own name in death messages"
                     + " and the kill feed, as in \"Epic Skeleton\". Turn it off for a tier that is part of what"
@@ -97,11 +97,11 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
                     + " mob inspector shows the tier either way.")
             .add()
             // The roll gate: how often this tier is picked and from which difficulty band on.
-            .append(new KeyedCodec<>("Roll", Roll.CODEC, false), (a, v) -> a.roll = v, a -> a.roll)
+            .appendInherited(new KeyedCodec<>("Roll", Roll.CODEC, false), (a, v) -> a.roll = v, a -> a.roll, (a, p) -> a.roll = p.roll)
             .add()
             // What the tier IS in the fold: the multiplier on the difficulty the curve is evaluated at.
-            .append(new KeyedCodec<>("DifficultyMultiplier", Codec.DOUBLE, false),
-                    (a, v) -> a.difficultyMultiplier = v, a -> a.difficultyMultiplier)
+            .appendInherited(new KeyedCodec<>("DifficultyMultiplier", Codec.DOUBLE, false),
+                    (a, v) -> a.difficultyMultiplier = v, a -> a.difficultyMultiplier, (a, p) -> a.difficultyMultiplier = p.difficultyMultiplier)
             .metadata(EditorSchema.defaultValue(1.0))
             .documentation("The multiplier on the spot's difficulty this tier is folded at: a mob of this"
                     + " tier at difficulty 30 gets the health and damage a plain mob has at 30 times this"
@@ -110,20 +110,20 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
                     + " increasing from the entry tier up.")
             .add()
             // The reward multiplier folded into the frozen spawn result (the loot pass count).
-            .append(new KeyedCodec<>("Multipliers", Multipliers.CODEC, false),
-                    (a, v) -> a.multipliers = v, a -> a.multipliers)
+            .appendInherited(new KeyedCodec<>("Multipliers", Multipliers.CODEC, false),
+                    (a, v) -> a.multipliers = v, a -> a.multipliers, (a, p) -> a.multipliers = p.multipliers)
             .add()
             // The affix policy: how many slots this tier rolls and which affixes it may draw.
-            .append(new KeyedCodec<>("Affixes", AffixPolicy.CODEC, false), (a, v) -> a.affixes = v, a -> a.affixes)
+            .appendInherited(new KeyedCodec<>("Affixes", AffixPolicy.CODEC, false), (a, v) -> a.affixes = v, a -> a.affixes, (a, p) -> a.affixes = p.affixes)
             .add()
             // The mob-family gate: which mob families (native NPCGroup ids and/or role-name globs) this
             // tier may / may not roll on. Absent = every mob eligible.
-            .append(new KeyedCodec<>("Families", Families.CODEC, false), (a, v) -> a.families = v, a -> a.families)
+            .appendInherited(new KeyedCodec<>("Families", Families.CODEC, false), (a, v) -> a.families = v, a -> a.families, (a, p) -> a.families = p.families)
             .add()
-            .append(new KeyedCodec<>("AuraEffectId", Codec.STRING, false),
-                    (a, v) -> a.auraEffectId = v, a -> a.auraEffectId)
+            .appendInherited(new KeyedCodec<>("AuraEffectId", Codec.STRING, false),
+                    (a, v) -> a.auraEffectId = v, a -> a.auraEffectId, (a, p) -> a.auraEffectId = p.auraEffectId)
             .add()
-            .append(new KeyedCodec<>("Loot", LootRef.CODEC, false), (a, v) -> a.loot = v, a -> a.loot)
+            .appendInherited(new KeyedCodec<>("Loot", LootRef.CODEC, false), (a, v) -> a.loot = v, a -> a.loot, (a, p) -> a.loot = p.loot)
             .documentation("What a mob wearing this tier hands over on death, on TOP of whatever it already"
                     + " drops. The shared loot vocabulary: name shared tables in Lootables, write outcomes"
                     + " inline in Rolls, and inside a roll's Grants put native drop tables in DropLists,"
@@ -153,6 +153,15 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
      */
     @Nonnull
     public Rarity toRarity() {
+        return toRarity(id);
+    }
+
+    /**
+     * {@link #toRarity()} under {@code spelledId}: the fold keeps a pack file's own spelling of the id for a tier the
+     * server owner's file retunes, whose entry is filed under the lower-cased key.
+     */
+    @Nonnull
+    public Rarity toRarity(@Nonnull String spelledId) {
         double weight = roll != null && roll.weight != null ? roll.weight : 1.0;
         double minDifficulty = roll != null && roll.minDifficulty != null ? roll.minDifficulty : 0.0;
         double difficultyMult = mult(difficultyMultiplier);
@@ -164,7 +173,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
         FamilyFilter filter = families != null ? families.toFilter() : FamilyFilter.ALLOW_ALL;
         LootRef deathLoot = loot != null && !loot.isEmpty() ? loot : null;
         boolean decorates = decorateName == null || decorateName;
-        return new Rarity(id, nameKey, weight, minDifficulty, difficultyMult,
+        return new Rarity(spelledId, nameKey, weight, minDifficulty, difficultyMult,
                 lootMult, slots, auraEffectId, allowed, color, filter, deathLoot, decorates);
     }
 
@@ -179,11 +188,11 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
     /** The roll gate: pick weight + the difficulty band this tier unlocks at. */
     public static final class Roll {
         public static final BuilderCodec<Roll> CODEC = BuilderCodec.builder(Roll.class, Roll::new)
-                .append(new KeyedCodec<>("Weight", Codec.DOUBLE, false),
-                        (r, v) -> r.weight = v, r -> r.weight)
+                .appendInherited(new KeyedCodec<>("Weight", Codec.DOUBLE, false),
+                        (r, v) -> r.weight = v, r -> r.weight, (r, p) -> r.weight = p.weight)
                 .add()
-                .append(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
-                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty)
+                .appendInherited(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
+                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty, (r, p) -> r.minDifficulty = p.minDifficulty)
                 .add()
                 .build();
 
@@ -199,7 +208,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
     public static final class Multipliers {
         public static final BuilderCodec<Multipliers> CODEC = BuilderCodec
                 .builder(Multipliers.class, Multipliers::new)
-                .append(new KeyedCodec<>("Loot", Codec.DOUBLE, false), (m, v) -> m.loot = v, m -> m.loot)
+                .appendInherited(new KeyedCodec<>("Loot", Codec.DOUBLE, false), (m, v) -> m.loot = v, m -> m.loot, (m, p) -> m.loot = p.loot)
                 .metadata(EditorSchema.defaultValue(1.0))
                 .documentation("How many times this tier's Loot block is rolled on death: the whole part is"
                         + " guaranteed and the fraction is one more pass with that probability.")
@@ -213,10 +222,10 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
     public static final class AffixPolicy {
         public static final BuilderCodec<AffixPolicy> CODEC = BuilderCodec
                 .builder(AffixPolicy.class, AffixPolicy::new)
-                .append(new KeyedCodec<>("Slots", Codec.INTEGER, false), (p, v) -> p.slots = v, p -> p.slots)
+                .appendInherited(new KeyedCodec<>("Slots", Codec.INTEGER, false), (p, v) -> p.slots = v, p -> p.slots, (p, q) -> p.slots = q.slots)
                 .add()
-                .append(new KeyedCodec<>("Allowed", Codec.STRING_ARRAY, false),
-                        (p, v) -> p.allowed = v, p -> p.allowed)
+                .appendInherited(new KeyedCodec<>("Allowed", Codec.STRING_ARRAY, false),
+                        (p, v) -> p.allowed = v, p -> p.allowed, (p, q) -> p.allowed = q.allowed)
                 .add()
                 .build();
 
@@ -246,27 +255,27 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
      */
     public static final class Families {
         public static final BuilderCodec<Families> CODEC = BuilderCodec.builder(Families.class, Families::new)
-                .append(new KeyedCodec<>("AllowGroups", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.allowGroups = v, f -> f.allowGroups)
+                .appendInherited(new KeyedCodec<>("AllowGroups", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.allowGroups = v, f -> f.allowGroups, (f, p) -> f.allowGroups = p.allowGroups)
                 .add()
-                .append(new KeyedCodec<>("DenyGroups", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.denyGroups = v, f -> f.denyGroups)
+                .appendInherited(new KeyedCodec<>("DenyGroups", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.denyGroups = v, f -> f.denyGroups, (f, p) -> f.denyGroups = p.denyGroups)
                 .add()
-                .append(new KeyedCodec<>("AllowRoles", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.allowRoles = v, f -> f.allowRoles)
+                .appendInherited(new KeyedCodec<>("AllowRoles", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.allowRoles = v, f -> f.allowRoles, (f, p) -> f.allowRoles = p.allowRoles)
                 .add()
-                .append(new KeyedCodec<>("DenyRoles", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.denyRoles = v, f -> f.denyRoles)
+                .appendInherited(new KeyedCodec<>("DenyRoles", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.denyRoles = v, f -> f.denyRoles, (f, p) -> f.denyRoles = p.denyRoles)
                 .add()
                 // Native NPCGroup tagset ids whose members ALWAYS get at least this tier (the boss group's
                 // mechanism: no weight/band/chance roll, no allow+deny gate).
-                .append(new KeyedCodec<>("ForceGroups", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.forceGroups = v, f -> f.forceGroups)
+                .appendInherited(new KeyedCodec<>("ForceGroups", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.forceGroups = v, f -> f.forceGroups, (f, p) -> f.forceGroups = p.forceGroups)
                 .add()
                 // Role-name globs whose matches ALWAYS get at least this tier (same semantics as ForceGroups,
                 // without needing a tagset asset).
-                .append(new KeyedCodec<>("ForceRoles", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.forceRoles = v, f -> f.forceRoles)
+                .appendInherited(new KeyedCodec<>("ForceRoles", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.forceRoles = v, f -> f.forceRoles, (f, p) -> f.forceRoles = p.forceRoles)
                 .add()
                 .build();
 

@@ -22,6 +22,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.Message;
+import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
 import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
 import com.hypixel.hytale.server.core.ui.LocalizableString;
@@ -268,7 +269,17 @@ public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalin
     @Nullable private Message statusMessage;
     private boolean statusIsError;
 
-    public MobScalingAdminPage(@Nonnull PlayerRef playerRef) {
+    /**
+     * Put the admin page up for {@code player}: the one way it opens, for {@code /mobscaling ui} and for the owner
+     * menu's tile alike. The caller has already asked who may; world thread.
+     */
+    public static boolean open(@Nonnull Ref<EntityStore> ref, @Nonnull Store<EntityStore> store,
+            @Nonnull Player player, @Nonnull PlayerRef playerRef) {
+        player.getPageManager().openCustomPage(ref, store, new MobScalingAdminPage(playerRef));
+        return true;
+    }
+
+    private MobScalingAdminPage(@Nonnull PlayerRef playerRef) {
         super(playerRef, CustomPageLifetime.CanDismissOrCloseThroughInteraction, EventData.CODEC);
         Message toggleOn = tr("mmomobscaling.ui.toggle.on");
         Message toggleOff = tr("mmomobscaling.ui.toggle.off");

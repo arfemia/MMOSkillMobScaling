@@ -35,11 +35,11 @@ import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
 import com.ziggfreed.mmomobscaling.config.LegacyIntensityReport;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
+import com.ziggfreed.mmomobscaling.config.RarityOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.ScalingContentValidator;
 import com.ziggfreed.mmomobscaling.config.VariantConfig;
-import com.ziggfreed.mmomobscaling.rarity.Rarity;
+import com.ziggfreed.mmomobscaling.config.VariantOwnerLayer;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
-import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 
@@ -265,33 +265,31 @@ public final class MobScalingAssetRegistrar {
      */
     static void onRaritiesLoaded(
             LoadedAssetsEvent<String, RarityAsset, DefaultAssetMap<String, RarityAsset>> event) {
-        Map<String, Rarity> layer = new LinkedHashMap<>();
+        Map<String, RarityAsset> layer = new LinkedHashMap<>();
         for (Map.Entry<String, RarityAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
             RarityAsset asset = entry.getValue();
             if (asset != null) {
-                layer.put(entry.getKey(), asset.toRarity());
+                layer.put(entry.getKey(), asset);
             }
         }
-        RarityConfig.getInstance().mergePackLayer(layer);
-        Rosters.rebuild();
+        RarityOwnerLayer.mergePackLayer(layer);
         logApplied("rarities", layer.size());
-        warnFindings(ScalingContentValidator.validateRarities(layer.values()));
+        warnFindings(ScalingContentValidator.validateRarities(RarityConfig.getInstance().all().values()));
     }
 
     /** Fold the loaded variant assets into {@link VariantConfig}'s pack layer (same all-entries fold as rarities). */
     static void onVariantsLoaded(
             LoadedAssetsEvent<String, VariantAsset, DefaultAssetMap<String, VariantAsset>> event) {
-        Map<String, Variant> layer = new LinkedHashMap<>();
+        Map<String, VariantAsset> layer = new LinkedHashMap<>();
         for (Map.Entry<String, VariantAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
             VariantAsset asset = entry.getValue();
             if (asset != null) {
-                layer.put(entry.getKey(), asset.toVariant());
+                layer.put(entry.getKey(), asset);
             }
         }
-        VariantConfig.getInstance().mergePackLayer(layer);
-        Rosters.rebuild();
+        VariantOwnerLayer.mergePackLayer(layer);
         logApplied("variants", layer.size());
-        warnFindings(ScalingContentValidator.validateVariants(layer.values()));
+        warnFindings(ScalingContentValidator.validateVariants(VariantConfig.getInstance().all().values()));
     }
 
     /**
