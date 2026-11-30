@@ -5,6 +5,7 @@ import java.util.Map;
 
 import javax.annotation.Nonnull;
 
+import com.ziggfreed.common.owner.OwnerAssetFile;
 import com.ziggfreed.common.owner.OwnerFileBinding;
 import com.ziggfreed.mmomobscaling.asset.VariantAsset;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
@@ -26,8 +27,9 @@ public final class VariantOwnerLayer {
 
     public static final String FILE = "variants.json";
 
-    private static final OwnerAssetFile<VariantAsset> OWNER = new OwnerAssetFile<>(FILE, "variant",
-            VariantAsset.class, VariantAsset.CODEC, VariantAssetConfig.getInstance(), VariantOwnerLayer::refold);
+    private static final OwnerAssetFile<VariantAsset> OWNER = new OwnerAssetFile<>(AffixOwnerLayer.FOLDER, FILE,
+            "variant", VariantAsset.class, VariantAsset.CODEC, VariantAssetConfig.getInstance(),
+            VariantOwnerLayer::refold);
 
     private VariantOwnerLayer() {
     }

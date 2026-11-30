@@ -5,6 +5,7 @@ import java.util.Map;
 
 import javax.annotation.Nonnull;
 
+import com.ziggfreed.common.owner.OwnerAssetFile;
 import com.ziggfreed.common.owner.OwnerFileBinding;
 import com.ziggfreed.mmomobscaling.asset.RarityAsset;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
@@ -26,8 +27,8 @@ public final class RarityOwnerLayer {
 
     public static final String FILE = "rarities.json";
 
-    private static final OwnerAssetFile<RarityAsset> OWNER = new OwnerAssetFile<>(FILE, "rarity", RarityAsset.class,
-            RarityAsset.CODEC, RarityAssetConfig.getInstance(), RarityOwnerLayer::refold);
+    private static final OwnerAssetFile<RarityAsset> OWNER = new OwnerAssetFile<>(AffixOwnerLayer.FOLDER, FILE,
+            "rarity", RarityAsset.class, RarityAsset.CODEC, RarityAssetConfig.getInstance(), RarityOwnerLayer::refold);
 
     private RarityOwnerLayer() {
     }

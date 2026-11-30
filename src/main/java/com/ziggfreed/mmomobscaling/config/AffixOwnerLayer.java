@@ -1,11 +1,13 @@
 package com.ziggfreed.mmomobscaling.config;
 
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import javax.annotation.Nonnull;
 
 import com.hypixel.hytale.server.core.Message;
+import com.ziggfreed.common.owner.OwnerAssetFile;
 import com.ziggfreed.common.owner.OwnerFileBinding;
 import com.ziggfreed.common.owner.OwnerFileBindings;
 import com.ziggfreed.common.ui.owner.OwnerMenu;
@@ -40,8 +42,17 @@ public final class AffixOwnerLayer {
     /** The section's place on the owner menu, after the MMO's and the library's. */
     private static final int MENU_ORDER = 300;
 
-    private static final OwnerAssetFile<AffixAsset> OWNER = new OwnerAssetFile<>(FILE, "affix", AffixAsset.class,
-            AffixAsset.CODEC, AffixAssetConfig.getInstance(), AffixOwnerLayer::refold);
+    /**
+     * Where this mod's id-keyed owner files live (affixes, rarities, variants): beside the settings owner file
+     * {@code mob-scaling.json}, else {@code mods/MmoMobScaling/}; their binding ids start {@code MmoMobScaling/}.
+     */
+    static final OwnerAssetFile.Folder FOLDER = new OwnerAssetFile.Folder("MmoMobScaling", "mobscaling", () -> {
+        Path settings = MobScalingConfig.getInstance().getConfigPath();
+        return settings == null ? null : settings.getParent();
+    });
+
+    private static final OwnerAssetFile<AffixAsset> OWNER = new OwnerAssetFile<>(FOLDER, FILE, "affix",
+            AffixAsset.class, AffixAsset.CODEC, AffixAssetConfig.getInstance(), AffixOwnerLayer::refold);
 
     private AffixOwnerLayer() {
     }
