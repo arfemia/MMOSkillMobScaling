@@ -1,0 +1,64 @@
+{
+  "$Comment": "Mob Scaling's Variant Loot screen on the owner menu (/zigadmin): one row per roll in a variant's death loot, named by the variant and its place (Horrific_01 is the first roll of Horrific). It works exactly as the Rarity Loot screen does, saved whole into mods/MmoMobScaling/variants.json under the variant's id. Every word is a key of mmomobscaling.lang.",
+  "Title": "mmomobscaling.form.variant_loot.title",
+  "Description": "mmomobscaling.form.variant_loot.desc",
+  "Icon": "Furniture_Crude_Sign",
+  "Section": "mmomobscaling",
+  "Order": 121,
+  "File": "MmoMobScaling/variants.json#Loot.Rolls",
+  "Entries": {
+    "Name": "NameKey",
+    "Add": true,
+    "Remove": true
+  },
+  "Sections": [
+    {
+      "Heading": "mmomobscaling.form.loot.heading.roll",
+      "Note": "mmomobscaling.form.loot.note.add",
+      "Fields": [
+        {
+          "Path": "Chance.Base",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.loot.chance",
+          "Hint": "mmomobscaling.form.loot.chance.hint",
+          "Min": 0,
+          "Max": 100
+        },
+        {
+          "Path": "Grants.DropLists",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.loot.droplists",
+          "Hint": "mmomobscaling.form.loot.droplists.hint"
+        },
+        {
+          "Path": "Grants.Commands",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.loot.commands",
+          "Hint": "mmomobscaling.form.loot.commands.hint",
+          "Requires": {
+            "Factors": [
+              {
+                "Factor": "hytale:operator",
+                "Min": 1
+              }
+            ]
+          }
+        },
+        {
+          "Path": "Expected",
+          "Kind": "Switch",
+          "Label": "mmomobscaling.form.loot.expected",
+          "Hint": "mmomobscaling.form.loot.expected.hint"
+        },
+        {
+          "Path": "Position",
+          "Kind": "Whole",
+          "Label": "mmomobscaling.form.loot.position",
+          "Hint": "mmomobscaling.form.loot.position.hint",
+          "Min": 1,
+          "Max": 99
+        }
+      ]
+    }
+  ]
+}

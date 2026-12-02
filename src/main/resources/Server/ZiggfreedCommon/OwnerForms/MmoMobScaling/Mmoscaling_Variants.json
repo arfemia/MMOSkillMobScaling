@@ -1,5 +1,5 @@
 {
-  "$Comment": "Mob Scaling's Variants screen on the owner menu (/zigadmin): one row per variant overlay, the shipped Horrific and any a pack adds. Every setting is saved straight into mods/MmoMobScaling/variants.json under the variant's id, beside the value the packs give it; Reset takes yours back out. The variant's death loot is written in a variant file, not here. Every word is a key of mmomobscaling.lang.",
+  "$Comment": "Mob Scaling's Variants screen on the owner menu (/zigadmin): one row per variant overlay, the shipped Horrific and any a pack adds. Every setting is saved straight into mods/MmoMobScaling/variants.json under the variant's id, beside the value the packs give it; Reset takes yours back out. The variant's death loot is on the Variant Loot screen. Every word is a key of mmomobscaling.lang.",
   "Title": "mmomobscaling.form.variant.title",
   "Description": "mmomobscaling.form.variant.desc",
   "Icon": "Potion_Health_Large",

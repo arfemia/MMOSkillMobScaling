@@ -14,8 +14,10 @@ import java.util.function.Supplier;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import org.bson.BsonArray;
 import org.bson.BsonBoolean;
 import org.bson.BsonDocument;
+import org.bson.BsonDouble;
 import org.bson.BsonString;
 import org.bson.BsonValue;
 
@@ -27,6 +29,7 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.ziggfreed.common.asset.OwnerLayerReader;
 import com.ziggfreed.common.owner.OwnerFileBinding;
 import com.ziggfreed.mmomobscaling.asset.CasterRosterAsset;
+import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 
 /**
@@ -49,7 +52,8 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
  * more owner file, {@code mods/MmoMobScaling/casters.json}, a map from a roster id to the leaves it changes
  * ({@code {"Demo_Boss_Caster": {"Enabled": true}}}), because a form edits one file and this folder is many. It is
  * laid over the folder's result per leaf, so a form save wins over a hand-written file of the same roster. A roster's
- * {@code Abilities} list stays in a roster file: a form has no control for a list of ability rows.
+ * {@code Abilities} list is edited one ability at a time by the Caster Abilities form, through the rows of this file
+ * ({@code MmoMobScaling/casters.json#Abilities}), and written whole.
  */
 public final class CasterOwnerLayer {
 
@@ -223,6 +227,19 @@ public final class CasterOwnerLayer {
             }
 
             @Override
+            @Nullable
+            public BsonDocument belowResolved(@Nonnull String id) {
+                CasterRoster below = config.packRoster(id);
+                return below == null ? null : document(below);
+            }
+
+            @Override
+            @Nullable
+            public String refuses(@Nonnull String id, @Nonnull BsonDocument candidate) {
+                return refusal(candidate);
+            }
+
+            @Override
             public boolean accepts(@Nullable String id) {
                 return config.acceptsOwnerEntryId(id);
             }
@@ -270,6 +287,88 @@ public final class CasterOwnerLayer {
     /** A roster as the leaves a form addresses: {@code Enabled}, and {@code Role.Id} or {@code Role.Glob}. */
     @Nonnull
     static BsonDocument document(@Nonnull CasterRoster roster) {
+        BsonDocument doc = leavesOf(roster);
+        BsonArray abilities = new BsonArray();
+        for (CasterEntry entry : roster.abilities()) {
+            abilities.add(abilityDocument(entry));
+        }
+        if (!abilities.isEmpty()) {
+            doc.put("Abilities", abilities);
+        }
+        return doc;
+    }
+
+    /** One ability as the file spells it, so a form over the list of rows reads and writes the same shape. */
+    @Nonnull
+    private static BsonDocument abilityDocument(@Nonnull CasterEntry entry) {
+        BsonDocument row = new BsonDocument();
+        if (entry.abilityId() != null) {
+            row.put("AbilityId", new BsonString(entry.abilityId()));
+        }
+        if (entry.nativeChain() != null) {
+            row.put("NativeChain", new BsonString(entry.nativeChain()));
+        }
+        if (entry.minDifficulty() > 0.0) {
+            row.put("MinDifficulty", new BsonDouble(entry.minDifficulty()));
+        }
+        if (!entry.rarities().isEmpty()) {
+            BsonArray rarities = new BsonArray();
+            entry.rarities().forEach(r -> rarities.add(new BsonString(r)));
+            row.put("Rarities", rarities);
+        }
+        if (entry.scopeRaw() != null) {
+            row.put("Scope", new BsonString(entry.scopeRaw()));
+        } else if (entry.scope() != CasterEntry.Scope.ANY) {
+            row.put("Scope", new BsonString(entry.scope().name()));
+        }
+        if (entry.cadenceMs() > 0L) {
+            row.put("CadenceSeconds", new BsonDouble(entry.cadenceMs() / 1000.0));
+        }
+        if (entry.jitterMs() > 0L) {
+            row.put("JitterSeconds", new BsonDouble(entry.jitterMs() / 1000.0));
+        }
+        CasterEntry.Windup windup = entry.windup();
+        if (windup != null) {
+            BsonDocument w = new BsonDocument("Animation", new BsonString(windup.animation()));
+            if (windup.itemAnimations() != null) {
+                w.put("ItemAnimations", new BsonString(windup.itemAnimations()));
+            }
+            if (windup.slot() != null) {
+                w.put("Slot", new BsonString(windup.slot()));
+            }
+            row.put("Windup", w);
+        }
+        return row;
+    }
+
+    /** Why a roster body holding these abilities cannot stand: an ability naming neither or both of its two arms (an unknown scope is kept as written, the content check names it). */
+    @Nullable
+    static String refusal(@Nonnull BsonDocument candidate) {
+        try {
+            CasterRosterAsset asset = CasterRosterAsset.CODEC.decodeJson(
+                    RawJsonReader.fromJsonString(candidate.toJson()), new ExtraInfo());
+            CasterRoster roster = asset.toDomain();
+            int place = 1;
+            for (CasterEntry entry : roster.abilities()) {
+                if (entry.kind() == CasterEntry.Kind.INVALID && !isBlankAbility(entry)) {
+                    return "ability " + place + " must name an ability id or a native chain, one of the two";
+                }
+                place++;
+            }
+            return null;
+        } catch (Exception e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
+    /** A row just added, with nothing filled in yet: it stands (and arms nothing) until the owner fills its arm in. */
+    private static boolean isBlankAbility(@Nonnull CasterEntry e) {
+        return e.abilityId() == null && e.nativeChain() == null && e.minDifficulty() == 0.0 && e.rarities().isEmpty()
+                && e.scope() == CasterEntry.Scope.ANY && e.cadenceMs() == 0L && e.jitterMs() == 0L && e.windup() == null;
+    }
+
+    @Nonnull
+    private static BsonDocument leavesOf(@Nonnull CasterRoster roster) {
         BsonDocument role = new BsonDocument();
         if (roster.hasRoleId()) {
             role.put("Id", new BsonString(roster.roleId()));

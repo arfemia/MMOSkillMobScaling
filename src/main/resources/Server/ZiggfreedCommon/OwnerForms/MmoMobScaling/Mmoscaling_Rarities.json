@@ -1,5 +1,5 @@
 {
-  "$Comment": "Mob Scaling's Rarities screen on the owner menu (/zigadmin): one row per tier, the shipped ladder and any a pack adds, each opening how often it rolls, how strong it is, its affix slots, how it looks and which mobs it may roll on. Every setting is saved straight into mods/MmoMobScaling/rarities.json under the tier's id, beside the value the packs give it; Reset takes yours back out. The tier's death loot is written in a tier file, not here. Every word is a key of mmomobscaling.lang.",
+  "$Comment": "Mob Scaling's Rarities screen on the owner menu (/zigadmin): one row per tier, the shipped ladder and any a pack adds, each opening how often it rolls, how strong it is, its affix slots, how it looks and which mobs it may roll on. Every setting is saved straight into mods/MmoMobScaling/rarities.json under the tier's id, beside the value the packs give it; Reset takes yours back out. The tier's death loot is on the Rarity Loot screen. Every word is a key of mmomobscaling.lang.",
   "Title": "mmomobscaling.form.rarity.title",
   "Description": "mmomobscaling.form.rarity.desc",
   "Icon": "Weapon_Sword_Iron",

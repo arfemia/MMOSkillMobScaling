@@ -1,5 +1,5 @@
 {
-  "$Comment": "Mob Scaling's Casters screen on the owner menu (/zigadmin): one row per caster roster, the shipped example and any a pack or a file in mods/MmoMobScaling/casters adds. Each opens whether it is on and which mob role it targets. Every setting is saved into mods/MmoMobScaling/casters.json under the roster's id, which lays over the roster files per leaf; Reset takes yours back out. A roster's list of abilities is written in its roster file. Every word is a key of mmomobscaling.lang.",
+  "$Comment": "Mob Scaling's Casters screen on the owner menu (/zigadmin): one row per caster roster, the shipped example and any a pack or a file in mods/MmoMobScaling/casters adds. Each opens whether it is on and which mob role it targets. Every setting is saved into mods/MmoMobScaling/casters.json under the roster's id, which lays over the roster files per leaf; Reset takes yours back out. A roster's abilities are on the Caster Abilities screen. Every word is a key of mmomobscaling.lang.",
   "Title": "mmomobscaling.form.caster.title",
   "Description": "mmomobscaling.form.caster.desc",
   "Icon": "Weapon_Staff_Crystal_Ice",

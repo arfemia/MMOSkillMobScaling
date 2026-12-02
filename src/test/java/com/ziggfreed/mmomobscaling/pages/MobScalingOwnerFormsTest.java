@@ -56,7 +56,8 @@ class MobScalingOwnerFormsTest {
                 assertEquals(AffixOwnerLayer.MENU_SECTION, form.get("Section").getAsString(), name + ": Section");
                 assertTrue(orders.add(form.get("Order").getAsInt()),
                         name + ": Order " + form.get("Order") + " is already taken in the section");
-                assertTrue(BOUND.contains(form.get("File").getAsString()),
+                // A list of rows is its owner file's id, a hash and the list's path: the file must still be bound.
+                assertTrue(BOUND.contains(form.get("File").getAsString().split("#", 2)[0]),
                         name + ": File " + form.get("File") + " is not an owner file this mod binds");
             }
         }

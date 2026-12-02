@@ -38,10 +38,19 @@ public record CasterEntry(
         boolean scopeUnknown,
         long cadenceMs,
         long jitterMs,
-        @Nullable Windup windup) {
+        @Nullable Windup windup,
+        @Nullable String scopeRaw) {
 
     public CasterEntry {
         rarities = List.copyOf(rarities);
+    }
+
+    /** An entry whose scope was read, so {@link #scopeRaw} has nothing to keep. */
+    public CasterEntry(@Nonnull Kind kind, @Nullable String abilityId, @Nullable String nativeChain,
+            double minDifficulty, @Nonnull List<String> rarities, @Nonnull Scope scope, boolean scopeUnknown,
+            long cadenceMs, long jitterMs, @Nullable Windup windup) {
+        this(kind, abilityId, nativeChain, minDifficulty, rarities, scope, scopeUnknown, cadenceMs, jitterMs, windup,
+                null);
     }
 
     /** Which half of the {@code AbilityId} XOR {@code NativeChain} authoring choice this entry made. */

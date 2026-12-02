@@ -232,7 +232,7 @@ public final class CasterRosterAsset
             long jitterMs = jitterSeconds != null ? Math.round(jitterSeconds * 1000.0) : 0L;
             CasterEntry.Windup windupDomain = windup != null ? windup.toDomain() : null;
             return new CasterEntry(kind, hasAbility ? ability : null, hasChain ? chain : null, diff, rarityList,
-                    scopeOrAny, unknown, cadenceMs, jitterMs, windupDomain);
+                    scopeOrAny, unknown, cadenceMs, jitterMs, windupDomain, unknown ? scope : null);
         }
     }
 
