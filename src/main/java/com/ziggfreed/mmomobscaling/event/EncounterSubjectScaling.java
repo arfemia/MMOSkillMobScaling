@@ -15,7 +15,7 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
 import com.ziggfreed.common.encounter.event.EncounterEngagedEvent;
 import com.ziggfreed.common.encounter.event.EncounterResetEvent;
@@ -171,7 +171,7 @@ public final class EncounterSubjectScaling {
         if (!spawn.isWorldScalingEnabled()) {
             return null;
         }
-        NPCEntity npc = store.getComponent(subject, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(subject, NPCComponent.getComponentType());
         if (npc == null) {
             return null;
         }
@@ -243,7 +243,7 @@ public final class EncounterSubjectScaling {
     @Nonnull
     private static String describe(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nonnull World world, @Nonnull EncounterRuntime.CompanionScale companion, @Nonnull MobScaleResult result) {
-        NPCEntity npc = store.getComponent(ref, NPCEntity.getComponentType());
+        NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         String role = npc == null || npc.getRoleName() == null ? "?" : npc.getRoleName();
         return String.format(Locale.ROOT, "%s (%s) in %s at level %.1f: health x%.3f, hits x%.3f", role,
                 companion.encounterId(), world.getName(), result.difficulty(), result.hpMult(), result.outDmgMult());

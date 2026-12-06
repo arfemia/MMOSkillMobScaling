@@ -8,7 +8,7 @@ import com.hypixel.hytale.builtin.tagset.config.NPCGroup;
 import com.hypixel.hytale.component.Holder;
 import com.hypixel.hytale.server.core.asset.type.attitude.Attitude;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.Role;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
@@ -66,18 +66,18 @@ final class MobClassifier {
      *         a scalable mob, or {@code null} to EXCLUDE (friendly/neutral/excluded-group/unbuilt role).
      */
     @Nullable
-    static Byte classify(@Nonnull NPCEntity npc, @Nonnull Holder<EntityStore> holder) {
+    static Byte classify(@Nonnull NPCComponent npc, @Nonnull Holder<EntityStore> holder) {
         return classify(npc, holder.getComponent(WorldSupport.getComponentType()));
     }
 
     /**
-     * {@link #classify(NPCEntity, Holder)} for a live entity: the same layers, with its {@code WorldSupport}
+     * {@link #classify(NPCComponent, Holder)} for a live entity: the same layers, with its {@code WorldSupport}
      * read by the caller off the store. What an encounter boss's companion scale asks
      * ({@code EncounterSubjectScaling}), so an owner's exclusion and the attitude gate hold for him exactly as
      * they do on the re-add that every in-place role change makes.
      */
     @Nullable
-    static Byte classify(@Nonnull NPCEntity npc, @Nullable WorldSupport ws) {
+    static Byte classify(@Nonnull NPCComponent npc, @Nullable WorldSupport ws) {
         Role role = npc.getRole();
         if (role == null) {
             return null; // role not built (should not happen post RoleBuilderSystem) -> exclude

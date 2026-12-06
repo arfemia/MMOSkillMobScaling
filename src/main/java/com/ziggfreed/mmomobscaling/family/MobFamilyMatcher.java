@@ -8,12 +8,12 @@ import javax.annotation.Nonnull;
 
 import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
 import com.hypixel.hytale.builtin.tagset.config.NPCGroup;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 
 /**
- * Evaluates a {@link FamilyFilter} against a spawning {@link NPCEntity} - the engine-coupled half of the
+ * Evaluates a {@link FamilyFilter} against a spawning {@link NPCComponent} - the engine-coupled half of the
  * family gate (the pure role-glob half lives on {@link FamilyFilter}). Filter-shaped, not rarity-shaped, so a
  * future variant/flavor overlay axis reuses it unchanged.
  *
@@ -56,7 +56,7 @@ public final class MobFamilyMatcher {
      * glob or native group membership matches). Cheap short-circuit when the entry authors no force list at
      * all, which is the common case.
      */
-    public boolean forces(@Nonnull FamilyFilter filter, @Nonnull NPCEntity npc) {
+    public boolean forces(@Nonnull FamilyFilter filter, @Nonnull NPCComponent npc) {
         if (!filter.hasForce()) {
             return false;
         }
@@ -72,7 +72,7 @@ public final class MobFamilyMatcher {
      * deny, then allow; an unrestricted allow side (both allow lists empty) allows all; an entirely empty
      * filter short-circuits to eligible.
      */
-    public boolean eligible(@Nonnull FamilyFilter filter, @Nonnull NPCEntity npc) {
+    public boolean eligible(@Nonnull FamilyFilter filter, @Nonnull NPCComponent npc) {
         if (filter.isUnrestricted()) {
             return true;
         }
