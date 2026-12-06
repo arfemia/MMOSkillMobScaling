@@ -15,7 +15,7 @@ import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.protocol.AnimationSlot;
 import com.hypixel.hytale.server.core.entity.AnimationUtils;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.ziggfreed.common.cast.NpcAbilityCasts;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.caster.CasterCadence;
@@ -63,7 +63,7 @@ public final class MobScalingCasterTickSystem extends EntityTickingSystem<Entity
     private final ComponentType<EntityStore, CasterKitComponent> kitType = CasterKitComponent.getComponentType();
 
     @Nonnull
-    private final Query<EntityStore> query = Query.and(kitType, NPCEntity.getComponentType());
+    private final Query<EntityStore> query = Query.and(kitType, NPCComponent.getComponentType());
 
     @Nonnull
     @Override

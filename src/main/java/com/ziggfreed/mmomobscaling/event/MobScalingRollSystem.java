@@ -28,7 +28,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntitySta
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.SpawnMarkerReference;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.spawning.spawnmarkers.SpawnMarkerEntity;
 import com.ziggfreed.common.health.HealthUtil;
 import com.ziggfreed.common.util.SplitMix64;
@@ -102,7 +102,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     @Nonnull
     private final ComponentType<EntityStore, ScaledMobComponent> scaledType = ScaledMobComponent.getComponentType();
     @Nonnull
-    private final ComponentType<EntityStore, NPCEntity> npcType = NPCEntity.getComponentType();
+    private final ComponentType<EntityStore, NPCComponent> npcType = NPCComponent.getComponentType();
     @Nonnull
     private final ComponentType<EntityStore, EntityStatMap> statType = EntityStatMap.getComponentType();
 
@@ -124,7 +124,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
             // Decided this tick whatever happens below: the marker never survives a second look.
             cb.removeComponent(ref, pendingType);
             PendingRollComponent pending = archetypeChunk.getComponent(index, pendingType);
-            NPCEntity npc = store.getComponent(ref, npcType);
+            NPCComponent npc = store.getComponent(ref, npcType);
             World world = store.getExternalData().getWorld();
             if (pending == null || npc == null || world == null) {
                 return;
@@ -205,7 +205,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
      * mob's health and damage, carrying both onto the stamp (the caster arm gates on the roll).
      */
     private void roll(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
-            @Nonnull CommandBuffer<EntityStore> cb, @Nonnull NPCEntity npc, @Nonnull World world, byte scope) {
+            @Nonnull CommandBuffer<EntityStore> cb, @Nonnull NPCComponent npc, @Nonnull World world, byte scope) {
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         SpawnScalingSettings spawn = cfg.spawnSettingsFor(world);
         MobScalingSpawnHook.SpawnScaling scaling = resolveSpawnScaling(world, store, ref, spawn);
@@ -310,7 +310,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
      * supply the true reading. Best-effort, fully try-guarded: a display-only diagnostic never gates
      * gameplay.
      */
-    private void recordObservedBaseHealth(@Nonnull NPCEntity npc, @Nonnull Store<EntityStore> store,
+    private void recordObservedBaseHealth(@Nonnull NPCComponent npc, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref) {
         try {
             String roleName = npc.getRoleName();
@@ -386,7 +386,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
      * SAME mob re-rolls the SAME rarity/affixes/mults every time. Falls back to a stable per-role seed
      * only if the UUID is somehow absent.
      */
-    private static long seedFor(@Nonnull NPCEntity npc, @Nonnull World world, @Nonnull Store<EntityStore> store,
+    private static long seedFor(@Nonnull NPCComponent npc, @Nonnull World world, @Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref) {
         long worldSeed = world.getWorldConfig().getSeed();
         UUIDComponent uuidComp = store.getComponent(ref, UUIDComponent.getComponentType());

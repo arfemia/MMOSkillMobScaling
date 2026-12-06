@@ -26,7 +26,7 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.support.MarkedEntitySupport;
 import com.ziggfreed.common.health.HealthUtil;
 import com.ziggfreed.common.instance.effect.EntityEffectService;
@@ -151,7 +151,7 @@ public final class MobScalingEngageSystem extends EntityTickingSystem<EntityStor
      * place gives, and a cry comes with an affix, however the roll came to pick it.
      */
     @Nullable
-    public static EngageWatchComponent watchFor(@Nonnull SpawnScalingSettings settings, @Nonnull NPCEntity npc,
+    public static EngageWatchComponent watchFor(@Nonnull SpawnScalingSettings settings, @Nonnull NPCComponent npc,
             @Nonnull MobScaleResult result) {
         PartyRule rule = settings.partyRule();
         boolean partyPending = rule.enabled() && !MobFamilyMatcher.get().inAnyGroup(rule.skipGroups(), npc);

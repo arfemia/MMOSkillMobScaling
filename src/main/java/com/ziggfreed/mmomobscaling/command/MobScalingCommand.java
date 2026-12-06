@@ -23,7 +23,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.ziggfreed.common.health.HealthUtil;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
@@ -316,7 +316,7 @@ public final class MobScalingCommand extends CommandBase {
             try {
                 Store<EntityStore> store = world.getEntityStore().getStore();
                 int[] count = {0};
-                store.forEachChunk(NPCEntity.getComponentType(), (chunk, cb) -> {
+                store.forEachChunk(NPCComponent.getComponentType(), (chunk, cb) -> {
                     for (int i = 0; i < chunk.size(); i++) {
                         Ref<EntityStore> ref = chunk.getReferenceTo(i);
                         if (ref == null || !ref.isValid()) {

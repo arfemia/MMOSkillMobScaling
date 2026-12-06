@@ -19,7 +19,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsSystems;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.npc.entities.NPCEntity;
+import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.systems.RoleBuilderSystem;
 import com.ziggfreed.common.health.HealthUtil;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
@@ -34,7 +34,7 @@ import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
 /**
- * The spawn-lock: a {@link HolderSystem} over the structural {@code Archetype.of(NPCEntity, EntityStatMap)}
+ * The spawn-lock: a {@link HolderSystem} over the structural {@code Archetype.of(NPCComponent, EntityStatMap)}
  * query (copied from {@code BalancingInitialisationSystem}), ordered {@code AFTER RoleBuilderSystem +
  * EntityStatsSystems.Setup} so the role + stat map are built. It runs BEFORE the entity has a
  * {@code Ref}, so it decides only what a pre-add holder can answer: the mod and per-world kill
@@ -69,7 +69,7 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
     /** Mod-prefixed HP-modifier key (the {@code reconcileMaxHealth} idempotency handle; the purge command strips it too). */
     public static final String HP_KEY = "mmoscaling_hp";
 
-    @Nonnull private final ComponentType<EntityStore, NPCEntity> npcType = NPCEntity.getComponentType();
+    @Nonnull private final ComponentType<EntityStore, NPCComponent> npcType = NPCComponent.getComponentType();
     @Nonnull private final ComponentType<EntityStore, EntityStatMap> statType = EntityStatMap.getComponentType();
 
     @Nonnull
@@ -116,7 +116,7 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
                 return;
             }
 
-            NPCEntity npc = holder.getComponent(npcType);
+            NPCComponent npc = holder.getComponent(npcType);
             if (npc == null) {
                 return; // guaranteed by the structural query, but guard anyway
             }
