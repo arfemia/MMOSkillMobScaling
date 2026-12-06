@@ -34,16 +34,16 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  *
  * <p><b>The overlay's strength is ONE number, {@code DifficultyMultiplier}</b>, multiplied together with the
  * base rarity's own on the difficulty the curve is evaluated at. {@code Multipliers} carries only the
- * reward half ({@code Loot}, {@code Xp}); a per-stat multiplier is not a leaf of this schema, so a file
- * authoring one under {@code Multipliers} gets the server's own "Unused key(s)" warning naming the file and
- * the key.
+ * reward half ({@code Loot}); kill XP follows the mob's maximum health, which the overlay already raises. A
+ * per-stat multiplier is not a leaf of this schema, so a file authoring one (or an {@code Xp}) under
+ * {@code Multipliers} gets the server's own "Unused key(s)" warning naming the file and the key.
  *
  * <p>Pack JSON shape (all fields optional; absent = the documented default):
  * <pre>{@code
  * { "Name": "Horrific", "DisplayNameKey": "mmomobscaling.variant.horrific.name", "NameColor": "#7cb342",
  *   "Roll": { "Chance": 0.15, "MinDifficulty": 20 },
  *   "DifficultyMultiplier": 1.25,
- *   "Multipliers": { "Loot": 1.3, "Xp": 1.2 },
+ *   "Multipliers": { "Loot": 1.3 },
  *   "Affixes": { "Slots": 1, "Allowed": ["venomous"] },
  *   "Families": { "AllowGroups": ["Spiders"], "AllowRoles": ["Spider*"] },
  *   "Loot": { "Rolls": [ { "Grants": { "DropLists": ["Mmoscaling_Drops_Horrific"] } } ] } }
@@ -76,36 +76,36 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
                     (a, name) -> { /* no-op - id comes from the filename */ },
                     a -> a.id)
             .add()
-            .append(new KeyedCodec<>("DisplayNameKey", Codec.STRING, false),
-                    (a, v) -> a.displayNameKey = v, a -> a.displayNameKey)
+            .appendInherited(new KeyedCodec<>("DisplayNameKey", Codec.STRING, false),
+                    (a, v) -> a.displayNameKey = v, a -> a.displayNameKey, (a, p) -> a.displayNameKey = p.displayNameKey)
             .add()
-            .append(new KeyedCodec<>("NameColor", Codec.STRING, false), (a, v) -> a.nameColor = v, a -> a.nameColor)
+            .appendInherited(new KeyedCodec<>("NameColor", Codec.STRING, false), (a, v) -> a.nameColor = v, a -> a.nameColor, (a, p) -> a.nameColor = p.nameColor)
             .add()
-            .append(new KeyedCodec<>("Roll", Roll.CODEC, false), (a, v) -> a.roll = v, a -> a.roll)
+            .appendInherited(new KeyedCodec<>("Roll", Roll.CODEC, false), (a, v) -> a.roll = v, a -> a.roll, (a, p) -> a.roll = p.roll)
             .add()
             // The overlay's premium: multiplied with the base rarity's DifficultyMultiplier on the
             // difficulty the curve is evaluated at.
-            .append(new KeyedCodec<>("DifficultyMultiplier", Codec.DOUBLE, false),
-                    (a, v) -> a.difficultyMultiplier = v, a -> a.difficultyMultiplier)
+            .appendInherited(new KeyedCodec<>("DifficultyMultiplier", Codec.DOUBLE, false),
+                    (a, v) -> a.difficultyMultiplier = v, a -> a.difficultyMultiplier, (a, p) -> a.difficultyMultiplier = p.difficultyMultiplier)
             .metadata(EditorSchema.defaultValue(1.0))
             .documentation("The extra multiplier this overlay puts on the spot's difficulty, on top of the"
                     + " base rarity's own: a Horrific Epic is folded at the difficulty times both numbers."
                     + " 1.0 adds nothing. Keep it modest, since it compounds with every tier it may overlay.")
             .add()
-            .append(new KeyedCodec<>("Multipliers", Multipliers.CODEC, false),
-                    (a, v) -> a.multipliers = v, a -> a.multipliers)
+            .appendInherited(new KeyedCodec<>("Multipliers", Multipliers.CODEC, false),
+                    (a, v) -> a.multipliers = v, a -> a.multipliers, (a, p) -> a.multipliers = p.multipliers)
             .add()
-            .append(new KeyedCodec<>("Affixes", AffixPolicy.CODEC, false), (a, v) -> a.affixes = v, a -> a.affixes)
+            .appendInherited(new KeyedCodec<>("Affixes", AffixPolicy.CODEC, false), (a, v) -> a.affixes = v, a -> a.affixes, (a, p) -> a.affixes = p.affixes)
             .add()
-            .append(new KeyedCodec<>("Families", Families.CODEC, false), (a, v) -> a.families = v, a -> a.families)
+            .appendInherited(new KeyedCodec<>("Families", Families.CODEC, false), (a, v) -> a.families = v, a -> a.families, (a, p) -> a.families = p.families)
             .add()
             // Optional aura effect (an Mmoscaling_* infinite EntityEffect); applied ONLY when the base rarity
             // has no aura of its own (the rarity owns the single body-tint channel), so it tints a variant on
             // a plain mob without fighting a rarity aura.
-            .append(new KeyedCodec<>("AuraEffectId", Codec.STRING, false),
-                    (a, v) -> a.auraEffectId = v, a -> a.auraEffectId)
+            .appendInherited(new KeyedCodec<>("AuraEffectId", Codec.STRING, false),
+                    (a, v) -> a.auraEffectId = v, a -> a.auraEffectId, (a, p) -> a.auraEffectId = p.auraEffectId)
             .add()
-            .append(new KeyedCodec<>("Loot", LootRef.CODEC, false), (a, v) -> a.loot = v, a -> a.loot)
+            .appendInherited(new KeyedCodec<>("Loot", LootRef.CODEC, false), (a, v) -> a.loot = v, a -> a.loot, (a, p) -> a.loot = p.loot)
             .documentation("This overlay's OWN death loot, rolled IN ADDITION to the base rarity's - so a"
                     + " variant stacks its finds on top rather than replacing them. Same shared loot"
                     + " vocabulary as a rarity's block: shared tables in Lootables, outcomes inline in"
@@ -134,11 +134,19 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
      */
     @Nonnull
     public Variant toVariant() {
+        return toVariant(id);
+    }
+
+    /**
+     * {@link #toVariant()} under {@code spelledId}: the fold keeps a pack file's own spelling of the id for an overlay
+     * the server owner's file retunes, whose entry is filed under the lower-cased key.
+     */
+    @Nonnull
+    public Variant toVariant(@Nonnull String spelledId) {
         double chance = roll != null && roll.chance != null ? roll.chance : 0.0;
         double minDifficulty = roll != null && roll.minDifficulty != null ? roll.minDifficulty : 0.0;
         double difficultyMult = mult(difficultyMultiplier);
         double lootMult = mult(multipliers != null ? multipliers.loot : null);
-        double xp = mult(multipliers != null ? multipliers.xp : null);
         int slots = affixes != null && affixes.slots != null ? affixes.slots : 0;
         List<String> allowed = affixes != null && affixes.allowed != null ? List.of(affixes.allowed) : List.of("*");
         // Absent AllowedRarities -> ["*"] = overlays ANY base rarity (including a plain mob); an explicit
@@ -149,7 +157,7 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
         String color = nameColor != null ? nameColor : "";
         FamilyFilter filter = families != null ? families.toFilter() : FamilyFilter.ALLOW_ALL;
         LootRef deathLoot = loot != null && !loot.isEmpty() ? loot : null;
-        return new Variant(id, nameKey, chance, minDifficulty, difficultyMult, lootMult, xp, slots, allowed,
+        return new Variant(spelledId, nameKey, chance, minDifficulty, difficultyMult, lootMult, slots, allowed,
                 allowedRarities, auraEffectId, color, filter, deathLoot);
     }
 
@@ -167,14 +175,14 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
      */
     public static final class Roll {
         public static final BuilderCodec<Roll> CODEC = BuilderCodec.builder(Roll.class, Roll::new)
-                .append(new KeyedCodec<>("Chance", Codec.DOUBLE, false),
-                        (r, v) -> r.chance = v, r -> r.chance)
+                .appendInherited(new KeyedCodec<>("Chance", Codec.DOUBLE, false),
+                        (r, v) -> r.chance = v, r -> r.chance, (r, p) -> r.chance = p.chance)
                 .add()
-                .append(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
-                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty)
+                .appendInherited(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
+                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty, (r, p) -> r.minDifficulty = p.minDifficulty)
                 .add()
-                .append(new KeyedCodec<>("AllowedRarities", Codec.STRING_ARRAY, false),
-                        (r, v) -> r.allowedRarities = v, r -> r.allowedRarities)
+                .appendInherited(new KeyedCodec<>("AllowedRarities", Codec.STRING_ARRAY, false),
+                        (r, v) -> r.allowedRarities = v, r -> r.allowedRarities, (r, p) -> r.allowedRarities = p.allowedRarities)
                 .add()
                 .build();
 
@@ -184,36 +192,31 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
     }
 
     /**
-     * The reward multipliers (each absent leaf = 1.0), multiplied with the base rarity's: how often the
-     * loot is rolled and how much kill XP it pays. The overlay's health, damage dealt and damage taken
-     * all follow from its top-level {@code DifficultyMultiplier}.
+     * The reward multiplier (absent = 1.0), multiplied with the base rarity's: how often the loot is rolled.
+     * The overlay's health, damage dealt and damage taken all follow from its top-level
+     * {@code DifficultyMultiplier}, and kill XP follows the health.
      */
     public static final class Multipliers {
         public static final BuilderCodec<Multipliers> CODEC = BuilderCodec
                 .builder(Multipliers.class, Multipliers::new)
-                .append(new KeyedCodec<>("Loot", Codec.DOUBLE, false), (m, v) -> m.loot = v, m -> m.loot)
+                .appendInherited(new KeyedCodec<>("Loot", Codec.DOUBLE, false), (m, v) -> m.loot = v, m -> m.loot, (m, p) -> m.loot = p.loot)
                 .metadata(EditorSchema.defaultValue(1.0))
                 .documentation("Multiplies the base rarity's loot pass count: how many times both hosts' Loot"
                         + " blocks are rolled on death.")
                 .add()
-                .append(new KeyedCodec<>("Xp", Codec.DOUBLE, false), (m, v) -> m.xp = v, m -> m.xp)
-                .metadata(EditorSchema.defaultValue(1.0))
-                .documentation("Multiplies the base rarity's kill-XP multiplier.")
-                .add()
                 .build();
 
         @Nullable private Double loot;
-        @Nullable private Double xp;
     }
 
     /** The affix policy: slot count + the allow-list of affix ids ({@code ["*"]} = any) this variant grants. */
     public static final class AffixPolicy {
         public static final BuilderCodec<AffixPolicy> CODEC = BuilderCodec
                 .builder(AffixPolicy.class, AffixPolicy::new)
-                .append(new KeyedCodec<>("Slots", Codec.INTEGER, false), (p, v) -> p.slots = v, p -> p.slots)
+                .appendInherited(new KeyedCodec<>("Slots", Codec.INTEGER, false), (p, v) -> p.slots = v, p -> p.slots, (p, q) -> p.slots = q.slots)
                 .add()
-                .append(new KeyedCodec<>("Allowed", Codec.STRING_ARRAY, false),
-                        (p, v) -> p.allowed = v, p -> p.allowed)
+                .appendInherited(new KeyedCodec<>("Allowed", Codec.STRING_ARRAY, false),
+                        (p, v) -> p.allowed = v, p -> p.allowed, (p, q) -> p.allowed = q.allowed)
                 .add()
                 .build();
 
@@ -228,17 +231,17 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
      */
     public static final class Families {
         public static final BuilderCodec<Families> CODEC = BuilderCodec.builder(Families.class, Families::new)
-                .append(new KeyedCodec<>("AllowGroups", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.allowGroups = v, f -> f.allowGroups)
+                .appendInherited(new KeyedCodec<>("AllowGroups", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.allowGroups = v, f -> f.allowGroups, (f, p) -> f.allowGroups = p.allowGroups)
                 .add()
-                .append(new KeyedCodec<>("DenyGroups", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.denyGroups = v, f -> f.denyGroups)
+                .appendInherited(new KeyedCodec<>("DenyGroups", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.denyGroups = v, f -> f.denyGroups, (f, p) -> f.denyGroups = p.denyGroups)
                 .add()
-                .append(new KeyedCodec<>("AllowRoles", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.allowRoles = v, f -> f.allowRoles)
+                .appendInherited(new KeyedCodec<>("AllowRoles", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.allowRoles = v, f -> f.allowRoles, (f, p) -> f.allowRoles = p.allowRoles)
                 .add()
-                .append(new KeyedCodec<>("DenyRoles", Codec.STRING_ARRAY, false),
-                        (f, v) -> f.denyRoles = v, f -> f.denyRoles)
+                .appendInherited(new KeyedCodec<>("DenyRoles", Codec.STRING_ARRAY, false),
+                        (f, v) -> f.denyRoles = v, f -> f.denyRoles, (f, p) -> f.denyRoles = p.denyRoles)
                 .add()
                 .build();
 

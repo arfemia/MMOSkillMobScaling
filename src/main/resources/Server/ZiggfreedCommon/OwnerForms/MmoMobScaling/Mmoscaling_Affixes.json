@@ -1,0 +1,229 @@
+{
+  "$Comment": "Mob Scaling's Affixes screen on the owner menu (/zigadmin): one row per affix, the shipped ones and any a pack adds (each ward, Armored, Stalwart, Swift, Vampiric, Venomous, Freezing, Rallying), each opening how often it rolls, what it does to health and damage, how it is built and, for a war cry, how the cry works. Every setting is saved straight into mods/MmoMobScaling/affixes.json under that affix's id, beside the value the packs give it; Reset takes yours back out. A weight of 0 switches an affix off. What an affix's buff does is its effect's own, named here by its id. Every word is a key of mmomobscaling.lang. Retune this screen (its place on the menu, a bound) in mods/ziggfreedcommon/owner-forms.json under the id Mmoscaling_Affixes.",
+  "Title": "mmomobscaling.form.affix.title",
+  "Description": "mmomobscaling.form.affix.desc",
+  "Icon": "Armor_Bronze_Chest",
+  "Section": "mmomobscaling",
+  "Order": 100,
+  "File": "MmoMobScaling/affixes.json",
+  "Entries": {
+    "Name": "DisplayNameKey"
+  },
+  "Sections": [
+    {
+      "Heading": "mmomobscaling.form.affix.heading.roll",
+      "Note": "mmomobscaling.form.affix.note.roll",
+      "Fields": [
+        {
+          "Path": "Roll.Weight",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.weight",
+          "Hint": "mmomobscaling.form.cries.weight.hint",
+          "Min": 0,
+          "Max": 1000
+        },
+        {
+          "Path": "Roll.MinDifficulty",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.min_difficulty",
+          "Hint": "mmomobscaling.form.cries.min_difficulty.hint",
+          "Min": 0,
+          "Max": 10000
+        },
+        {
+          "Path": "Roll.AllowedRarities",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.affix.rarities",
+          "Hint": "mmomobscaling.form.affix.rarities.hint"
+        },
+        {
+          "Path": "Roll.AllowedVariants",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.affix.variants",
+          "Hint": "mmomobscaling.form.affix.variants.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.affix.heading.fold",
+      "Note": "mmomobscaling.form.affix.note.fold",
+      "Fields": [
+        {
+          "Path": "FoldDeltas.Hp",
+          "Kind": "Signed",
+          "Label": "mmomobscaling.form.affix.hp",
+          "Hint": "mmomobscaling.form.affix.hp.hint",
+          "Min": -1,
+          "Max": 10
+        },
+        {
+          "Path": "FoldDeltas.OutDamage",
+          "Kind": "Signed",
+          "Label": "mmomobscaling.form.affix.out_damage",
+          "Hint": "mmomobscaling.form.affix.out_damage.hint",
+          "Min": -1,
+          "Max": 10
+        },
+        {
+          "Path": "FoldDeltas.InDamage",
+          "Kind": "Signed",
+          "Label": "mmomobscaling.form.affix.in_damage",
+          "Hint": "mmomobscaling.form.affix.in_damage.hint",
+          "Min": -1,
+          "Max": 10
+        },
+        {
+          "Path": "FoldDeltas.LootBonus",
+          "Kind": "Signed",
+          "Label": "mmomobscaling.form.affix.loot",
+          "Hint": "mmomobscaling.form.affix.loot.hint",
+          "Min": -1,
+          "Max": 10
+        },
+        {
+          "Path": "FoldDeltas.ResistancePercent",
+          "Kind": "Chance",
+          "Label": "mmomobscaling.form.affix.resist",
+          "Hint": "mmomobscaling.form.affix.resist.hint",
+          "Min": 0,
+          "Max": 0.99
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.affix.heading.identity",
+      "Fields": [
+        {
+          "Path": "EffectId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.affix.effect",
+          "Hint": "mmomobscaling.form.affix.effect.hint"
+        },
+        {
+          "Path": "ResistanceBearing",
+          "Kind": "Switch",
+          "Label": "mmomobscaling.form.affix.resist_bearing",
+          "Hint": "mmomobscaling.form.affix.resist_bearing.hint"
+        },
+        {
+          "Path": "Kind",
+          "Kind": "Choice",
+          "Label": "mmomobscaling.form.affix.kind",
+          "Hint": "mmomobscaling.form.affix.kind.hint",
+          "Choices": [
+            {
+              "Value": "STAT",
+              "Label": "mmomobscaling.form.affix.kind.stat"
+            },
+            {
+              "Value": "BEHAVIORAL",
+              "Label": "mmomobscaling.form.affix.kind.behavioral"
+            },
+            {
+              "Value": "HYBRID",
+              "Label": "mmomobscaling.form.affix.kind.hybrid"
+            }
+          ]
+        },
+        {
+          "Path": "BehaviorId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.affix.behavior",
+          "Hint": "mmomobscaling.form.affix.behavior.hint"
+        },
+        {
+          "Path": "DisplayNameKey",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.affix.name_key",
+          "Hint": "mmomobscaling.form.affix.name_key.hint"
+        },
+        {
+          "Path": "DescriptionKey",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.affix.desc_key",
+          "Hint": "mmomobscaling.form.affix.desc_key.hint"
+        },
+        {
+          "Path": "Icon.ItemId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.affix.icon_item",
+          "Hint": "mmomobscaling.form.affix.icon_item.hint"
+        },
+        {
+          "Path": "Icon.TexturePath",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.affix.icon_texture",
+          "Hint": "mmomobscaling.form.affix.icon_texture.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.cries.heading.cry",
+      "Fields": [
+        {
+          "Path": "Cry.WindupSeconds",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.windup",
+          "Hint": "mmomobscaling.form.cries.windup.hint",
+          "Min": 0,
+          "Max": 30
+        },
+        {
+          "Path": "Cry.BuffSeconds",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.buff_seconds",
+          "Hint": "mmomobscaling.form.cries.buff_seconds.hint",
+          "Min": 0,
+          "Max": 600
+        },
+        {
+          "Path": "Cry.Radius",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.radius",
+          "Hint": "mmomobscaling.form.cries.radius.hint",
+          "Min": 0,
+          "Max": 64
+        },
+        {
+          "Path": "Cry.RepeatMinSeconds",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.repeat_min",
+          "Hint": "mmomobscaling.form.cries.repeat_min.hint",
+          "Min": 0,
+          "Max": 3600
+        },
+        {
+          "Path": "Cry.RepeatMaxSeconds",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.cries.repeat_max",
+          "Hint": "mmomobscaling.form.cries.repeat_max.hint",
+          "Min": 0,
+          "Max": 3600
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.cries.heading.effects",
+      "Fields": [
+        {
+          "Path": "Cry.BuffEffectId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.cries.buff_effect",
+          "Hint": "mmomobscaling.form.cries.buff_effect.hint"
+        },
+        {
+          "Path": "Cry.CastEffectId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.cries.cast_effect",
+          "Hint": "mmomobscaling.form.cries.cast_effect.hint"
+        },
+        {
+          "Path": "Cry.SoundEventId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.cries.sound",
+          "Hint": "mmomobscaling.form.cries.sound.hint"
+        }
+      ]
+    }
+  ]
+}

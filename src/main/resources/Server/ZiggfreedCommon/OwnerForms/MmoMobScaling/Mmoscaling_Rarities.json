@@ -1,0 +1,141 @@
+{
+  "$Comment": "Mob Scaling's Rarities screen on the owner menu (/zigadmin): one row per tier, the shipped ladder and any a pack adds, each opening how often it rolls, how strong it is, its affix slots, how it looks and which mobs it may roll on. Every setting is saved straight into mods/MmoMobScaling/rarities.json under the tier's id, beside the value the packs give it; Reset takes yours back out. The tier's death loot is on the Rarity Loot screen. Every word is a key of mmomobscaling.lang.",
+  "Title": "mmomobscaling.form.rarity.title",
+  "Description": "mmomobscaling.form.rarity.desc",
+  "Icon": "Weapon_Sword_Iron",
+  "Section": "mmomobscaling",
+  "Order": 110,
+  "File": "MmoMobScaling/rarities.json",
+  "Entries": {
+    "Name": "DisplayNameKey"
+  },
+  "Sections": [
+    {
+      "Heading": "mmomobscaling.form.rarity.heading.roll",
+      "Fields": [
+        {
+          "Path": "Roll.Weight",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.rarity.weight",
+          "Hint": "mmomobscaling.form.rarity.weight.hint",
+          "Min": 0,
+          "Max": 1000
+        },
+        {
+          "Path": "Roll.MinDifficulty",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.rarity.min_difficulty",
+          "Hint": "mmomobscaling.form.rarity.min_difficulty.hint",
+          "Min": 0,
+          "Max": 10000
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.rarity.heading.strength",
+      "Fields": [
+        {
+          "Path": "DifficultyMultiplier",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.rarity.difficulty_mult",
+          "Hint": "mmomobscaling.form.rarity.difficulty_mult.hint",
+          "Min": 0.01,
+          "Max": 100
+        },
+        {
+          "Path": "Multipliers.Loot",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.rarity.loot_mult",
+          "Hint": "mmomobscaling.form.rarity.loot_mult.hint",
+          "Min": 0,
+          "Max": 100
+        },
+        {
+          "Path": "Affixes.Slots",
+          "Kind": "Whole",
+          "Label": "mmomobscaling.form.rarity.affix_slots",
+          "Hint": "mmomobscaling.form.rarity.affix_slots.hint",
+          "Min": 0,
+          "Max": 10
+        },
+        {
+          "Path": "Affixes.Allowed",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.affix_allowed",
+          "Hint": "mmomobscaling.form.rarity.affix_allowed.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.rarity.heading.look",
+      "Fields": [
+        {
+          "Path": "DisplayNameKey",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.rarity.name_key",
+          "Hint": "mmomobscaling.form.rarity.name_key.hint"
+        },
+        {
+          "Path": "NameColor",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.rarity.name_color",
+          "Hint": "mmomobscaling.form.rarity.name_color.hint"
+        },
+        {
+          "Path": "DecorateName",
+          "Kind": "Switch",
+          "Label": "mmomobscaling.form.rarity.decorate",
+          "Hint": "mmomobscaling.form.rarity.decorate.hint"
+        },
+        {
+          "Path": "AuraEffectId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.rarity.aura",
+          "Hint": "mmomobscaling.form.rarity.aura.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.rarity.heading.families",
+      "Note": "mmomobscaling.form.rarity.note.families",
+      "Fields": [
+        {
+          "Path": "Families.AllowGroups",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.fam_allow_groups",
+          "Hint": "mmomobscaling.form.rarity.fam_allow_groups.hint"
+        },
+        {
+          "Path": "Families.DenyGroups",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.fam_deny_groups",
+          "Hint": "mmomobscaling.form.rarity.fam_deny_groups.hint"
+        },
+        {
+          "Path": "Families.AllowRoles",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.fam_allow_roles",
+          "Hint": "mmomobscaling.form.rarity.fam_allow_roles.hint"
+        },
+        {
+          "Path": "Families.DenyRoles",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.fam_deny_roles",
+          "Hint": "mmomobscaling.form.rarity.fam_deny_roles.hint"
+        },
+        {
+          "Path": "Families.ForceGroups",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.fam_force_groups",
+          "Hint": "mmomobscaling.form.rarity.fam_force_groups.hint"
+        },
+        {
+          "Path": "Families.ForceRoles",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.rarity.fam_force_roles",
+          "Hint": "mmomobscaling.form.rarity.fam_force_roles.hint"
+        }
+      ]
+    }
+  ]
+}

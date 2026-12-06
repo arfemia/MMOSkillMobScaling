@@ -43,7 +43,7 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * ({@code attackOverrideIndex}) to 0 on every call, so a re-arm from ANY entry's cadence would
  * constantly snap the cursor back to the first-armed chain, starving every other {@code NATIVE_CHAIN}
  * entry in a multi-chain roster. An {@code ABILITY} entry does nothing here beyond scheduling - the
- * actual {@code MMOSkillTreeAPI.castNpcAbility} call happens on the cadence system's tick, never at arm
+ * actual {@code NpcAbilityCasts.cast} call happens on the cadence system's tick, never at arm
  * time.
  *
  * <p>The common case (no roster targets this mob's role, or the roster's entries all fail the
@@ -108,7 +108,9 @@ public final class MobScalingCasterArmSystem extends RefSystem<EntityStore> {
         long now = System.currentTimeMillis();
         List<CasterKitComponent.Armed> armed = new ArrayList<>();
         for (CasterEntry entry : roster.abilities()) {
-            if (!entry.isEligible(result.difficulty(), result.rarityId(), result.scope())) {
+            // A caster is rolled like a rarity: its MinDifficulty gates on the roll difficulty (the place plus the
+            // nearby group), so a strong group meets casters sooner while the mob's numbers stay the place's.
+            if (!entry.isEligible(result.rollDifficulty(), result.rarityId(), result.scope())) {
                 continue;
             }
             if (entry.kind() == CasterEntry.Kind.NATIVE_CHAIN) {

@@ -1,0 +1,125 @@
+{
+  "$Comment": "Mob Scaling's Variants screen on the owner menu (/zigadmin): one row per variant overlay, the shipped Horrific and any a pack adds. Every setting is saved straight into mods/MmoMobScaling/variants.json under the variant's id, beside the value the packs give it; Reset takes yours back out. The variant's death loot is on the Variant Loot screen. Every word is a key of mmomobscaling.lang.",
+  "Title": "mmomobscaling.form.variant.title",
+  "Description": "mmomobscaling.form.variant.desc",
+  "Icon": "Potion_Health_Large",
+  "Section": "mmomobscaling",
+  "Order": 120,
+  "File": "MmoMobScaling/variants.json",
+  "Entries": {},
+  "Sections": [
+    {
+      "Heading": "mmomobscaling.form.variant.heading.roll",
+      "Fields": [
+        {
+          "Path": "Roll.Chance",
+          "Kind": "Chance",
+          "Label": "mmomobscaling.form.variant.chance",
+          "Hint": "mmomobscaling.form.variant.chance.hint"
+        },
+        {
+          "Path": "Roll.MinDifficulty",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.variant.min_difficulty",
+          "Hint": "mmomobscaling.form.variant.min_difficulty.hint",
+          "Min": 0,
+          "Max": 10000
+        },
+        {
+          "Path": "Roll.AllowedRarities",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.variant.rarities",
+          "Hint": "mmomobscaling.form.variant.rarities.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.variant.heading.strength",
+      "Fields": [
+        {
+          "Path": "DifficultyMultiplier",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.variant.difficulty_mult",
+          "Hint": "mmomobscaling.form.variant.difficulty_mult.hint",
+          "Min": 0.01,
+          "Max": 100
+        },
+        {
+          "Path": "Multipliers.Loot",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.variant.loot_mult",
+          "Hint": "mmomobscaling.form.variant.loot_mult.hint",
+          "Min": 0,
+          "Max": 100
+        },
+        {
+          "Path": "Affixes.Slots",
+          "Kind": "Whole",
+          "Label": "mmomobscaling.form.variant.affix_slots",
+          "Hint": "mmomobscaling.form.variant.affix_slots.hint",
+          "Min": 0,
+          "Max": 10
+        },
+        {
+          "Path": "Affixes.Allowed",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.variant.affix_allowed",
+          "Hint": "mmomobscaling.form.variant.affix_allowed.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.variant.heading.look",
+      "Fields": [
+        {
+          "Path": "DisplayNameKey",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.variant.name_key",
+          "Hint": "mmomobscaling.form.variant.name_key.hint"
+        },
+        {
+          "Path": "NameColor",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.variant.name_color",
+          "Hint": "mmomobscaling.form.variant.name_color.hint"
+        },
+        {
+          "Path": "AuraEffectId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.variant.aura",
+          "Hint": "mmomobscaling.form.variant.aura.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.variant.heading.families",
+      "Note": "mmomobscaling.form.variant.note.families",
+      "Fields": [
+        {
+          "Path": "Families.AllowGroups",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.variant.fam_allow_groups",
+          "Hint": "mmomobscaling.form.variant.fam_allow_groups.hint"
+        },
+        {
+          "Path": "Families.DenyGroups",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.variant.fam_deny_groups",
+          "Hint": "mmomobscaling.form.variant.fam_deny_groups.hint"
+        },
+        {
+          "Path": "Families.AllowRoles",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.variant.fam_allow_roles",
+          "Hint": "mmomobscaling.form.variant.fam_allow_roles.hint"
+        },
+        {
+          "Path": "Families.DenyRoles",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.variant.fam_deny_roles",
+          "Hint": "mmomobscaling.form.variant.fam_deny_roles.hint"
+        }
+      ]
+    }
+  ]
+}

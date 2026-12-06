@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -27,9 +28,12 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigi
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
+import com.ziggfreed.mmomobscaling.scaling.PartyRule;
+import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 
 /**
  * The open-world mob-scaling configuration, driven ENTIRELY by an asset codec
@@ -140,6 +144,10 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     private int regionSizeChunks;
     // Spawn-path reads (the group-delta resolve runs per spawn), so volatile like raritySpawnChance.
     private volatile double groupDeltaBandWidth;
+    // The share of the group delta that also reaches health and damage (SpawnDifficulty.stat), held to [0, 1].
+    private volatile double groupDeltaStatShare;
+    // How much more often a spawn is special for the strongest group, as a share of the base chance, held to [0, 1].
+    private volatile double groupRarityChanceBoost;
     private volatile double difficultyMinCap;
     private volatile double difficultyMaxCap;
     // The world-baseline difficulty floor: the lowest-precedence floor under the zone/biome
@@ -160,6 +168,9 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     // records the fold reads (spawn-path reads, so the records are volatile).
     @Nonnull private volatile MobScaleFold.DifficultyStatCurve statCurve = MobScaleFold.DifficultyStatCurve.NONE;
     @Nonnull private volatile MobScaleFold.Clamps clamps = MobScaleFold.Clamps.NONE;
+    // The party rule, folded per leaf and built once as the record the engagement system reads (a mob's
+    // first-engagement read, so volatile). The fail-safe is the rule that counts no one.
+    @Nonnull private volatile PartyRule partyRule = PartyRule.NONE;
     // HUD settings: read every tick by the HUD system + on install, so all volatile. /mobscaling hud and
     // the admin page change them only by writing the owner file through MobScalingOwnerWriter, which
     // refolds them here.
@@ -382,6 +393,10 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         double band = or(
                 fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getGroupDeltaBandWidth), 0.0);
         this.groupDeltaBandWidth = Math.max(0.0, band); // the engine expects a non-negative band
+        this.groupDeltaStatShare = SpawnDifficulty.share(or(
+                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getGroupDeltaStatShare), 0.0));
+        this.groupRarityChanceBoost = SpawnDifficulty.clampChanceBoost(or(
+                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getGroupRarityChanceBoost), 0.0));
         this.onlyRaiseDifficulty = or(
                 fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getOnlyRaiseDifficulty), true);
         this.playerScalingEnabled = or(
@@ -437,6 +452,25 @@ public final class MobScalingConfig implements SpawnScalingSettings {
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinOutDamageMult), noRails.minOutDamageMult()),
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinLootMult), noRails.minLootMult()),
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMaxLootMult), noRails.maxLootMult()));
+
+        // Party group (nested). The fallbacks are the rule that counts no one, so a broken jar leaves every
+        // mob's health to the place alone.
+        PartyRule noParty = PartyRule.NONE;
+        String[] skip = fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getSkipGroups);
+        this.partyRule = new PartyRule(
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getEnabled), noParty.enabled()),
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getRadius), noParty.radius()),
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getTwoPlayers),
+                        noParty.twoPlayers()),
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getThreePlayers),
+                        noParty.threePlayers()),
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getFourPlayers),
+                        noParty.fourPlayers()),
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getBossPerPlayer),
+                        noParty.bossPerPlayer()),
+                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getBossMostPlayers),
+                        noParty.bossMostPlayers()),
+                skip == null ? noParty.skipGroups() : Arrays.asList(skip));
 
         // HUD groups (nested).
         this.zoneHudEnabled = or(
@@ -709,6 +743,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     @Nonnull public String getOpenWorldAggregationMode() { return openWorldAggregationMode; }
     public int getRegionSizeChunks() { return regionSizeChunks; }
     public double getGroupDeltaBandWidth() { return groupDeltaBandWidth; }
+    @Override public double getGroupDeltaStatShare() { return groupDeltaStatShare; }
+    @Override public double getGroupRarityChanceBoost() { return groupRarityChanceBoost; }
     /** GLOBAL view of the per-world kill-switch: the folded {@code Enabled} (systems gate at setup). */
     @Override public boolean isWorldScalingEnabled() { return enabled; }
     /** The GLOBAL world-baseline difficulty floor ({@code Difficulty.Floor}). */
@@ -757,6 +793,13 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         return clamps;
     }
 
+    /** The GLOBAL party rule, built from the folded {@code Party} leaves. */
+    @Nonnull
+    @Override
+    public PartyRule partyRule() {
+        return partyRule;
+    }
+
     /**
      * Build a {@link MobScaleFold.DifficultyStatCurve} from six leaves with the one set of sanity clamps
      * every layer applies (a negative slope or scale would shrink a mob as difficulty rises; a share outside
@@ -792,6 +835,28 @@ public final class MobScalingConfig implements SpawnScalingSettings {
                 Math.max(0.0, minOutDamageMult),
                 minLoot,
                 Math.max(minLoot, maxLootMult));
+    }
+
+    /**
+     * The party rule a world file's {@code Party} group makes of {@code base}, per leaf: an authored leaf wins, an
+     * absent one keeps {@code base}'s (an authored {@code SkipGroups} replaces the list whole, as a {@code Pool} list
+     * does). {@code base} itself when the file writes no {@code Party}. Shared by the per-world overlay
+     * ({@link ResolvedWorldSettings}) and the admin page's inherited-value hints, so the two never drift.
+     */
+    @Nonnull
+    public static PartyRule overlayParty(@Nullable Party p, @Nonnull PartyRule base) {
+        if (p == null) {
+            return base;
+        }
+        return new PartyRule(
+                p.getEnabled() != null ? p.getEnabled() : base.enabled(),
+                p.getRadius() != null ? p.getRadius() : base.radius(),
+                p.getTwoPlayers() != null ? p.getTwoPlayers() : base.twoPlayers(),
+                p.getThreePlayers() != null ? p.getThreePlayers() : base.threePlayers(),
+                p.getFourPlayers() != null ? p.getFourPlayers() : base.fourPlayers(),
+                p.getBossPerPlayer() != null ? p.getBossPerPlayer() : base.bossPerPlayer(),
+                p.getBossMostPlayers() != null ? p.getBossMostPlayers() : base.bossMostPlayers(),
+                p.getSkipGroups() != null ? Arrays.asList(p.getSkipGroups()) : base.skipGroups());
     }
 
     // The GLOBAL HUD view; a world file overlays any of these per leaf through ResolvedWorldSettings.

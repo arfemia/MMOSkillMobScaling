@@ -4,6 +4,7 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
+import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
  * The spawn-time settings surface a mob-scaling spawn resolves against - the exact getters
@@ -83,6 +84,21 @@ public interface SpawnScalingSettings {
 
     /** Max absolute difficulty swing the region-power group delta may add over the floor. */
     double getGroupDeltaBandWidth();
+
+    /**
+     * The share of the group delta that also reaches a mob's health and damage ({@code OpenWorld.GroupDeltaStatShare},
+     * in {@code [0, 1]}): 0 keeps them on the place alone (the group moves only what a mob rolls), 1 gives them
+     * the whole move (the single resolve), anything between blends ({@code scaling/SpawnDifficulty}).
+     */
+    double getGroupDeltaStatShare();
+
+    /**
+     * How much more often a spawn is special at all (any rarity tier) for the strongest group, as a share of the
+     * base chance ({@code OpenWorld.GroupRarityChanceBoost}, in {@code [0, 1]}): 0 is off (the base chance
+     * whatever the group), 0.5 gives a group that moves the roll the whole band 1.5 times the base chance
+     * ({@code scaling/SpawnDifficulty#boostedChance}).
+     */
+    double getGroupRarityChanceBoost();
 
     /** When true, the group delta may only RAISE difficulty over the floor, never soften it. */
     boolean isOnlyRaiseDifficulty();
@@ -185,4 +201,12 @@ public interface SpawnScalingSettings {
      */
     @Nonnull
     MobScaleFold.Clamps clampsModel();
+
+    /**
+     * The party rule for this world ({@code Party}, every leaf per world): how a mob's health grows with the players
+     * standing near it the first time it turns on one of them. A per-world {@code Enabled: false} keeps a world (a
+     * dungeon that sizes its foes by party itself) out of it.
+     */
+    @Nonnull
+    PartyRule partyRule();
 }

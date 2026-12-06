@@ -19,7 +19,8 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * <p>Exactly ONE of {@link #abilityId} / {@link #nativeChain} is authored ({@link #kind} reflects
  * which; {@link Kind#INVALID} when the entry authored neither or both - the arm system skips an
  * {@code INVALID} entry, {@code ScalingContentValidator} flags it as content). An {@code ABILITY}
- * entry is cast via the frozen {@code MMOSkillTreeAPI.castNpcAbility}; a {@code NATIVE_CHAIN} entry
+ * entry is cast through ziggfreed-common's {@code NpcAbilityCasts} (filled by the mod owning the ability); a
+ * {@code NATIVE_CHAIN} entry
  * is armed via the native {@code CombatSupport.addAttackOverride} (see {@code caster/NativeChainAttacker}).
  *
  * <p>An {@code ABILITY} entry may also carry an OPTIONAL {@link #windup}, played by
@@ -37,10 +38,19 @@ public record CasterEntry(
         boolean scopeUnknown,
         long cadenceMs,
         long jitterMs,
-        @Nullable Windup windup) {
+        @Nullable Windup windup,
+        @Nullable String scopeRaw) {
 
     public CasterEntry {
         rarities = List.copyOf(rarities);
+    }
+
+    /** An entry whose scope was read, so {@link #scopeRaw} has nothing to keep. */
+    public CasterEntry(@Nonnull Kind kind, @Nullable String abilityId, @Nullable String nativeChain,
+            double minDifficulty, @Nonnull List<String> rarities, @Nonnull Scope scope, boolean scopeUnknown,
+            long cadenceMs, long jitterMs, @Nullable Windup windup) {
+        this(kind, abilityId, nativeChain, minDifficulty, rarities, scope, scopeUnknown, cadenceMs, jitterMs, windup,
+                null);
     }
 
     /** Which half of the {@code AbilityId} XOR {@code NativeChain} authoring choice this entry made. */

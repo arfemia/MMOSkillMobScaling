@@ -1,0 +1,12 @@
+{
+  "$Comment": "Life is ziggfreed-common's damage type, beside the game's own; this mod depends on that library, so the type is always loaded.",
+  "Name": "Ward_Life",
+  "DisplayNameKey": "mmomobscaling.affix.ward_life.name",
+  "DescriptionKey": "mmomobscaling.affix.ward_life.desc",
+  "EffectId": "Mmoscaling_Ward_Life",
+  "Roll": { "Weight": 1.5, "MinDifficulty": 10, "AllowedRarities": ["*"] },
+  "Kind": "STAT",
+  "ResistanceBearing": true,
+  "FoldDeltas": { "ResistancePercent": 0.4 },
+  "Icon": { "ItemId": "Ingredient_Life_Essence" }
+}

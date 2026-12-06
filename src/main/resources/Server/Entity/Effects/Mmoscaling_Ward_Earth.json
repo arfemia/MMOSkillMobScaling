@@ -1,0 +1,19 @@
+{
+  "$Comment": "One ward for the whole Earth school: Earth and Poison are two of the game's own damage types, and magic of the Earth school deals either, so this effect turns both away at the same 40 percent.",
+  "DamageResistance": {
+    "Earth": [
+      {
+        "CalculationType": "Percent",
+        "Amount": 0.4
+      }
+    ],
+    "Poison": [
+      {
+        "CalculationType": "Percent",
+        "Amount": 0.4
+      }
+    ]
+  },
+  "OverlapBehavior": "Extend",
+  "Infinite": true
+}

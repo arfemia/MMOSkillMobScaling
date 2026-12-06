@@ -23,22 +23,23 @@ import com.ziggfreed.common.asset.AssetStoreRegistrar;
 import com.ziggfreed.common.loot.LootableConfig;
 import com.ziggfreed.common.loot.reward.RewardKinds;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
-import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
+import com.ziggfreed.mmomobscaling.config.AffixAssetConfig;
 import com.ziggfreed.mmomobscaling.config.AffixConfig;
+import com.ziggfreed.mmomobscaling.config.AffixOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterRosterConfig;
 import com.ziggfreed.mmomobscaling.config.DifficultyConfig;
 import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
-import com.ziggfreed.mmomobscaling.config.MmoPowerBounds;
+import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
 import com.ziggfreed.mmomobscaling.config.LegacyIntensityReport;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
+import com.ziggfreed.mmomobscaling.config.RarityOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.ScalingContentValidator;
 import com.ziggfreed.mmomobscaling.config.VariantConfig;
-import com.ziggfreed.mmomobscaling.rarity.Rarity;
+import com.ziggfreed.mmomobscaling.config.VariantOwnerLayer;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
-import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 
@@ -248,12 +249,12 @@ public final class MobScalingAssetRegistrar {
             } catch (Throwable ignored) {
                 // log-manager-less JVMs
             }
-            // The caps cross-check treats an unreadable MMO bound (a unit JVM, an older MMO jar) as
-            // clean: it is an advisory calibration check, never a load blocker.
+            // The caps cross-check treats an unreadable power bound (a unit JVM, an older ziggfreed-common)
+            // as clean: it is an advisory calibration check, never a load blocker.
             warnFindings(ScalingContentValidator.validateDifficultyCaps(
                     MobScalingConfig.getInstance().getDifficultyMinCap(),
                     MobScalingConfig.getInstance().getDifficultyMaxCap(),
-                    MmoPowerBounds.min(), MmoPowerBounds.max()));
+                    PlayerPowerReads.min(), PlayerPowerReads.max()));
         }
     }
 
@@ -264,49 +265,52 @@ public final class MobScalingAssetRegistrar {
      */
     static void onRaritiesLoaded(
             LoadedAssetsEvent<String, RarityAsset, DefaultAssetMap<String, RarityAsset>> event) {
-        Map<String, Rarity> layer = new LinkedHashMap<>();
+        Map<String, RarityAsset> layer = new LinkedHashMap<>();
         for (Map.Entry<String, RarityAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
             RarityAsset asset = entry.getValue();
             if (asset != null) {
-                layer.put(entry.getKey(), asset.toRarity());
+                layer.put(entry.getKey(), asset);
             }
         }
-        RarityConfig.getInstance().mergePackLayer(layer);
-        Rosters.rebuild();
+        RarityOwnerLayer.mergePackLayer(layer);
         logApplied("rarities", layer.size());
-        warnFindings(ScalingContentValidator.validateRarities(layer.values()));
+        warnFindings(ScalingContentValidator.validateRarities(RarityConfig.getInstance().all().values()));
     }
 
     /** Fold the loaded variant assets into {@link VariantConfig}'s pack layer (same all-entries fold as rarities). */
     static void onVariantsLoaded(
             LoadedAssetsEvent<String, VariantAsset, DefaultAssetMap<String, VariantAsset>> event) {
-        Map<String, Variant> layer = new LinkedHashMap<>();
+        Map<String, VariantAsset> layer = new LinkedHashMap<>();
         for (Map.Entry<String, VariantAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
             VariantAsset asset = entry.getValue();
             if (asset != null) {
-                layer.put(entry.getKey(), asset.toVariant());
+                layer.put(entry.getKey(), asset);
             }
         }
-        VariantConfig.getInstance().mergePackLayer(layer);
-        Rosters.rebuild();
+        VariantOwnerLayer.mergePackLayer(layer);
         logApplied("variants", layer.size());
-        warnFindings(ScalingContentValidator.validateVariants(layer.values()));
+        warnFindings(ScalingContentValidator.validateVariants(VariantConfig.getInstance().all().values()));
     }
 
-    /** Fold the loaded affix assets into {@link AffixConfig}'s pack layer (same all-entries fold as rarities). */
+    /**
+     * Fold the loaded affix assets (same all-entries fold as rarities) as the pack layer of
+     * {@link AffixAssetConfig}, read the server owner's {@code mods/MmoMobScaling/affixes.json} over them
+     * ({@link AffixOwnerLayer}: a partial entry inherits the shipped affix's leaves, so it can only resolve once these
+     * have landed), and rebuild the {@link AffixConfig} records and the roster from the result; the value checks run
+     * over that folded set, owner entries included.
+     */
     static void onAffixesLoaded(
             LoadedAssetsEvent<String, AffixAsset, DefaultAssetMap<String, AffixAsset>> event) {
-        Map<String, Affix> layer = new LinkedHashMap<>();
+        Map<String, AffixAsset> layer = new LinkedHashMap<>();
         for (Map.Entry<String, AffixAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
             AffixAsset asset = entry.getValue();
             if (asset != null) {
-                layer.put(entry.getKey(), asset.toAffix());
+                layer.put(entry.getKey(), asset);
             }
         }
-        AffixConfig.getInstance().mergePackLayer(layer);
-        Rosters.rebuild();
+        AffixOwnerLayer.mergePackLayer(layer);
         logApplied("affixes", layer.size());
-        warnFindings(ScalingContentValidator.validateAffixes(layer.values()));
+        warnFindings(ScalingContentValidator.validateAffixes(AffixConfig.getInstance().all().values()));
     }
 
     /**

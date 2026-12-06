@@ -1,0 +1,93 @@
+{
+  "$Comment": "Mob Scaling's Caster Abilities screen on the owner menu (/zigadmin): one row per ability in a caster roster's list, named by the roster and its place (Demo_Boss_Caster_01 is its first ability). Each opens which ability or native attack chain it arms, the least difficulty, the rarities and scope it fires on, how often it casts and its wind-up. The list is saved whole into mods/MmoMobScaling/casters.json under the roster's id, so after the first change the roster's abilities are yours and no longer follow the packs. An ability the packs ship is reset, never removed; one you added is removed. An ability that names both an ability id and a chain, or neither, is refused. Every word is a key of mmomobscaling.lang.",
+  "Title": "mmomobscaling.form.caster_abilities.title",
+  "Description": "mmomobscaling.form.caster_abilities.desc",
+  "Icon": "Weapon_Staff_Crystal_Ice",
+  "Section": "mmomobscaling",
+  "Order": 131,
+  "File": "MmoMobScaling/casters.json#Abilities",
+  "Entries": {
+    "Add": true,
+    "Remove": true
+  },
+  "Sections": [
+    {
+      "Heading": "mmomobscaling.form.ability.heading.what",
+      "Note": "mmomobscaling.form.ability.note.add",
+      "Fields": [
+        {
+          "Path": "AbilityId",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.ability.ability_id",
+          "Hint": "mmomobscaling.form.ability.ability_id.hint"
+        },
+        {
+          "Path": "NativeChain",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.ability.native_chain",
+          "Hint": "mmomobscaling.form.ability.native_chain.hint"
+        }
+      ]
+    },
+    {
+      "Heading": "mmomobscaling.form.ability.heading.when",
+      "Fields": [
+        {
+          "Path": "MinDifficulty",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.ability.min_difficulty",
+          "Hint": "mmomobscaling.form.ability.min_difficulty.hint",
+          "Min": 0,
+          "Max": 10000
+        },
+        {
+          "Path": "Rarities",
+          "Kind": "List",
+          "Label": "mmomobscaling.form.ability.rarities",
+          "Hint": "mmomobscaling.form.ability.rarities.hint"
+        },
+        {
+          "Path": "Scope",
+          "Kind": "Choice",
+          "Label": "mmomobscaling.form.ability.scope",
+          "Hint": "mmomobscaling.form.ability.scope.hint",
+          "Choices": [
+            { "Value": "ANY", "Label": "mmomobscaling.form.ability.scope.any" },
+            { "Value": "HOSTILE", "Label": "mmomobscaling.form.ability.scope.hostile" },
+            { "Value": "BOSS", "Label": "mmomobscaling.form.ability.scope.boss" }
+          ]
+        },
+        {
+          "Path": "CadenceSeconds",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.ability.cadence",
+          "Hint": "mmomobscaling.form.ability.cadence.hint",
+          "Min": 0,
+          "Max": 3600
+        },
+        {
+          "Path": "JitterSeconds",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.ability.jitter",
+          "Hint": "mmomobscaling.form.ability.jitter.hint",
+          "Min": 0,
+          "Max": 3600
+        },
+        {
+          "Path": "Windup.Animation",
+          "Kind": "Text",
+          "Label": "mmomobscaling.form.ability.windup",
+          "Hint": "mmomobscaling.form.ability.windup.hint"
+        },
+        {
+          "Path": "Position",
+          "Kind": "Whole",
+          "Label": "mmomobscaling.form.loot.position",
+          "Hint": "mmomobscaling.form.ability.position.hint",
+          "Min": 1,
+          "Max": 99
+        }
+      ]
+    }
+  ]
+}

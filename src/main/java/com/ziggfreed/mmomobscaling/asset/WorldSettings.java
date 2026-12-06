@@ -11,6 +11,7 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 
 /**
  * The ONE structured schema authority for a per-world settings body (1.0.2): what a
@@ -40,13 +41,17 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
  *   <li>{@code OpenWorld} - REUSES the settings {@link OpenWorld} codec so the whole group is
  *       per-world: {@code AggregationMode}, {@code RegionSizeChunks} (a region bucket is keyed by
  *       world, so the proximity grid only has to agree within one), {@code GroupDeltaBandWidth},
- *       {@code OnlyRaiseDifficulty}, {@code PlayerScalingEnabled}, {@code PlayerScalingStartRingBlocks}.</li>
+ *       {@code OnlyRaiseDifficulty}, {@code PlayerScalingEnabled}, {@code PlayerScalingStartRingBlocks},
+ *       {@code GroupDeltaStatShare}.</li>
  *   <li>{@code ZoneHud} / {@code InspectorHud} - REUSE the settings HUD codecs, every leaf
  *       per-world: {@code Enabled} (hide a HUD inside an instance), {@code Position} /
  *       {@code OffsetX} / {@code OffsetY}, the zone card's {@code ShowLocationName} and its two
  *       name-key prefixes, the inspector's {@code RangeBlocks} and {@code PortraitEnabled}. A HUD
  *       reads the view of the world its player stands in.</li>
  *   <li>{@code Pool} - the per-world rarity / variant / affix pool control (see {@link Pool}).</li>
+ *   <li>{@code Party} - REUSES the settings {@link Party} codec, every leaf per world: a world whose own content
+ *       already sizes its foes by party (a CommonLib dungeon brings more foes for a bigger party, R1054) switches
+ *       it off with {@code "Party": { "Enabled": false }}.</li>
  * </ul>
  */
 public final class WorldSettings {
@@ -90,6 +95,10 @@ public final class WorldSettings {
             .append(new KeyedCodec<>("Pool", Pool.CODEC, false),
                     (w, v) -> w.pool = v, w -> w.pool)
             .add()
+            // Per-world party rule (every leaf): a dungeon that sizes its foes by party itself switches it off.
+            .append(new KeyedCodec<>("Party", Party.CODEC, false),
+                    (w, v) -> w.party = v, w -> w.party)
+            .add()
             .build();
 
     @Nullable private WorldSelector where;
@@ -100,6 +109,7 @@ public final class WorldSettings {
     @Nullable private Hud zoneHud;
     @Nullable private InspectorHud inspectorHud;
     @Nullable private Pool pool;
+    @Nullable private Party party;
 
     public WorldSettings() {
     }
@@ -112,6 +122,7 @@ public final class WorldSettings {
     @Nullable public Hud getZoneHud() { return zoneHud; }
     @Nullable public InspectorHud getInspectorHud() { return inspectorHud; }
     @Nullable public Pool getPool() { return pool; }
+    @Nullable public Party getParty() { return party; }
 
     /**
      * True when this body says which worlds it applies to, so it is a RULE rather than a pool-only
