@@ -27,7 +27,7 @@ is retunable. User guide: [CURSEFORGE.md](CURSEFORGE.md).
 ## Install
 
 Drop the built jar in your server's `Mods/` folder alongside its one dependency, on a Hytale
-Update 7 (0.7.x) server. It is loaded before this mod:
+Update 8 (0.8.x) server, not Update 7. It is loaded before this mod:
 
 - **Ziggfreed's CommonLib** - the shared primitive lib (its `scaling/` engine is the fold this mod builds on, its encounter framework is what this mod reads a bound boss off and hands region power to, and its player power reading is what the scaling reads a player's strength from).
 

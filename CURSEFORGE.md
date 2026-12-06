@@ -4,7 +4,7 @@
 
 Where you are sets how tough the monsters are. The deeper the zone and the farther you roam from spawn, the more health they have and the harder they hit. The players near you set how rare they are: a strong group meets rarer mobs, and a new player is never swamped. A rare mob glows in its rarity's colour, hits harder, carries extra powers and rolls extra loot.
 
-It needs [Ziggfreed's CommonLib](https://www.curseforge.com/hytale/mods/ziggfreeds-commonlib) 3.0.0 or newer, on a Hytale Update 7 (0.7.x) server. [MMO Skill Tree](https://www.curseforge.com/hytale/mods/mmo-skill-tree) is optional. With it, your Power Level is how strong you count. Without it, your gear is.
+It needs [Ziggfreed's CommonLib](https://www.curseforge.com/hytale/mods/ziggfreeds-commonlib) 3.0.0 or newer, on a Hytale Update 8 (0.8.x) server. It won't load on Update 7. [MMO Skill Tree](https://www.curseforge.com/hytale/mods/mmo-skill-tree) is optional. With it, your Power Level is how strong you count. Without it, your gear is.
 
 [![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/5NFdZsUxHZ) [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/ziggfreed) [![Documentation](https://img.shields.io/badge/Docs-Read%20More-0ea5e9?style=for-the-badge)](https://mmo-skill-tree-docs.ziggfreed.com)
 
@@ -49,7 +49,7 @@ A content pack can add or replace rarities, affixes (war cries included), caster
   "Group": "YourName",
   "Name": "YourPack",
   "Version": "1.0.0",
-  "ServerVersion": ">=0.7.0-pre.0 <0.8.0",
+  "ServerVersion": ">=0.8.0-pre.0 <0.9.0",
   "IncludesAssetPack": true,
   "Dependencies": { "Ziggfreed:MmoMobScaling": ">=1.1.0" }
 }
