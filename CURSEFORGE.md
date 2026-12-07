@@ -25,7 +25,7 @@ It needs [Ziggfreed's CommonLib](https://www.curseforge.com/hytale/mods/ziggfree
 
 Bosses from Hytale's own boss fights, such as the Feastmaster, are left alone. The fight sets their health.
 
-In the Headless Horseman's graveyard from [Seasons of Orbis](https://www.curseforge.com/hytale/mods/seasons-of-orbis), scaled mobs keep to the bottom of the graveyard's band, level 1, or 15 on the hard ride, and a strong group meets rarer ones there. The Horseman fights as the pack made him. [TO CONFIRM]
+In the Headless Horseman's graveyard from [Seasons of Orbis](https://www.curseforge.com/hytale/mods/seasons-of-orbis), scaled mobs keep to the bottom of the graveyard's band, level 1, or 15 on the hard ride, and a strong group meets rarer ones there. The Horseman fights as the pack made him.
 
 ## For Server Owners
 
