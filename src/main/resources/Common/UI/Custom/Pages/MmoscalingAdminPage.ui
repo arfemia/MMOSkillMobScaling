@@ -62,6 +62,7 @@ $ZM = "../Common/ZigForm.ui";
   LayoutMode: TopScrolling;
   ScrollbarStyle: $C.@DefaultScrollbarStyle;
   Padding: (Right: 4);
+  KeepScrollPosition: true;
 };
 
 // The "nothing here yet" line under a CRUD list.
@@ -142,6 +143,7 @@ $F.@ZigDecoratedFrame {
           LayoutMode: TopScrolling;
           ScrollbarStyle: $C.@DefaultScrollbarStyle;
           Padding: (Left: 10, Right: 4);
+          KeepScrollPosition: true;
 
           Label #MmoscalingPreviewTitle {
             Text: "";

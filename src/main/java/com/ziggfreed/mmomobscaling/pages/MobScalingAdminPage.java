@@ -23,7 +23,6 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.entity.entities.player.pages.InteractiveCustomUIPage;
 import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
 import com.hypixel.hytale.server.core.ui.LocalizableString;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
@@ -31,6 +30,7 @@ import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.common.ui.SettingsUiUtil;
+import com.ziggfreed.common.ui.ZigPage;
 import com.ziggfreed.common.ui.ZigRichButton;
 import com.ziggfreed.common.ui.form.FieldSpec;
 import com.ziggfreed.common.ui.form.FormResult;
@@ -114,7 +114,7 @@ import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
  * <p><b>Access:</b> gated by the {@code /mobscaling ui} command's {@code hytale:Admin} permission group
  * (the only way to open this page).
  */
-public final class MobScalingAdminPage extends InteractiveCustomUIPage<MobScalingAdminPage.EventData> {
+public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.EventData> {
 
     private static final String UI = "Pages/MmoscalingAdminPage.ui";
     // The world-list row template: a MOD-LOCAL row (not common's Pages/ZigListRow.ui) so a long world
