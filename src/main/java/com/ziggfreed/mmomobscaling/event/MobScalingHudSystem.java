@@ -116,10 +116,12 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
             @Nonnull ArchetypeChunk<EntityStore> archetypeChunk, int index,
             @Nonnull MobScalingConfig cfg, long now) {
         // Per-player Show of this card's ziggfreed-common surface (MMO Skill Tree's /mmohud and Settings switch
-        // write it). True for a player who never chose, so it never hides on its own.
-        boolean playerWantsVisible = playerWants(store, ref, ZoneDifficultyHud.SURFACE);
+        // write it). True for a player who never chose, so it never hides on its own. A pure read, so an installed
+        // card asks it only on the ticks it pushes (the throttle first), with the same answer.
         ZoneDifficultyHud hud = ZoneDifficultyHud.get(player);
+        boolean playerWantsVisible;
         if (hud == null) {
+            playerWantsVisible = playerWants(store, ref, ZoneDifficultyHud.SURFACE);
             // Not installed yet: if the player hid it, do NOT install just to hide it (no flash on a
             // fresh join). When they /mmohud show difficulty, this stops returning and install proceeds.
             if (!playerWantsVisible) {
@@ -127,9 +129,14 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
             }
             hud = new ZoneDifficultyHud(playerRef);
             player.getHudManager().addCustomHud(playerRef, hud);
-        }
-        if (!hud.dueForPush(now)) {
-            return;
+            if (!hud.dueForPush(now)) {
+                return;
+            }
+        } else {
+            if (!hud.dueForPush(now)) {
+                return;
+            }
+            playerWantsVisible = playerWants(store, ref, ZoneDifficultyHud.SURFACE);
         }
         World world = store.getExternalData().getWorld();
         TransformComponent transform = archetypeChunk.getComponent(index, transformType);
@@ -170,18 +177,25 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
             @Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nonnull MobScalingConfig cfg, long now) {
         // Per-player Show of this card's ziggfreed-common surface (MMO Skill Tree's /mmohud and Settings switch
-        // write it). True for a player who never chose, so it never hides on its own.
-        boolean playerWantsVisible = playerWants(store, ref, MobInspectorHud.SURFACE);
+        // write it). True for a player who never chose, so it never hides on its own. A pure read, so an installed
+        // card asks it only on the ticks it pushes (the throttle first), with the same answer.
         MobInspectorHud hud = MobInspectorHud.get(player);
+        boolean playerWantsVisible;
         if (hud == null) {
+            playerWantsVisible = playerWants(store, ref, MobInspectorHud.SURFACE);
             if (!playerWantsVisible) {
                 return; // don't install just to hide it (no flash before the player's first look)
             }
             hud = new MobInspectorHud(playerRef);
             player.getHudManager().addCustomHud(playerRef, hud);
-        }
-        if (!hud.dueForPush(now)) {
-            return;
+            if (!hud.dueForPush(now)) {
+                return;
+            }
+        } else {
+            if (!hud.dueForPush(now)) {
+                return;
+            }
+            playerWantsVisible = playerWants(store, ref, MobInspectorHud.SURFACE);
         }
         if (!playerWantsVisible) {
             hud.pushTarget(null); // installed HUD -> Visible=false; also skips the crosshair raycast
