@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.Test;
 
+import com.ziggfreed.common.i18n.ShippedLocales;
 import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 
@@ -79,8 +80,9 @@ class ScalingLangTest {
         }
     }
 
-    private static final List<String> LOCALES = List.of(
-            "de-DE", "es-ES", "fr-FR", "hu-HU", "it-IT", "pt-BR", "ru-RU", "tr-TR");
+    private static final List<String> LOCALES = ShippedLocales.CODES.stream()
+            .filter(l -> !l.equals("en-US"))
+            .toList();
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[^}]+}");
 

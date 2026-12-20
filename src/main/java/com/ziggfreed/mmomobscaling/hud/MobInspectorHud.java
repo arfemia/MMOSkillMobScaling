@@ -7,13 +7,12 @@ import javax.annotation.Nullable;
 
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.ui.Anchor;
-import com.hypixel.hytale.server.core.ui.Value;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.ziggfreed.common.i18n.ContentKeys;
 import com.ziggfreed.common.icon.Portraits;
 import com.ziggfreed.common.ui.hud.HudPosition;
+import com.ziggfreed.common.ui.hud.statbar.StatBarLayout;
 import com.ziggfreed.common.ui.icon.IconRenderer;
 import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
@@ -287,7 +286,7 @@ public final class MobInspectorHud extends ScalingHud {
         float max = Math.max(1f, target.hpMax());
         float pct = Math.max(0f, Math.min(1f, target.hp() / max));
         cmd.setObject("#MmoscalingInspectHpFill.Anchor",
-                hpFillAnchor((int) Math.round(pct * HP_BAR_INNER_WIDTH_PX)));
+                StatBarLayout.fillAnchor((int) Math.round(pct * HP_BAR_INNER_WIDTH_PX)));
         cmd.set("#MmoscalingInspectHp.TextSpans",
                 Message.translation("mmomobscaling.hud.inspect.hp")
                         .param("current", hpReadout(target.hp()))
@@ -392,17 +391,6 @@ public final class MobInspectorHud extends ScalingHud {
                     .append('=').append(affix.iconItemId()).append('~').append(affix.iconTexturePath());
         }
         return sb.toString();
-    }
-
-    /** Horizontal fill anchor: pin left/top/bottom, vary width (the ability-HUD pip-fill pattern). */
-    @Nonnull
-    private static Anchor hpFillAnchor(int width) {
-        Anchor a = new Anchor();
-        a.setLeft(Value.of(0));
-        a.setTop(Value.of(0));
-        a.setBottom(Value.of(0));
-        a.setWidth(Value.of(width));
-        return a;
     }
 
     /** Typed lookup; {@code null} when not installed. World thread. */
