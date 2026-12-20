@@ -6,6 +6,7 @@ import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.ziggfreed.common.damage.DamageCauseIds;
 import com.ziggfreed.common.effect.grid.EffectBodies;
 import com.ziggfreed.common.effect.grid.RuntimeEffectGrid;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
@@ -43,7 +44,7 @@ final class OutgoingDamageEffect {
     static final String CHANNEL = "All";
 
     /** The roots every entity-dealt damage type inherits from; disjoint, so no hit matches two. */
-    static final List<String> ROOT_CAUSES = List.of("Physical", "Projectile", "Elemental");
+    static final List<String> ROOT_CAUSES = DamageCauseIds.ENTITY_ROOTS;
 
     /** One step of the grid: each bucket is this many times the one below it. */
     static final double STEP = 1.02;
