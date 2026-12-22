@@ -1,10 +1,5 @@
 {
   "ApplicationEffects": {
-    "Particles": [
-      {
-        "SystemId": "Drop_Rare"
-      }
-    ],
     "ModelVFXId": "Drop_Rare",
     "EntityBottomTint": "#5875de",
     "EntityTopTint": "#7f9bff"
