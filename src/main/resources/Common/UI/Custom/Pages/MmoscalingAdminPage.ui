@@ -177,9 +177,9 @@ $F.@ZigDecoratedFrame {
             Anchor: (Top: 4);
           }
 
-          // The rarity ladder at the probed difficulty (the baseline floor while nothing is typed): one
-          // appended preview row per rung, the plain mob first, then every folded tier weakest to
-          // strongest. Cleared + re-appended on every refresh (no bindings to redo).
+          // The rarity ladder at the probed difficulty (the highest floor on the Floors tab while nothing is
+          // typed): one appended preview row per rung, the plain mob first, then every folded tier weakest
+          // to strongest. Cleared + re-appended on every refresh (no bindings to redo).
           Label #MmoscalingLadderTitle {
             Text: "";
             Anchor: (Height: 22, Top: 10, Bottom: 4);

@@ -170,7 +170,6 @@ ui.global.preview_rail_hp = szívósság-korlát tart
 ui.global.preview_rail_out = ütés-korlát tart
 ui.global.preview_rail_both = mindkét korlát tart
 ui.global.ladder_title = Ritkasági létra N{diff}-nél
-ui.global.ladder_note = Minden szint ugyanazt a görbét olvassa ennél a nehézségnél a saját szorzójával. Írjon fent egy nehézséget a létra mozgatásához; üresen az alap küszöböt követi.
 ui.global.ladder_row = {name} x{mult}   N{diff}   HP {hp}   Ütés {out}   Kapott {in}%
 ui.global.ladder_plain = Sima
 ui.global.group_title = Mit változtat egy erős csoport
@@ -274,7 +273,6 @@ ui.floor.hint = A küszöb az a nehézség, ahonnan egy megjelenés indul, miel�
 
 # Global tab.
 ui.hint.enabled = A Mob-méretezés rendszereinek főkapcsolója; kikapcsolása az újraindítást követően minden skálázási hatást eltávolít.
-ui.hint.floor = A legalacsonyabb nehézség, amelyre egy világ eshet, mielőtt a zóna, biom vagy távolsági bónuszok alkalmazva lennének.
 ui.hint.min_cap = A legalacsonyabb érvényes nehézség, amelyre egy szörny feldolgozható, miután minden bónusz hozzáadva lett.
 ui.hint.max_cap = A legmagasabb érvényes nehézség, amelyre egy szörny feldolgozható, miután minden bónusz hozzáadva lett.
 ui.hint.ehp_per_point = Mennyivel tovább tart megölni egy szörnyet az alap fölötti minden nehézségi pontért, életerő és sérüléscsökkentés együtt.

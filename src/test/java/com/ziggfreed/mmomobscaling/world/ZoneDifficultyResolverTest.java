@@ -27,7 +27,7 @@ class ZoneDifficultyResolverTest {
 
     /**
      * The settings surface whose only relevant read here is {@code getDifficultyFloor()}: the
-     * jar-default global fold ({@code Difficulty.Floor} = 30.0, the shipped world baseline).
+     * jar-default global fold.
      */
     private static final SpawnScalingSettings SETTINGS = loadJarDefaults();
 
@@ -117,7 +117,8 @@ class ZoneDifficultyResolverTest {
                 "ocean", biome("ocean", "Ocean1", 12.0)));
         assertEquals(12.0, ZoneDifficultyResolver.baseFloor(new ChunkInfo("Zone9", "Ocean1"), SETTINGS), 1e-9,
                 "no zone mapping at all: the exact biome mapping fires");
-        assertEquals(30.0, ZoneDifficultyResolver.baseFloor(new ChunkInfo("Zone9", "Plains1"), SETTINGS), 1e-9,
+        assertEquals(SETTINGS.getDifficultyFloor(),
+                ZoneDifficultyResolver.baseFloor(new ChunkInfo("Zone9", "Plains1"), SETTINGS), 1e-9,
                 "no biome match either: the world baseline stands");
     }
 
@@ -125,7 +126,7 @@ class ZoneDifficultyResolverTest {
     void zonelessChunkSkipsToTheBiomeThenBaseline() {
         DifficultyConfig.getInstance().mergePackLayer(Map.of(
                 "zoneany", zone("zoneany", "*", 10.0)));
-        assertEquals(30.0,
+        assertEquals(SETTINGS.getDifficultyFloor(),
                 ZoneDifficultyResolver.baseFloor(new ChunkInfo(ZoneDifficultyResolver.NO_ZONE,
                         ZoneDifficultyResolver.NO_ZONE), SETTINGS), 1e-9,
                 "a no-zone-data chunk never matches the zone wildcard; the baseline stands");

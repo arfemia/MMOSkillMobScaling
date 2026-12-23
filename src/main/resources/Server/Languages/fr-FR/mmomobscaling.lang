@@ -184,7 +184,6 @@ ui.global.preview_rail_hp = plafond de robustesse atteint
 ui.global.preview_rail_out = plafond de coup atteint
 ui.global.preview_rail_both = les deux plafonds atteints
 ui.global.ladder_title = Échelle de rareté à D{diff}
-ui.global.ladder_note = Chaque palier lit la même courbe à cette difficulté multipliée par son propre facteur. Tapez une difficulté au-dessus pour déplacer l'échelle ; vide, elle suit le plancher de base.
 ui.global.ladder_row = {name} x{mult}   D{diff}   PV {hp}   Coup {out}   Subis {in}%
 ui.global.ladder_plain = Ordinaire
 ui.global.group_title = Ce que change un groupe puissant
@@ -270,7 +269,6 @@ ui.floor.hint = Un plancher est la difficulté dont part une apparition avant qu
 
 # Global tab.
 ui.hint.enabled = Interrupteur maître des systèmes de mise à l'échelle. Le désactiver supprime tous les effets de mise à l'échelle au redémarrage.
-ui.hint.floor = La difficulté minimale à laquelle un monde peut tomber avant l'application des bonus de zone, biome ou distance.
 ui.hint.min_cap = La difficulté effective minimale qu'une créature peut jamais atteindre, après tous les bonus appliqués.
 ui.hint.max_cap = La difficulté effective maximale qu'une créature peut jamais atteindre, après tous les bonus appliqués.
 ui.hint.ehp_per_point = Combien de temps de plus une créature met à mourir pour chaque point de difficulté au-dessus de la base, santé et réduction des dégâts confondues.

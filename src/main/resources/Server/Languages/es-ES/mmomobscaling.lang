@@ -172,7 +172,6 @@ ui.global.preview_rail_hp = tope de dureza activo
 ui.global.preview_rail_out = tope de golpe activo
 ui.global.preview_rail_both = ambos topes activos
 ui.global.ladder_title = Escalera de rareza en D{diff}
-ui.global.ladder_note = Cada nivel lee la misma curva a esta dificultad por su propio multiplicador. Escriba una dificultad arriba para mover la escalera; en blanco sigue el piso base.
 ui.global.ladder_row = {name} x{mult}   D{diff}   HP {hp}   Golpe {out}   Recibido {in}%
 ui.global.ladder_plain = Simple
 ui.global.group_title = Qué cambia un grupo fuerte
@@ -483,7 +482,6 @@ form.ability.position.hint = Dónde está esta habilidad en la lista de su roste
 
 # Pestaña Global.
 ui.hint.enabled = Interruptor maestro del sistema de escalado de criaturas. Desactivarlo elimina todos los efectos de escalado al reiniciar.
-ui.hint.floor = La dificultad más baja a la que cae un mundo antes de que se apliquen bonificaciones de zona, bioma o distancia.
 ui.hint.min_cap = La dificultad efectiva más baja a la que una criatura puede resolverse, después de agregar todos los bonificadores.
 ui.hint.max_cap = La dificultad efectiva más alta a la que una criatura puede resolverse, después de agregar todos los bonificadores.
 ui.hint.ehp_per_point = Cuánto más tarda en morir una criatura por cada punto de dificultad por encima de la línea base, salud y reducción de daño juntas.

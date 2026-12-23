@@ -172,7 +172,6 @@ ui.global.preview_rail_hp = Zähigkeitsgrenze greift
 ui.global.preview_rail_out = Treffergrenze greift
 ui.global.preview_rail_both = beide Grenzen greifen
 ui.global.ladder_title = Seltenheitsleiter bei S{diff}
-ui.global.ladder_note = Jede Stufe liest dieselbe Kurve bei dieser Schwierigkeit mal ihrem eigenen Multiplikator. Geben Sie oben eine Schwierigkeit ein, um die Leiter zu verschieben; leer folgt sie der Grundlinie.
 ui.global.ladder_row = {name} x{mult}   S{diff}   HP {hp}   Treffer {out}   Erlitten {in}%
 ui.global.ladder_plain = Einfach
 ui.global.group_title = Was eine starke Gruppe ändert
@@ -276,7 +275,6 @@ ui.floor.hint = Eine Untergrenze ist die Schwierigkeit, mit der ein Spawn beginn
 
 # Global tab.
 ui.hint.enabled = Hauptschalter für die Mob-Skalierungssysteme. Das Ausschalten entfernt alle Skalierungseffekte beim Neustart.
-ui.hint.floor = Die niedrigste Schwierigkeit, auf die eine Welt jemals fällt, bevor Zonen-, Biom- oder Distanzbonusse angewendet werden.
 ui.hint.min_cap = Die niedrigste effektive Schwierigkeit, auf die sich ein Mob jemals auflösen kann, nachdem jeder Bonus hinzugefügt wurde.
 ui.hint.max_cap = Die höchste effektive Schwierigkeit, auf die sich ein Mob jemals auflösen kann, nachdem jeder Bonus hinzugefügt wurde.
 ui.hint.ehp_per_point = Wie viel länger es dauert, einen Mob für jeden Schwierigkeitspunkt über dem Grundwert zu töten, Gesundheit und Schadensreduktion zusammengenommen.

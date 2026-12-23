@@ -11,6 +11,7 @@ import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.npc.role.Role;
 import com.hypixel.hytale.server.npc.role.support.WorldSupport;
+import com.ziggfreed.common.entity.FightingRoles;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 
 /**
@@ -26,12 +27,17 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  *       never ROLLS it: the roll skips a scripted spawn and a bound subject before any group is
  *       consulted (see {@code MobScalingRollSystem}), because the encounter already owns its stats. Only
  *       when his fight's binding row lets this mod scale him ({@code EncounterSubjectScaling}) is he
- *       classified, for the exclusion and attitude layers alone. The boss RARITY tier is a separate,
- *       purely config-driven concern: the shipped
+ *       classified, through every layer here: a form of his that is excluded, not hostile or unable to
+ *       fight takes no scale. The boss RARITY tier is a separate, purely config-driven concern: the shipped
  *       {@code Rarities/Boss.json} names this same group in its {@code Families.ForceGroups}, so any tier
  *       may claim any group without a Java-side special case.</li>
- *   <li>Else the native role {@link Attitude}: {@code HOSTILE} scales ({@link MobScaleResult#SCOPE_HOSTILE});
- *       every non-hostile attitude (Neutral/Friendly, which covers livestock) is EXCLUDED.</li>
+ *   <li>Else the native role {@link Attitude}: every non-hostile attitude (Neutral/Friendly, which covers
+ *       livestock) is EXCLUDED.</li>
+ *   <li>Else whether the creature can fight at all, read off its built behaviour by ziggfreed-common's
+ *       {@code FightingRoles}: one that can scales ({@link MobScaleResult#SCOPE_HOSTILE}), one that cannot is
+ *       EXCLUDED. Hostile is what the engine answers for any role that writes no attitude, so the attitude
+ *       alone takes in fish, birds, frogs, scenery and training dummies; a creature that hurts nobody is
+ *       never made special.</li>
  * </ol>
  * Runs AFTER {@code RoleBuilderSystem} (the spawn hook's {@code getDependencies}) so the role is built.
  * Group indices resolve lazily on first classify (assets are loaded well before any spawn) and cache
@@ -63,7 +69,7 @@ final class MobClassifier {
      *               is a plain ECS component now, put onto this same holder by {@code RoleBuilderSystem}
      *               before this system runs, so it is read directly off {@code holder} rather than a Ref.
      * @return the scope byte ({@link MobScaleResult#SCOPE_HOSTILE} / {@link MobScaleResult#SCOPE_BOSS}) for
-     *         a scalable mob, or {@code null} to EXCLUDE (friendly/neutral/excluded-group/unbuilt role).
+     *         a scalable mob, or {@code null} to EXCLUDE (friendly/neutral/harmless/excluded-group/unbuilt role).
      */
     @Nullable
     static Byte classify(@Nonnull NPCComponent npc, @Nonnull Holder<EntityStore> holder) {
@@ -73,8 +79,8 @@ final class MobClassifier {
     /**
      * {@link #classify(NPCComponent, Holder)} for a live entity: the same layers, with its {@code WorldSupport}
      * read by the caller off the store. What an encounter boss's companion scale asks
-     * ({@code EncounterSubjectScaling}), so an owner's exclusion and the attitude gate hold for him exactly as
-     * they do on the re-add that every in-place role change makes.
+     * ({@code EncounterSubjectScaling}), so an owner's exclusion, the attitude gate and the can-it-fight check
+     * hold for him exactly as they do on the re-add that every in-place role change makes.
      */
     @Nullable
     static Byte classify(@Nonnull NPCComponent npc, @Nullable WorldSupport ws) {
@@ -91,15 +97,14 @@ final class MobClassifier {
         }
         // NOTE: no isCanLeadFlock() early-out. It was OVER-inclusive as an exclusion: it dropped Hostile
         // combat families that set FlockCanLead (Undead zombies/ghouls/hounds/wraiths, Void crawlers, vermin,
-        // cave raptors, Trork Rangers, etc.), leaving them unscaled. Livestock exclusion is already covered by
-        // the Neutral-attitude check below (Template_Animal_Neutral defaults its attitude to Neutral), so the
-        // attitude test alone is the correct, narrower gate. (Neutral-authored AGGRESSIVE families -
-        // Scarak/Feran combat mobs - are a separate follow-up via an Mmoscaling_Included NPCGroup tagset.)
-        if (ws == null) {
+        // cave raptors, Trork Rangers, etc.), leaving them unscaled. Livestock is covered by the attitude check
+        // below (Template_Animal_Neutral defaults its attitude to Neutral) and harmless wildlife by the
+        // can-it-fight check after it. (Neutral-authored AGGRESSIVE families - Scarak/Feran combat mobs - are
+        // a separate follow-up via an Mmoscaling_Included NPCGroup tagset.)
+        if (ws == null || ws.getDefaultPlayerAttitude() != Attitude.HOSTILE) {
             return null;
         }
-        Attitude attitude = ws.getDefaultPlayerAttitude();
-        return attitude == Attitude.HOSTILE ? MobScaleResult.SCOPE_HOSTILE : null;
+        return FightingRoles.canFight(role) ? MobScaleResult.SCOPE_HOSTILE : null;
     }
 
     /** Native tagset membership; a NOT_FOUND (missing/unloaded group asset) skips the layer. */
