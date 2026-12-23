@@ -8,7 +8,6 @@ import javax.annotation.Nullable;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.common.factor.FactorContext;
 import com.ziggfreed.common.factor.FactorContributions;
@@ -17,26 +16,22 @@ import com.ziggfreed.common.factor.FactorRegistry;
 import com.ziggfreed.common.factor.HytaleFactors;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
-import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
-import com.ziggfreed.mmomobscaling.scaling.RegionPowerTracker;
-import com.ziggfreed.mmomobscaling.world.RegionKeys;
 
 /**
  * What this mod knows about a mob, published as ordinary factor readings any other mod's content can
  * address.
  *
- * <p>The numbers were already here - how rare the thing in front of you is, how hard its region has
- * become - and until now they were readable only from inside this jar. Contributing them through
+ * <p>The numbers were already here - how rare the thing in front of you is, how hard the place it
+ * came from is - and until now they were readable only from inside this jar. Contributing them through
  * ziggfreed-common's process-wide door means a loot table in a third mod, a quest gate, a dialogue
  * line, or a station's rare find can all ask, with no mod in the chain depending on any other: an
  * authored file names {@code mmomobscaling:mob_rarity_tier} and a server that has this mod installed
  * answers it.
  *
  * <p><b>Every reading here is about the context's {@link FactorContext#target()}</b> - the entity the
- * moment happened TO - except {@link #REGION_POWER}, which is about a PLACE and so falls back to the
- * acting subject when there is no target. That split is deliberate: a mob kill has two sides, and
+ * moment happened TO. That is deliberate: a mob kill has two sides, and
  * "how rare was it" and "how lucky is the killer" must never be able to read each other's entity.
  *
  * <p>On a server WITHOUT this mod nothing claims these ids, so a gate on one fails closed and a
@@ -74,23 +69,14 @@ public final class MobScalingFactors {
 
     /**
      * The target's frozen difficulty: the one its health and damage read, the difficulty of the PLACE it spawned
-     * at (the zone floor and the distance ramp; plus the world's {@code GroupDeltaStatShare} of the nearby group's
-     * move, 0 unless an owner sets it). Its rarity's premium on top of that is a separate reading
+     * at (the zone floor and the distance ramp). Its rarity's premium on top of that is a separate reading
      * ({@link #MOB_RARITY_TIER}), so content can gate on the place and on the tier independently.
      */
     public static final String MOB_DIFFICULTY = "mmomobscaling:mob_difficulty";
 
-    /**
-     * How much player power this mod is currently tracking in the region the moment is happening in -
-     * the same aggregate that makes spawns there rarer. Reads the target's position when there is one and
-     * the acting subject's otherwise, so a block break and a mob kill both answer for where they
-     * happened. Absent in a world whose aggregation is {@code DISABLED}: this mod has no opinion there.
-     */
-    public static final String REGION_POWER = "mmomobscaling:region_power";
-
     /** Every id this mod claims, in the order the boot diagnostic prints them. */
     private static final List<String> IDS =
-            List.of(MOB_RARITY_TIER, MOB_RARITY, MOB_AFFIX, MOB_DIFFICULTY, REGION_POWER);
+            List.of(MOB_RARITY_TIER, MOB_RARITY, MOB_AFFIX, MOB_DIFFICULTY);
 
     /**
      * This mod's OWN vocabulary, for the readings its own content takes: a rarity's authored
@@ -115,7 +101,6 @@ public final class MobScalingFactors {
         FactorContributions.register(MOB_RARITY, OWNER, MobScalingFactors::rarityPresence);
         FactorContributions.register(MOB_AFFIX, OWNER, MobScalingFactors::affixPresence);
         FactorContributions.register(MOB_DIFFICULTY, OWNER, MobScalingFactors::difficulty);
-        FactorContributions.register(REGION_POWER, OWNER, MobScalingFactors::regionPower);
     }
 
     /** The ids this mod publishes, sorted as the boot diagnostic prints them. */
@@ -188,37 +173,6 @@ public final class MobScalingFactors {
         return result == null ? null : (double) result.difficulty();
     }
 
-    /**
-     * The tracked player power in the region the moment is happening in. Null when there is no world,
-     * no positioned entity to locate, the engine cannot be asked, or the world's aggregation is
-     * {@code DISABLED} (this mod holds no opinion there) - never {@code 0} for any of those, which is a
-     * genuine reading meaning "nobody is being tracked here right now".
-     */
-    @Nullable
-    private static Double regionPower(@Nonnull FactorContext ctx) {
-        try {
-            Store<EntityStore> store = ctx.store();
-            Ref<EntityStore> at = ctx.hasLiveTarget() ? ctx.target() : ctx.subject();
-            if (store == null || at == null || !at.isValid()) {
-                return null;
-            }
-            World world = ctx.world() != null ? ctx.world() : worldOf(store);
-            if (world == null) {
-                return null;
-            }
-            // The grid size is the world's own (a per-world leaf), read off the same view the presence
-            // tick keyed the bucket with.
-            RegionPowerTracker.RegionKey key = RegionKeys.of(store, at, world,
-                    MobScalingConfig.getInstance().spawnSettingsFor(world).getRegionSizeChunks());
-            if (key == null) {
-                return null;
-            }
-            return RegionPowerTracker.get().readingFor(world.getName(), key);
-        } catch (Throwable t) {
-            return null;
-        }
-    }
-
     // ==================== reads ====================
 
     /**
@@ -255,16 +209,6 @@ public final class MobScalingFactors {
         }
         String trimmed = param.trim();
         return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    /** The world behind a live store, or null in a context that has none (a unit JVM, a bare store). */
-    @Nullable
-    private static World worldOf(@Nonnull Store<EntityStore> store) {
-        try {
-            return store.getExternalData().getWorld();
-        } catch (Throwable t) {
-            return null;
-        }
     }
 
     // ==================== the mod's own vocabulary ====================

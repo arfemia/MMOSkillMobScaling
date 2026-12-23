@@ -57,7 +57,7 @@ public final class DifficultyOwnerLayer {
                 its sub-zones: "Zone2" floors Zone2_Tier1 and Zone2_Shore unless a longer mapping names
                 them.
               - "Floor" is the difficulty a spawn in that zone or biome starts from, before distance
-                escalation and nearby player power are added.
+                escalation is added.
               - A file named after a shipped mapping OVERRIDES it leaf by leaf: a file holding only
                 "Floor" retunes that mapping and keeps its target. A file with a new name must carry
                 all three keys.

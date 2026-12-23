@@ -69,7 +69,6 @@ class MobScalingOwnerWriterTest {
         Map<String, Object> leaves = new LinkedHashMap<>();
         leaves.put(MobScalingOwnerWriter.WHERE_MATCH, List.of("arena_*"));
         leaves.put("RaritySpawnChance", 0.3);
-        leaves.put("OpenWorld.PlayerScalingEnabled", Boolean.FALSE);
         leaves.put("Difficulty.MinCap", 60.0);
         assertTrue(MobScalingOwnerWriter.saveWorldFile("arena", leaves));
         assertTrue(Files.exists(tmp.resolve("worlds").resolve("arena.json")), "one file per world rule");
@@ -80,7 +79,6 @@ class MobScalingOwnerWriterTest {
         assertEquals("arena_*", ws.firstMatchPattern());
         assertEquals(0.3, ws.getRaritySpawnChance(), 1e-9);
         SpawnScalingSettings view = cfg.spawnSettingsFor("arena_pvp7");
-        assertFalse(view.isPlayerScalingEnabled(), "OpenWorld.PlayerScalingEnabled applies per world");
         assertEquals(60.0, view.getDifficultyMinCap(), 1e-9);
         assertTrue(MobScalingOwnerWriter.ownerAuthoredIds().contains("arena"), "badged as owner-authored");
 

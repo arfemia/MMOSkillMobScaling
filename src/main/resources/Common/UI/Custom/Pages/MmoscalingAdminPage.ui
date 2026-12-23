@@ -23,9 +23,8 @@ $ZM = "../Common/ZigForm.ui";
 // and size a ziggfreed-common token, text style or type step. This document spells no colour.
 
 // ---- local styles / templates ----
-// The preview column's wrapping notes and its figure lines (the skeleton preview, the ladder, the MMO side).
+// The preview column's wrapping notes (the skeleton preview, the ladder).
 @PreviewNoteStyle = LabelStyle(...$ZM.@ZigFormNoteStyle, Wrap: true);
-@PreviewLineStyle = LabelStyle(...$ZM.@ZigFormNoteStyle, TextColor: $ZK.@ZigInkStrong, Wrap: true);
 
 // A label + control row (used only by the hand-built preset row and the difficulty probe - every other
 // row comes from the shared ziggfreed-common ui/form row templates).
@@ -132,8 +131,8 @@ $F.@ZigDecoratedFrame {
         // Thin vertical separator (matches the Worlds tab's list/editor divider).
         @Separator {}
 
-        // ---- RIGHT: the preview column, SCROLLING (it outgrows the frame once the ladder and the MMO
-        // panel are on it). A plain Skeleton through the difficulty stat curve on the left, exactly as
+        // ---- RIGHT: the preview column, SCROLLING (it outgrows the frame once the ladder is on it).
+        // A plain Skeleton through the difficulty stat curve on the left, exactly as
         // the spawn fold would run it; a rarity or variant reads the same curve further along, which is
         // what the ladder shows. Refreshed from Java on every Global-tab field/press/save/preset event
         // (MobScalingAdminPage.refreshPreview); the probe's own event repaints only the probe row and
@@ -192,52 +191,6 @@ $F.@ZigDecoratedFrame {
           }
           Group #MmoscalingLadderList {
             LayoutMode: Top;
-          }
-
-          // What a strong group changes at the ladder's difficulty: the difficulty its mobs roll rarity, affixes
-          // and casters at against the one their health and damage read, from the form's band, caps and share
-          // (MobScalingAdminPage.refreshGroupLine).
-          Label #MmoscalingGroupTitle {
-            Text: "";
-            Anchor: (Height: 22, Top: 10, Bottom: 4);
-            Style: $ZM.@ZigFormHeaderStyle;
-          }
-          Label #MmoscalingGroupLine {
-            Text: "";
-            Anchor: (Bottom: 8);
-            Style: @PreviewLineStyle;
-          }
-
-          // Player power, READ ONLY: the player power floor and ceiling this mod reads through
-          // ziggfreed-common (or one line saying it cannot), the viewing admin's own power, how the
-          // form's Min/Max caps sit against them, and where those numbers are edited. Nothing here writes
-          // another mod's file. (MobScalingAdminPage.buildMmoPanel / refreshMmoCapLine.)
-          Label #MmoscalingMmoTitle {
-            Text: "";
-            Anchor: (Height: 22, Top: 10, Bottom: 4);
-            Style: $ZM.@ZigFormHeaderStyle;
-          }
-          Label #MmoscalingMmoPower {
-            Text: "";
-            Anchor: (Bottom: 4);
-            Style: @PreviewLineStyle;
-          }
-          Label #MmoscalingMmoOwnPower {
-            Text: "";
-            Visible: false;
-            Anchor: (Bottom: 4);
-            Style: @PreviewLineStyle;
-          }
-          Label #MmoscalingMmoCap {
-            Text: "";
-            Visible: false;
-            Anchor: (Bottom: 6);
-            Style: @PreviewLineStyle;
-          }
-          Label #MmoscalingMmoWhere {
-            Text: "";
-            Anchor: (Bottom: 8);
-            Style: @PreviewNoteStyle;
           }
         }
       }

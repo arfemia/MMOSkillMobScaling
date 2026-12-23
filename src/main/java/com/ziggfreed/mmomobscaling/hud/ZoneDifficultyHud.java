@@ -10,15 +10,11 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.ziggfreed.common.ui.hud.HudPosition;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.i18n.LocationNameResolver;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 
 /**
- * The ZONE DIFFICULTY overlay: a small always-on card showing the local PLACE difficulty a spawn
- * resolves to (the same {@code MobScalingSpawnHook.resolveSpawnScaling} numbers {@code /mobscaling
- * inspect} reports, before any rarity multiplies them), a qualitative threat tier RELATIVE to the
- * viewer ({@link ZoneTier}, coloured: how many times faster the viewer dies here than in a matched
- * fight, read off the world's own difficulty curve), the viewer's own power level, and the tracked
- * group (region) power with what it adds (rarer mobs) when players share the region.
+ * The ZONE DIFFICULTY overlay: a small always-on card naming the zone and the difficulty of the place a spawn
+ * there resolves to (the same {@code MobScalingSpawnHook.resolveSpawnScaling} number {@code /mobscaling
+ * inspect} reports, before any rarity multiplies it).
  * Driven by {@code MobScalingHudSystem} on a coarse throttle; hidden whenever mob scaling is off
  * for the world (the numbers would be meaningless). Its corner, its location line and the two
  * name-key prefixes are read off the PER-WORLD settings view the system hands it, so an instance may
@@ -40,9 +36,9 @@ public final class ZoneDifficultyHud extends ScalingHud {
 
     /** Panel size in pixels - must match {@code #MmoscalingZonePanel} in the {@code .ui} (native frame). */
     private static final int PANEL_WIDTH_PX = 320;
-    private static final int PANEL_HEIGHT_PX = 124;
+    private static final int PANEL_HEIGHT_PX = 92;
 
-    /** Zone data moves slowly (region cross / power growth), so a coarse cadence is plenty. */
+    /** Zone data moves slowly (a zone or chunk crossed), so a coarse cadence is plenty. */
     private static final long UPDATE_INTERVAL_MS = 1000L;
 
     /** Last pushed render state; an identical recompute skips the packet. */
@@ -102,31 +98,16 @@ public final class ZoneDifficultyHud extends ScalingHud {
      * Push the zone readout. {@code settings} is the view of the world the player stands in: its
      * {@code ZoneHud.ShowLocationName} decides whether the card names the location at all and its two
      * name-key prefixes decide how the zone and biome names resolve. {@code visible} false (mob
-     * scaling off for this world, or the HUD admin-disabled) hides the whole card; {@code groupPower
-     * <= 0} (cold region) hides the group row. The zone name is the card's title (the generic title
+     * scaling off for this world, or the HUD admin-disabled) hides the whole card. The zone name is the card's title (the generic title
      * when the location is off or there is no zone); the biome sub-line shows only under an authored
      * biome key family ({@link LocationNameResolver#biomeName}), so the shipped blank prefix shows the
      * zone alone rather than a raw biome id. Skips the packet when nothing changed since the last push.
-     *
-     * <p>{@code at} is the spot's two numbers, read in words: the difficulty row is the PLACE (with
-     * "group +N" beside it only where the world's {@code GroupDeltaStatShare} lets the group raise health and
-     * damage), and the group row says what the group adds to what mobs roll ("rarer mobs +N"). The tier word
-     * reads the difficulty the mobs' health and damage actually come from against the viewer's power.
      */
-    public void pushUpdate(@Nonnull SpawnScalingSettings settings, @Nonnull SpawnDifficulty at, double playerPower,
-            double groupPower, boolean visible, @Nonnull String zoneName, @Nonnull String biomeName) {
+    public void pushUpdate(@Nonnull SpawnScalingSettings settings, double difficulty, boolean visible,
+            @Nonnull String zoneName, @Nonnull String biomeName) {
         markPushed();
 
-        // Shown as whole numbers that add up: the place, then the group's two additions measured from the
-        // rounded place, so "45, group +13" and "rarer +25" read against the same 45.
-        long placeRounded = Math.round(at.place());
-        long tougherRounded = Math.round(at.stat()) - placeRounded;
-        long rarerRounded = Math.round(at.roll()) - placeRounded;
-        long powerRounded = Math.round(playerPower);
-        long groupRounded = Math.round(groupPower);
-        // The tier word is the derived threat ratio off THIS world's own curve (the one its spawns fold on), at
-        // the difficulty the mobs' health and damage read, so the word and the mob can never disagree.
-        ZoneTier tier = ZoneTier.classify(settings.statCurveModel(), at.stat(), playerPower);
+        long difficultyRounded = Math.round(difficulty);
         boolean showLocation = settings.isZoneShowLocationName();
         boolean hasLocation = showLocation && (!zoneName.isBlank() || !biomeName.isBlank());
         // The friendly-name lang-key prefixes are config, so a reload (or a world-file edit) could change
@@ -134,8 +115,7 @@ public final class ZoneDifficultyHud extends ScalingHud {
         // repaints after one.
         String zonePrefix = settings.getZoneNameKeyPrefix();
         String biomePrefix = settings.getBiomeNameKeyPrefix();
-        String state = visible + "|" + placeRounded + "|" + tougherRounded + "|" + rarerRounded + "|" + powerRounded
-                + "|" + groupRounded + "|" + tier + "|" + hasLocation + "|" + zoneName + "|" + biomeName + "|"
+        String state = visible + "|" + difficultyRounded + "|" + hasLocation + "|" + zoneName + "|" + biomeName + "|"
                 + zonePrefix + "|" + biomePrefix;
         if (state.equals(lastState)) {
             return; // identical readout: save the packet
@@ -145,22 +125,8 @@ public final class ZoneDifficultyHud extends ScalingHud {
         UICommandBuilder cmd = new UICommandBuilder();
         cmd.set("#MmoscalingZonePanel.Visible", visible);
         if (visible) {
-            cmd.set("#MmoscalingZoneTier.TextSpans", Message.translation(tier.langKey()));
-            cmd.set("#MmoscalingZoneTier.Style.TextColor", tier.colorHex());
-            cmd.set("#MmoscalingZoneValue.TextSpans", tougherRounded > 0
-                    ? Message.translation("mmomobscaling.hud.zone.difficulty_group")
-                            .param("value", placeRounded).param("group", tougherRounded)
-                    : Message.translation("mmomobscaling.hud.zone.difficulty").param("value", placeRounded));
-            cmd.set("#MmoscalingZonePower.TextSpans",
-                    Message.translation("mmomobscaling.hud.zone.power").param("power", powerRounded));
-            boolean hasGroup = groupPower > 0.0;
-            cmd.set("#MmoscalingZoneGroup.Visible", hasGroup);
-            if (hasGroup) {
-                cmd.set("#MmoscalingZoneGroup.TextSpans", rarerRounded > 0
-                        ? Message.translation("mmomobscaling.hud.zone.group_rarer")
-                                .param("power", groupRounded).param("bonus", rarerRounded)
-                        : Message.translation("mmomobscaling.hud.zone.group").param("power", groupRounded));
-            }
+            cmd.set("#MmoscalingZoneValue.TextSpans",
+                    Message.translation("mmomobscaling.hud.zone.difficulty").param("value", difficultyRounded));
             // The ZONE name is the panel TITLE (the redundant static "ZONE DIFFICULTY" header is gone); the
             // BIOME is the sub-line below it. Both are CLIENT-resolved names (nested Messages, never
             // pre-resolved Strings): the zone via the base game's own "server.map.region.<id>" keys, the biome

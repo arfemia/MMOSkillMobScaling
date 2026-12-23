@@ -10,7 +10,6 @@ import com.ziggfreed.common.world.WorldSelector;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 
 /**
@@ -38,11 +37,6 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
  *       world-baseline floor absorbing the removed {@code WorldRules.MobScaling.DifficultyFloor};
  *       lowest precedence under the zone/biome {@code Difficulty/*.json} mappings), caps,
  *       {@code DistanceEscalation}, {@code StatCurve}, {@code Clamps}.</li>
- *   <li>{@code OpenWorld} - REUSES the settings {@link OpenWorld} codec so the whole group is
- *       per-world: {@code AggregationMode}, {@code RegionSizeChunks} (a region bucket is keyed by
- *       world, so the proximity grid only has to agree within one), {@code GroupDeltaBandWidth},
- *       {@code OnlyRaiseDifficulty}, {@code PlayerScalingEnabled}, {@code PlayerScalingStartRingBlocks},
- *       {@code GroupDeltaStatShare}.</li>
  *   <li>{@code ZoneHud} / {@code InspectorHud} - REUSE the settings HUD codecs, every leaf
  *       per-world: {@code Enabled} (hide a HUD inside an instance), {@code Position} /
  *       {@code OffsetX} / {@code OffsetY}, the zone card's {@code ShowLocationName} and its two
@@ -79,10 +73,6 @@ public final class WorldSettings {
             .append(new KeyedCodec<>("Difficulty", Difficulty.CODEC, false),
                     (w, v) -> w.difficulty = v, w -> w.difficulty)
             .add()
-            // Per-world open-world group (every leaf, the proximity grid size included).
-            .append(new KeyedCodec<>("OpenWorld", OpenWorld.CODEC, false),
-                    (w, v) -> w.openWorld = v, w -> w.openWorld)
-            .add()
             // Per-world zone-difficulty HUD overlay (every leaf).
             .append(new KeyedCodec<>("ZoneHud", Hud.CODEC, false),
                     (w, v) -> w.zoneHud = v, w -> w.zoneHud)
@@ -105,7 +95,6 @@ public final class WorldSettings {
     @Nullable private Boolean enabled;
     @Nullable private Double raritySpawnChance;
     @Nullable private Difficulty difficulty;
-    @Nullable private OpenWorld openWorld;
     @Nullable private Hud zoneHud;
     @Nullable private InspectorHud inspectorHud;
     @Nullable private Pool pool;
@@ -118,7 +107,6 @@ public final class WorldSettings {
     @Nullable public Boolean getEnabled() { return enabled; }
     @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
     @Nullable public Difficulty getDifficulty() { return difficulty; }
-    @Nullable public OpenWorld getOpenWorld() { return openWorld; }
     @Nullable public Hud getZoneHud() { return zoneHud; }
     @Nullable public InspectorHud getInspectorHud() { return inspectorHud; }
     @Nullable public Pool getPool() { return pool; }
