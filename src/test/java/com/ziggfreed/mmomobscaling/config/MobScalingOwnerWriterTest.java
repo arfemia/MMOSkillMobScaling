@@ -17,7 +17,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.hypixel.hytale.codec.ExtraInfo;
+import com.hypixel.hytale.codec.util.RawJsonReader;
+import com.ziggfreed.mmomobscaling.asset.LandAsset;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 
 /**
@@ -41,6 +45,48 @@ class MobScalingOwnerWriterTest {
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.setOwnerDir(null);
         worlds.applyPackLayer(Map.of());
+        LandOwnerLayer.getInstance().setOwnerDir(null);
+        LandOwnerLayer.getInstance().refold();
+        LandConfig.getInstance().mergePackLayer(Map.of());
+    }
+
+    /**
+     * {@code Tiers} replaces the map under it whole, so a Lands save that wrote only the typed share would switch every
+     * other tier of the land off.
+     */
+    @Test
+    void saveLandWritesTheWholeTierMapInTheFilesOwnSpellingOrNone(@TempDir Path tmp) throws Exception {
+        LandConfig lands = LandConfig.getInstance();
+        lands.mergePackLayer(Map.of("Test_Land", LandAsset.CODEC.decodeJson(RawJsonReader.fromJsonString(
+                "{ \"SpecialChance\": 0.2, \"Tiers\": { \"Low\": 40, \"High\": 60 } }"), new ExtraInfo())));
+        Path file = tmp.resolve("Test_Land.json");
+        Files.writeString(file, "{ \"Payload\": { \"Tiers\": { \"LOW\": 5, \"Unshown\": 3 } } }", StandardCharsets.UTF_8);
+        LandOwnerLayer.getInstance().setOwnerDir(tmp);
+        LandOwnerLayer.getInstance().refold();
+
+        Map<String, Double> shares = new LinkedHashMap<>();
+        shares.put("low", 7.0);
+        shares.put("high", null);
+        assertTrue(MobScalingOwnerWriter.saveLand("Test_Land", false, null, shares));
+        assertEquals(JsonParser.parseString("{ \"LOW\": 7.0, \"Unshown\": 3, \"high\": 60.0 }"),
+                payload(file).get("Tiers"), "the typed share, the blank one as the land has it, and the unshown one kept");
+        assertEquals(1, jsonFilesIn(tmp), "written into the file that is there");
+        assertEquals(60.0, lands.table("Test_Land").shareOf("High"), 1e-9, "and live");
+
+        JsonObject tiers = payload(file).getAsJsonObject("Tiers");
+        MobScalingOwnerWriter.saveLand("Test_Land", true, 0.5, Map.of());
+        assertEquals(tiers, payload(file).get("Tiers"), "a save of the chance alone leaves the file's shares");
+
+        shares.put("low", null);
+        assertTrue(MobScalingOwnerWriter.saveLand("Test_Land", false, null, shares));
+        assertFalse(payload(file).has("Tiers"), "every share blank takes the map out whole");
+        assertEquals(40.0, lands.table("Test_Land").shareOf("Low"), 1e-9, "so the land has its own again");
+        assertEquals(0.5, lands.table("Test_Land").specialChance(), 1e-9);
+    }
+
+    private static JsonObject payload(Path file) throws Exception {
+        return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject()
+                .getAsJsonObject("Payload");
     }
 
     @Test

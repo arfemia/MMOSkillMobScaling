@@ -6,8 +6,11 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +32,7 @@ import com.google.gson.JsonParser;
  * folder is scaffolded up front with a {@code README.txt} the scan ignores, and a file is written
  * atomically (temp sibling + move). {@link WorldSettingsConfig} ({@code worlds/}),
  * {@link LandOwnerLayer} ({@code lands/}) and {@link CasterOwnerLayer} ({@code casters/}) all
- * read through here (the first writes through it too), so an owner who has learned one folder has
+ * read through here (a save of the first two finds its file here too), so an owner who has learned one folder has
  * learned the others.
  *
  * <p><b>ONE keying function.</b> {@link #idKey} turns a raw id, a match pattern or a filename stem
@@ -53,6 +56,8 @@ public final class OwnerFiles {
     static final String README = "README.txt";
 
     private static final String JSON = ".json";
+
+    private static final String PAYLOAD = "Payload";
 
     private OwnerFiles() {
     }
@@ -173,14 +178,66 @@ public final class OwnerFiles {
      * clobbers an existing readme; a read-only mods dir only warns.
      */
     static void ensureDir(@Nonnull Path dir, @Nonnull String readmeText, @Nonnull Consumer<String> warn) {
+        ensureDir(dir, readmeText, null, warn);
+    }
+
+    /**
+     * {@link #ensureDir(Path, String, Consumer)} for a folder an earlier release seeded with another text: a readme
+     * that still is that text, line endings aside, is replaced by {@code readmeText}. One an owner has edited stays.
+     *
+     * @param earlierSeed the {@link #seedHash} of the earlier text; null for a folder that never had one
+     */
+    static void ensureDir(@Nonnull Path dir, @Nonnull String readmeText, @Nullable String earlierSeed,
+            @Nonnull Consumer<String> warn) {
         try {
             Files.createDirectories(dir);
             Path readme = dir.resolve(README);
-            if (!Files.exists(readme)) {
+            if (!Files.exists(readme) || (earlierSeed != null && earlierSeed.equals(seedHash(readme)))) {
                 Files.writeString(readme, readmeText, StandardCharsets.UTF_8);
             }
         } catch (Exception e) {
             warn.accept("could not create the owner dir " + dir + ": " + e.getMessage());
+        }
+    }
+
+    /** The SHA-256 of {@code file}'s bytes with every carriage return left out, in lower-case hex. */
+    @Nonnull
+    private static String seedHash(@Nonnull Path file) throws IOException, NoSuchAlgorithmException {
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        for (byte b : Files.readAllBytes(file)) {
+            if (b != '\r') {
+                digest.update(b);
+            }
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    /** Whether {@code body} is a pack-style {@code {"Payload": {...}}} wrapper, whose inside alone is read. */
+    private static boolean isWrapped(@Nonnull JsonObject body) {
+        return body.has(PAYLOAD) && body.get(PAYLOAD).isJsonObject();
+    }
+
+    /**
+     * An owner file as a save has to know it: its body as the scan reads it, and what a leaf's dotted path starts with so
+     * that a write lands inside that body.
+     *
+     * @param prefix {@code "Payload."} in a wrapped file, else empty
+     */
+    record Body(@Nonnull JsonObject json, @Nonnull String prefix) {
+    }
+
+    /** The body of {@code file}, an empty one when there is no such file; null and a warning when it does not read. */
+    @Nullable
+    static Body readBody(@Nonnull Path file, @Nonnull Consumer<String> warn) {
+        try {
+            if (!Files.exists(file) || Files.size(file) == 0) {
+                return new Body(new JsonObject(), "");
+            }
+            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            return isWrapped(root) ? new Body(root.getAsJsonObject(PAYLOAD), PAYLOAD + ".") : new Body(root, "");
+        } catch (Exception e) {
+            warn.accept("owner file " + file + " is malformed and was not written: " + e.getMessage());
+            return null;
         }
     }
 
@@ -226,8 +283,8 @@ public final class OwnerFiles {
                     continue;
                 }
                 JsonObject body = parsed.getAsJsonObject();
-                if (body.has("Payload") && body.get("Payload").isJsonObject()) {
-                    body = body.getAsJsonObject("Payload"); // pack-style wrapper accepted
+                if (isWrapped(body)) {
+                    body = body.getAsJsonObject(PAYLOAD); // pack-style wrapper accepted
                 }
                 out.put(e.getKey(), body);
             } catch (Exception ex) {

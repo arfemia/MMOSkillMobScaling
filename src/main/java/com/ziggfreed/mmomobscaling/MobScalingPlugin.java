@@ -49,8 +49,8 @@ import com.ziggfreed.mmomobscaling.pages.MobScalingOwnerMenu;
 import com.ziggfreed.mmomobscaling.world.LandResolver;
 
 /**
- * Entry point for MMO Mob Scaling, a standalone open-world mob scaling
- * companion to the MMO Skill Tree mod, running on ziggfreed-common alone: every exchange with the MMO
+ * Entry point for Ziggfreed's Mob Scaling, which scales the open world's monsters
+ * on ziggfreed-common alone: every exchange with MMO Skill Tree (the MMO)
  * goes through a ziggfreed-common seam the MMO fills when installed (a creature's ability cast) or
  * contributes to (the kill qualifier), so the MMO is an optional presence,
  * never a dependency.
@@ -127,7 +127,7 @@ public class MobScalingPlugin extends JavaPlugin {
     public MobScalingPlugin(@Nonnull JavaPluginInit init) {
         super(init);
         instance = this;
-        safeInfo("MMO Mob Scaling initializing...");
+        safeInfo("Ziggfreed's Mob Scaling initializing...");
     }
 
     @Override
@@ -298,7 +298,7 @@ public class MobScalingPlugin extends JavaPlugin {
     @Override
     protected void shutdown() {
         LandMatches.onShutdown();
-        safeInfo("MMO Mob Scaling shutdown complete.");
+        safeInfo("Ziggfreed's Mob Scaling shutdown complete.");
     }
 
     /**

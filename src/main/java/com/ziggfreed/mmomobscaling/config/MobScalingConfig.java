@@ -76,8 +76,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
      */
     private static final String OWNER_SCAFFOLD =
             "{\n"
-          + "  \"$Comment\": \"MMO Mob Scaling owner overrides. Starts EMPTY: every setting falls back to the "
-          + "jar default. Copy any key you want to change from _reference/" + REFERENCE_FILE + " into this "
+          + "  \"$Comment\": \"Your settings for Ziggfreed's Mob Scaling. Starts EMPTY: every setting falls back "
+          + "to the jar default. Copy any key you want to change from _reference/" + REFERENCE_FILE + " into this "
           + "object (same PascalCase shape, partial allowed; a nested group may be partially filled). Changes "
           + "apply on server restart.\"\n"
           + "}\n";

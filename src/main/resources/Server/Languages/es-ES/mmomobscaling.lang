@@ -1,4 +1,4 @@
-# MMO Mob Scaling - es-ES. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
+# Ziggfreed's Mob Scaling - es-ES. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
 # Affix .desc is QUALITATIVE ONLY - no digits (magnitudes live in the EntityEffect assets).
 
 rarity.rare.name = Raro
@@ -8,33 +8,20 @@ rarity.boss.name = Jefe
 variant.horrific.name = Horrible
 
 affix.armored.name = Acorazado
-affix.armored.desc = Cubierto de placas pesadas que desvían los golpes.
 affix.stalwart.name = Inquebrantable
 affix.swift.name = Veloz
-affix.swift.desc = Más ligero de pies de lo que le corresponde.
 affix.vampiric.name = Vampírico
-affix.vampiric.desc = Se cura un poco con cada golpe que acierta.
 affix.freezing.name = Gélido
-affix.freezing.desc = Sus golpes te dejan frío y lento durante un momento.
 affix.venomous.name = Venenoso
 affix.ward_fire.name = Sello Ígneo
-affix.ward_fire.desc = Recibe menos daño del fuego.
 affix.ward_ice.name = Sello Gélido
-affix.ward_ice.desc = Recibe menos daño del hielo.
 affix.ward_arcane.name = Sello Antimagia
-affix.ward_arcane.desc = Recibe menos daño de la magia arcana.
 affix.ward_void.name = Sello del Vacío
-affix.ward_void.desc = Recibe menos daño del vacío.
 affix.ward_lightning.name = Sello del Rayo
-affix.ward_lightning.desc = Recibe menos daño del rayo.
 affix.ward_water.name = Sello del Agua
-affix.ward_water.desc = Recibe menos daño del agua.
 affix.ward_life.name = Égida de Vida
-affix.ward_life.desc = Recibe menos daño de la magia de vida.
 affix.ward_earth.name = Égida de Tierra
-affix.ward_earth.desc = Recibe menos daño de tierra y veneno.
 affix.rallying.name = Arenga
-affix.rallying.desc = Suelta un grito de guerra que enfurece a la criatura y a las que la rodean. Detenla antes de que acabe, o aléjate.
 
 name.decorated = {base} {rarity}
 name.variant_decorated = {variant} {inner}
@@ -76,7 +63,7 @@ hud.inspect.hp = {current} / {max}
 # ============================================================================
 # Página de configuración del administrador (/mobscaling ui). Todo el texto se resuelve en el cliente en .TextSpans.
 # ============================================================================
-ui.title = Escalado de Criaturas
+ui.title = Ziggfreed's Mob Scaling
 ui.tab.global = Global
 ui.tab.zone_hud = HUD de Zona
 ui.tab.inspector = Inspector
@@ -109,7 +96,6 @@ ui.hud.offset_y = Desplazamiento Y
 
 # Pestaña de HUD de Zona.
 ui.zone.enabled = HUD de zona habilitado
-ui.zone.show_location = Mostrar nombre de ubicación
 ui.zone.biome_name_prefix = Prefijo de clave de nombre de bioma
 
 # Pestaña de Inspector HUD.
@@ -156,7 +142,7 @@ ui.status.save_failed = No se pudo escribir el archivo de mundo.
 ui.status.invalid_field = Ingrese un valor válido para {field}. Los números deben ser 0 o superior, las probabilidades deben estar entre 0 y 1, y los campos de número entero deben ser un número entero.
 ui.status.unknown_preset = Preset desconocido.
 ui.status.id_or_match_required = Ingrese primero un nombre de archivo, un patrón de mundo o una clave de configuración de juego.
-ui.owner.section = Mob Scaling
+ui.owner.section = Ziggfreed's Mob Scaling
 form.cries.weight = Peso
 form.cries.weight.hint = Cada cuánto se elige este afijo para una ranura frente a los otros afijos que pueden ocuparla. Cero nunca lo elige.
 form.cries.heading.cry = El grito de guerra

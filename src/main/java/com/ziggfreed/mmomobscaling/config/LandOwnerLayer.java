@@ -23,14 +23,14 @@ import com.ziggfreed.mmomobscaling.asset.LandAsset;
  * <p><b>An owner file overlays the shipped file of the same land per leaf.</b> One holding only
  * {@code {"SpecialChance": 0.3}} keeps that land's shipped {@code Tiers}; a written {@code Tiers} replaces the shipped
  * one whole. Delete a file and the shipped land stands again. The layer refolds on the land store's
- * {@code LoadedAssetsEvent}.
+ * {@code LoadedAssetsEvent} and after a save from the admin page ({@link MobScalingOwnerWriter#saveLand}).
  */
 public final class LandOwnerLayer {
 
     /** Body of the seeded owner-dir readme: what goes in this folder and how it layers. */
     private static final String README_TEXT = """
-            MMO Mob Scaling - special monsters by land
-            ==========================================
+            Ziggfreed's Mob Scaling - special monsters by land
+            ==================================================
 
             One file per land. The filename (without .json) is the land's own name in the game:
             Emerald_Wilds, Howling_Sands, Whisperfrost_Frontiers, Devastated_Lands or Oceans. The
@@ -53,7 +53,8 @@ public final class LandOwnerLayer {
               - One world can have its own: set "Land", "SpecialChance" or "Tiers" in a file under
                 the worlds folder.
               - Delete a file to get the shipped land back.
-              - Changes are picked up on server restart.
+              - Changes are picked up on server restart, or immediately when saved from
+                /mobscaling ui.
 
             This readme is regenerated when absent and is ignored by the loader (only *.json files
             in this folder are read).
@@ -93,6 +94,26 @@ public final class LandOwnerLayer {
         if (ownerDir != null) {
             OwnerFiles.ensureDir(ownerDir, README_TEXT, LandOwnerLayer::warn);
         }
+    }
+
+    /**
+     * The owner file for {@code land}: the one the scan reads for it however it is spelled, else the path a new one is
+     * created at; {@code null} with no owner dir.
+     */
+    @Nullable
+    Path ownerFileFor(@Nonnull String land) {
+        Path dir = this.ownerDir;
+        return dir == null ? null : OwnerFiles.resolveFile(dir, land, LandOwnerLayer::warn);
+    }
+
+    /**
+     * An owner land file as a save has to know it ({@link OwnerFiles#readBody}); {@code null} and a warning when it does
+     * not read, or reads and is no land file, since the scan skips it and a save into it would change nothing.
+     */
+    @Nullable
+    static OwnerFiles.Body readBody(@Nonnull String land, @Nonnull Path file) {
+        OwnerFiles.Body body = OwnerFiles.readBody(file, LandOwnerLayer::warn);
+        return body == null || decode(land, body.json()) == null ? null : body;
     }
 
     /** Re-scan the owner dir and publish its files as the owner layer; with no dir the layer is published empty. */

@@ -115,6 +115,23 @@ public final class LandMatches {
         return table.at(land, true, grantsOf(world));
     }
 
+    /**
+     * Whether the match is at work in {@code world}: some land's monsters take a health or a hit factor past 1 there,
+     * once the world's own rules have had their say. World thread.
+     */
+    public static boolean atWork(@Nonnull World world) {
+        return table.atWork(grantsOf(world));
+    }
+
+    /**
+     * Why a monster in {@code land} takes no match, asked only where {@link #forMonster} answers one that
+     * {@linkplain LandMatch#changesAnything() changes nothing}.
+     */
+    @Nonnull
+    public static NoMatchReason whyNone(@Nonnull String land) {
+        return waiting() ? NoMatchReason.WAITING : table.whyNone(MatchOwnerLayer.rules(), land);
+    }
+
     /** What {@code world}'s own rules let a track's talents grant there, asked as the grants themselves are. */
     @Nonnull
     private static MatchTable.Grants grantsOf(@Nonnull World world) {

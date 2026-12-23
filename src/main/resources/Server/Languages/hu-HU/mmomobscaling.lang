@@ -1,4 +1,4 @@
-# MMO Mob Scaling - hu-HU. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
+# Ziggfreed's Mob Scaling - hu-HU. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
 # Affix .desc is QUALITATIVE ONLY - no digits (magnitudes live in the EntityEffect assets).
 
 rarity.rare.name = Ritka
@@ -8,33 +8,20 @@ rarity.boss.name = Főellenség
 variant.horrific.name = Rémisztő
 
 affix.armored.name = Páncélozott
-affix.armored.desc = Nehéz páncélzat borítja, amely elhárítja a csapásokat.
 affix.stalwart.name = Rendíthetetlen
 affix.swift.name = Fürge
-affix.swift.desc = Fürgébb a lábán, mint ahogy illene neki.
 affix.vampiric.name = Vámpírikus
-affix.vampiric.desc = Minden talált ütésével gyógyul egy kicsit.
 affix.freezing.name = Fagyasztó
-affix.freezing.desc = Az ütései egy pillanatra átfagyasztanak és lelassítanak.
 affix.venomous.name = Mérgező
 affix.ward_fire.name = Tűzpajzs
-affix.ward_fire.desc = Kevesebb sebzést kap a tűztől.
 affix.ward_ice.name = Jégpajzs
-affix.ward_ice.desc = Kevesebb sebzést kap a jégtől.
 affix.ward_arcane.name = Varázspajzs
-affix.ward_arcane.desc = Kevesebb sebzést kap az arkán varázslatoktól.
 affix.ward_void.name = Ürességpajzs
-affix.ward_void.desc = Kevesebb sebzést kap az ürességtől.
 affix.ward_lightning.name = Villámpajzs
-affix.ward_lightning.desc = Kevesebb sebzést kap a villámtól.
 affix.ward_water.name = Vízpajzs
-affix.ward_water.desc = Kevesebb sebzést kap a víztől.
 affix.ward_life.name = Életvédelem
-affix.ward_life.desc = Kevesebb sebzést kap az életvarázslattól.
 affix.ward_earth.name = Földvédelem
-affix.ward_earth.desc = Kevesebb sebzést kap a földtől és a méregtől.
 affix.rallying.name = Összehívó
-affix.rallying.desc = Csatakiáltást ereszt, amely önmagát és a körülötte lévő lényeket tombolásba hajtja. Állítsd meg, mielőtt befejezi, vagy lépj odébb.
 
 name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
@@ -75,7 +62,7 @@ hud.inspect.hp = {current} / {max}
 # ============================================================================
 # Admin config page (/mobscaling ui). All text is client-resolved on .TextSpans.
 # ============================================================================
-ui.title = Mob-méretezés
+ui.title = Ziggfreed's Mob Scaling
 ui.tab.global = Globális
 ui.tab.zone_hud = Zóna HUD
 ui.tab.inspector = Vizsgáló
@@ -106,7 +93,6 @@ ui.hud.offset_y = Eltolás Y
 
 # Zóna HUD lap.
 ui.zone.enabled = Zóna HUD engedélyezve
-ui.zone.show_location = Hely nevének megjelenítése
 ui.zone.biome_name_prefix = Biom név kulcs előtag
 
 # Vizsgáló HUD lap.
@@ -192,7 +178,7 @@ ui.status.save_failed = Nem sikerült írni a világfájlt.
 ui.status.invalid_field = Adj meg érvényes értéket a(z) {field} mezőhöz. A számoknak 0 vagy annál nagyobbnak kell lenniük, az esélyek 0 és 1 között kell hogy legyenek, az egész szám mezőkben egész számnak kell lennie.
 ui.status.unknown_preset = Ismeretlen előbeállítás.
 ui.status.id_or_match_required = Adjon meg előbb egy fájlnevet, egy világmintát vagy egy játékkonfiguráció-kulcsot.
-ui.owner.section = Mob-méretezés
+ui.owner.section = Ziggfreed's Mob Scaling
 form.cries.weight = Súly
 form.cries.weight.hint = Milyen gyakran választják ezt az affixumot egy helyre, a többi affixummal szemben, amelyek ott megjelenhetnek. A nulla sosem választja.
 form.cries.heading.cry = A csatakiáltás

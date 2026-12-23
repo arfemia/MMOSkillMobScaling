@@ -87,8 +87,8 @@ public final class MobScalingSettingsAsset
             .append(new KeyedCodec<>("Specials", Codec.BOOLEAN, false),
                     (a, v) -> a.specials = v, a -> a.specials)
             .metadata(EditorSchema.defaultValue(true))
-            .documentation("Whether special monsters appear at all. Off, no monster rolls a tier, a variant or a trait"
-                    + " in any land; a roaming boss keeps its tier and has no trait. A world file's own Specials wins"
+            .documentation("Whether special monsters appear at all. Off, no monster rolls a tier, a variant or an affix"
+                    + " in any land; a roaming boss keeps its tier and has no affix. A world file's own Specials wins"
                     + " there.")
             .add()
             // The first land's chance; the other lands write theirs in Lands/*.json.

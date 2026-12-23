@@ -1,4 +1,4 @@
-# MMO Mob Scaling - en-US, the words that only mean something beside MMO Skill Tree. The engine derives the
+# Ziggfreed's Mob Scaling - en-US, the words that only mean something beside MMO Skill Tree. The engine derives the
 # "mmomobscaling.mmo." namespace from THIS file's name, so keys here are UNPREFIXED
 # (land.howling_sands -> mmomobscaling.mmo.land.howling_sands). The file loads on every server, that mod or not,
 # so a key found here never means MMO Skill Tree is installed.
@@ -8,3 +8,4 @@ land.emerald_wilds = Gentle
 land.howling_sands = Hard
 land.whisperfrost_frontiers = Harsh
 land.devastated_lands = Deadly
+land.oceans = Gentle

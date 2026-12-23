@@ -225,7 +225,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
      * The roll itself. The land's table (the world file's own chance and shares over it) says how often a mob is
      * special and which tiers the special ones are; the mob's health and damage are the world's pace times the steps
      * of what was picked, times the land's match, which only a loaded match file raises over 1 ({@link LandMatches}).
-     * Where special monsters are off, only a forced tier stands, with no variant and no trait; the match stands
+     * Where special monsters are off, only a forced tier stands, with no variant and no affix; the match stands
      * there too.
      */
     private void roll(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,

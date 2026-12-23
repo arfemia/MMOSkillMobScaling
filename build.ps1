@@ -1,4 +1,4 @@
-# Build + install the MMO Mob Scaling plugin jar in one shot.
+# Build + install Ziggfreed's Mob Scaling (its plugin jar) in one shot.
 #
 # Self-contained (mirrors the ziggfreed-common build.ps1): gradlew build, pin the
 # exact runtime jar by version (NOT the -sources/-javadoc siblings), and copy it

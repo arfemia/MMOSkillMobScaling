@@ -131,7 +131,7 @@ public final class MobInspectorHud extends ScalingHud {
         super(playerRef, HUD_KEY);
     }
 
-    /** Default: left-anchored, under the zone card (which spans y 90..146 at its tallest). */
+    /** Default: left-anchored, under the zone card (which spans y 90..166 at its tallest). */
     @Nonnull
     public static HudPosition defaultPosition() {
         return new HudPosition(HudPosition.AnchorEdge.TOP, HudPosition.HorizontalEdge.LEFT, 16, 216);

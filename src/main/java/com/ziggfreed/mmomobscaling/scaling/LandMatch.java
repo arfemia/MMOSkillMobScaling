@@ -37,6 +37,11 @@ public record LandMatch(double health, double hits, @Nonnull Map<String, Double>
         return own == null ? hits : own;
     }
 
+    /** Whether any factor here is not 1, a named cause's own included: {@link #NONE} and causes all at 1 say no. */
+    public boolean changesAnything() {
+        return health != 1.0 || hits != 1.0 || hitsByCause.values().stream().anyMatch(factor -> factor != 1.0);
+    }
+
     /** This match on the axes named alone; the other axis is 1. */
     @Nonnull
     public LandMatch only(boolean onHealth, boolean onHits) {

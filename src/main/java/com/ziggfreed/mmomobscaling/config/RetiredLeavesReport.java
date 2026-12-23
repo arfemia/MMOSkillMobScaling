@@ -135,7 +135,7 @@ public final class RetiredLeavesReport {
             new Row(EnumSet.of(Kind.VARIANT), "DifficultyMultiplier", "Step.Health and Step.Hits" + BY_HAND),
             // Scaling changes no hit a mob takes: what its health bar shows is what there is to get through.
             new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MaxInDamageMult", null),
-            // A trait adds nothing to a mob's own numbers: what it does is its effect's and its behaviour's.
+            // An affix adds nothing to a mob's own numbers: what it does is its effect's and its behaviour's.
             new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.InDamage", null),
             new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.Hp", null),
             new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.OutDamage", null),
