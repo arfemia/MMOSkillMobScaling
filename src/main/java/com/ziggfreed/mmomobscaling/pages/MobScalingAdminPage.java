@@ -38,14 +38,13 @@ import com.ziggfreed.common.ui.kit.ViewTabPainter;
 import com.ziggfreed.common.ui.kit.ZigTokens;
 import com.ziggfreed.common.world.WorldSelector;
 import com.ziggfreed.mmomobscaling.asset.DifficultyMappingAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Clamps;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.config.DifficultyConfig;
 import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
@@ -55,6 +54,7 @@ import com.ziggfreed.mmomobscaling.config.OwnerFiles;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 
@@ -891,19 +891,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private void reseedGlobalFromConfig(@Nonnull MobScalingConfig cfg) {
         Map<String, String> seed = new LinkedHashMap<>();
         seed.put("enabled", onOff(cfg.isEnabled()));
+        seed.put("paceHealth", num(cfg.pace().health()));
+        seed.put("paceDamage", num(cfg.pace().damage()));
         seed.put("floor", num(cfg.getDifficultyFloor()));
         seed.put("minCap", num(cfg.getDifficultyMinCap()));
         seed.put("maxCap", num(cfg.getDifficultyMaxCap()));
-        seed.put("ehpPerPoint", num(cfg.getStatCurveEffectiveHpPerPoint()));
-        seed.put("hpShare", num(cfg.getStatCurveVisibleHpShare()));
-        seed.put("outScale", num(cfg.getStatCurveOutDamageScale()));
-        seed.put("outShape", num(cfg.getStatCurveOutDamageShape()));
-        seed.put("maxEhp", num(cfg.getStatCurveMaxEffectiveHpMult()));
-        seed.put("maxOut", num(cfg.getStatCurveMaxOutDamageMult()));
-        seed.put("minHp", num(cfg.getClampMinHpMult()));
-        seed.put("minOut", num(cfg.getClampMinOutDamageMult()));
-        seed.put("minLoot", num(cfg.getClampMinLootMult()));
-        seed.put("maxLoot", num(cfg.getClampMaxLootMult()));
         seed.put("rarity", num(cfg.getRaritySpawnChance()));
         seed.put("escEnabled", onOff(cfg.isDistanceEscalationEnabled()));
         // The origin seeds BLANK when unset (the world spawn point), never a number standing in for it.
@@ -955,8 +947,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private void seedWorldForm(@Nonnull String id, @Nullable WorldSettings ws, @Nullable String parent) {
         Difficulty diff = ws == null ? null : ws.getDifficulty();
         DistanceEscalation esc = diff == null ? null : diff.getDistanceEscalation();
-        StatCurve curve = diff == null ? null : diff.getStatCurve();
-        Clamps clampsGroup = diff == null ? null : diff.getClamps();
         Hud zoneHud = ws == null ? null : ws.getZoneHud();
         InspectorHud inspHud = ws == null ? null : ws.getInspectorHud();
         WorldSettings.Pool pool = ws == null ? null : ws.getPool();
@@ -973,6 +963,9 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put(F_WORLD_EXCLUDES, csvOrBlank(where == null ? null : where.getExcludeMatch()));
         seed.put(F_WORLD_PARENT, textOrBlank(parent));
         seed.put("wEnabled", triOrInherit(ws == null ? null : ws.getEnabled()));
+        MobScalingSettingsAsset.Pace pace = ws == null ? null : ws.getPace();
+        seed.put("wPaceHealth", numOrBlank(pace == null ? null : pace.getHealth()));
+        seed.put("wPaceDamage", numOrBlank(pace == null ? null : pace.getDamage()));
         seed.put("wRarity", numOrBlank(ws == null ? null : ws.getRaritySpawnChance()));
         seed.put("wFloor", numOrBlank(diff == null ? null : diff.getFloor()));
         seed.put("wMinCap", numOrBlank(diff == null ? null : diff.getMinCap()));
@@ -994,16 +987,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("wPartyBossPer", numOrBlank(party == null ? null : party.getBossPerPlayer()));
         seed.put("wPartyBossMost", intOrBlank(party == null ? null : party.getBossMostPlayers()));
         seed.put("wPartySkip", csvOrBlank(party == null ? null : party.getSkipGroups()));
-        seed.put("wEhpPerPoint", numOrBlank(curve == null ? null : curve.getEffectiveHpPerPoint()));
-        seed.put("wHpShare", numOrBlank(curve == null ? null : curve.getVisibleHpShare()));
-        seed.put("wOutScale", numOrBlank(curve == null ? null : curve.getOutDamageScale()));
-        seed.put("wOutShape", numOrBlank(curve == null ? null : curve.getOutDamageShape()));
-        seed.put("wMaxEhp", numOrBlank(curve == null ? null : curve.getMaxEffectiveHpMult()));
-        seed.put("wMaxOut", numOrBlank(curve == null ? null : curve.getMaxOutDamageMult()));
-        seed.put("wMinHp", numOrBlank(clampsGroup == null ? null : clampsGroup.getMinHpMult()));
-        seed.put("wMinOut", numOrBlank(clampsGroup == null ? null : clampsGroup.getMinOutDamageMult()));
-        seed.put("wMinLoot", numOrBlank(clampsGroup == null ? null : clampsGroup.getMinLootMult()));
-        seed.put("wMaxLoot", numOrBlank(clampsGroup == null ? null : clampsGroup.getMaxLootMult()));
         seed.put("wRarAllow", csvOrBlank(rarities == null ? null : rarities.getAllow()));
         seed.put("wRarDeny", csvOrBlank(rarities == null ? null : rarities.getDeny()));
         seed.put("wVarAllow", csvOrBlank(variants == null ? null : variants.getAllow()));
@@ -1092,8 +1075,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         Difficulty diff = eff == null ? null : eff.getDifficulty();
         DistanceEscalation esc = diff == null ? null : diff.getDistanceEscalation();
-        StatCurve curve = diff == null ? null : diff.getStatCurve();
-        Clamps clampsGroup = diff == null ? null : diff.getClamps();
         Hud zoneHud = eff == null ? null : eff.getZoneHud();
         InspectorHud inspHud = eff == null ? null : eff.getInspectorHud();
         WorldSettings.Pool pool = eff == null ? null : eff.getPool();
@@ -1104,6 +1085,10 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         Map<String, Message> m = new LinkedHashMap<>();
         m.put("wEnabled", onOffDisplay(
                 eff != null && eff.getEnabled() != null ? eff.getEnabled() : cfg.isWorldScalingEnabled()));
+        // The same overlay the world view itself uses, so the hint and the spawn read alike.
+        Pace pace = MobScalingConfig.overlayPace(eff == null ? null : eff.getPace(), cfg.pace());
+        m.put("wPaceHealth", Message.raw(num(pace.health())));
+        m.put("wPaceDamage", Message.raw(num(pace.damage())));
         m.put("wRarity", Message.raw(num(eff != null && eff.getRaritySpawnChance() != null
                 ? eff.getRaritySpawnChance() : cfg.getRaritySpawnChance())));
         m.put("wFloor", Message.raw(
@@ -1141,26 +1126,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         m.put("wPartyBossMost", Message.raw(String.valueOf(party.bossMostPlayers())));
         m.put("wPartySkip", csvOrFallback(party.skipGroups().toArray(new String[0]),
                 "mmomobscaling.ui.world.inherits_none"));
-        m.put("wEhpPerPoint", Message.raw(num(curve != null && curve.getEffectiveHpPerPoint() != null
-                ? curve.getEffectiveHpPerPoint() : cfg.getStatCurveEffectiveHpPerPoint())));
-        m.put("wHpShare", Message.raw(num(curve != null && curve.getVisibleHpShare() != null
-                ? curve.getVisibleHpShare() : cfg.getStatCurveVisibleHpShare())));
-        m.put("wOutScale", Message.raw(num(curve != null && curve.getOutDamageScale() != null
-                ? curve.getOutDamageScale() : cfg.getStatCurveOutDamageScale())));
-        m.put("wOutShape", Message.raw(num(curve != null && curve.getOutDamageShape() != null
-                ? curve.getOutDamageShape() : cfg.getStatCurveOutDamageShape())));
-        m.put("wMaxEhp", Message.raw(num(curve != null && curve.getMaxEffectiveHpMult() != null
-                ? curve.getMaxEffectiveHpMult() : cfg.getStatCurveMaxEffectiveHpMult())));
-        m.put("wMaxOut", Message.raw(num(curve != null && curve.getMaxOutDamageMult() != null
-                ? curve.getMaxOutDamageMult() : cfg.getStatCurveMaxOutDamageMult())));
-        m.put("wMinHp", Message.raw(num(clampsGroup != null && clampsGroup.getMinHpMult() != null
-                ? clampsGroup.getMinHpMult() : cfg.getClampMinHpMult())));
-        m.put("wMinOut", Message.raw(num(clampsGroup != null && clampsGroup.getMinOutDamageMult() != null
-                ? clampsGroup.getMinOutDamageMult() : cfg.getClampMinOutDamageMult())));
-        m.put("wMinLoot", Message.raw(num(clampsGroup != null && clampsGroup.getMinLootMult() != null
-                ? clampsGroup.getMinLootMult() : cfg.getClampMinLootMult())));
-        m.put("wMaxLoot", Message.raw(num(clampsGroup != null && clampsGroup.getMaxLootMult() != null
-                ? clampsGroup.getMaxLootMult() : cfg.getClampMaxLootMult())));
         m.put("wRarAllow", csvOrFallback(rarities == null ? null : rarities.getAllow(), "mmomobscaling.ui.world.inherits_all"));
         m.put("wRarDeny", csvOrFallback(rarities == null ? null : rarities.getDeny(), "mmomobscaling.ui.world.inherits_none"));
         m.put("wVarAllow", csvOrFallback(variants == null ? null : variants.getAllow(), "mmomobscaling.ui.world.inherits_all"));
@@ -1247,17 +1212,17 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     // ---------------------------------------------------------------------
 
     /**
-     * Difficulty-first order (round-2 admin-UX hardening): {@code enabled} note, then Difficulty
-     * (floor/caps), then the stat Curve (the effective-HP slope leads it: the one tank slope, then how much
-     * health it is worth, the damage scale and its shape, the two ceilings), then the safety
-     * Clamps, then rarity + distance escalation (rarity leads it - a rarity roll is exactly what
-     * escalation raises the chance of), then the party rule last.
+     * Strength-first order: {@code enabled} note, then Pace (how strong every monster is), then Difficulty
+     * (floor/caps), then rarity + distance escalation (rarity leads it - a rarity roll is exactly what escalation
+     * raises the chance of), then the party rule last.
      */
     @Nonnull
     private static List<FieldSpec> buildGlobalSpecs() {
         List<FieldSpec> s = new ArrayList<>();
         s.add(FieldSpec.toggle("enabled", "mmomobscaling.ui.global.enabled").withHint("mmomobscaling.ui.hint.enabled"));
         s.add(FieldSpec.note("enabledNote", "mmomobscaling.ui.global.enabled_note"));
+        s.add(FieldSpec.header("hdrPace", "mmomobscaling.ui.pace.header"));
+        addPaceSpecs(s, "");
         s.add(FieldSpec.header("hdrDifficulty", "mmomobscaling.ui.global.difficulty_header"));
         s.add(FieldSpec.number("floor", "Difficulty.Floor", "mmomobscaling.ui.global.floor")
                 .withHint("mmomobscaling.ui.hint.floor"));
@@ -1265,10 +1230,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 .withHint("mmomobscaling.ui.hint.min_cap"));
         s.add(FieldSpec.number("maxCap", LEAF_MAX_CAP, "mmomobscaling.ui.global.max_cap")
                 .withHint("mmomobscaling.ui.hint.max_cap"));
-        s.add(FieldSpec.header("hdrCurve", "mmomobscaling.ui.global.stat_curve_header"));
-        addCurveSpecs(s, "");
-        s.add(FieldSpec.header("hdrClamps", "mmomobscaling.ui.global.clamps_header"));
-        addClampSpecs(s, "");
         s.add(FieldSpec.header("hdrEsc", "mmomobscaling.ui.global.esc_header"));
         s.add(FieldSpec.chance("rarity", "RaritySpawnChance", "mmomobscaling.ui.global.rarity")
                 .withHint("mmomobscaling.ui.hint.rarity"));
@@ -1354,6 +1315,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 .withHint("mmomobscaling.ui.hint.world_parent"));
         s.add(FieldSpec.tristate("wEnabled", "Enabled", "mmomobscaling.ui.world.enabled")
                 .withHint("mmomobscaling.ui.hint.w_enabled"));
+        s.add(FieldSpec.header("wHdrPace", "mmomobscaling.ui.pace.header"));
+        addPaceSpecs(s, "w");
         s.add(FieldSpec.header("wHdrTuning", "mmomobscaling.ui.world.tuning_header"));
         s.add(FieldSpec.chance("wRarity", "RaritySpawnChance", "mmomobscaling.ui.world.rarity")
                 .withHint("mmomobscaling.ui.hint.rarity"));
@@ -1384,10 +1347,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         s.add(FieldSpec.tristate("wPartyEnabled", LEAF_PARTY_ENABLED, "mmomobscaling.ui.global.party_enabled")
                 .withHint("mmomobscaling.ui.hint.w_party_enabled"));
         addPartySpecs(s, "w");
-        s.add(FieldSpec.header("wHdrCurve", "mmomobscaling.ui.global.stat_curve_header"));
-        addCurveSpecs(s, "w");
-        s.add(FieldSpec.header("wHdrClamps", "mmomobscaling.ui.global.clamps_header"));
-        addClampSpecs(s, "w");
         s.add(FieldSpec.header("wHdrPool", "mmomobscaling.ui.world.pool_header"));
         s.add(FieldSpec.csv("wRarAllow", "Pool.Rarities.Allow", "mmomobscaling.ui.world.pool_rarities_allow")
                 .withHint("mmomobscaling.ui.hint.pool_rarities_allow"));
@@ -1461,41 +1420,20 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     /**
-     * The six {@code Difficulty.StatCurve} leaves, in curve order, appended once for the Global form
-     * ({@code prefix} empty) and once for the per-world form ({@code prefix} {@code "w"}, the id
-     * convention {@link #buildWorldSpecs} uses; a plain NUMBER leaf reuses the global label + hint keys).
+     * The two {@code Pace} leaves, appended once for the Global form ({@code prefix} empty) and once for the per-world
+     * form ({@code prefix} {@code "w"}, the id convention {@link #buildWorldSpecs} uses; a plain NUMBER leaf reuses the
+     * global label + hint keys).
      */
-    private static void addCurveSpecs(@Nonnull List<FieldSpec> s, @Nonnull String prefix) {
-        s.add(FieldSpec.number(fieldId(prefix, "ehpPerPoint"), "Difficulty.StatCurve.EffectiveHpPerPoint",
-                "mmomobscaling.ui.curve.ehp_per_point").withHint("mmomobscaling.ui.hint.ehp_per_point"));
-        s.add(FieldSpec.number(fieldId(prefix, "hpShare"), "Difficulty.StatCurve.VisibleHpShare",
-                "mmomobscaling.ui.curve.hp_share").withHint("mmomobscaling.ui.hint.hp_share"));
-        s.add(FieldSpec.number(fieldId(prefix, "outScale"), "Difficulty.StatCurve.OutDamageScale",
-                "mmomobscaling.ui.curve.out_scale").withHint("mmomobscaling.ui.hint.out_scale"));
-        s.add(FieldSpec.number(fieldId(prefix, "outShape"), "Difficulty.StatCurve.OutDamageShape",
-                "mmomobscaling.ui.curve.out_shape").withHint("mmomobscaling.ui.hint.out_shape"));
-
-        s.add(FieldSpec.number(fieldId(prefix, "maxEhp"), "Difficulty.StatCurve.MaxEffectiveHpMult",
-                "mmomobscaling.ui.curve.max_ehp").withHint("mmomobscaling.ui.hint.max_ehp"));
-        s.add(FieldSpec.number(fieldId(prefix, "maxOut"), "Difficulty.StatCurve.MaxOutDamageMult",
-                "mmomobscaling.ui.curve.max_out").withHint("mmomobscaling.ui.hint.max_out"));
-    }
-
-    /** The four {@code Difficulty.Clamps} leaves, appended the same way as {@link #addCurveSpecs}. */
-    private static void addClampSpecs(@Nonnull List<FieldSpec> s, @Nonnull String prefix) {
-        s.add(FieldSpec.number(fieldId(prefix, "minHp"), "Difficulty.Clamps.MinHpMult",
-                "mmomobscaling.ui.clamps.min_hp").withHint("mmomobscaling.ui.hint.clamp_min_hp"));
-        s.add(FieldSpec.number(fieldId(prefix, "minOut"), "Difficulty.Clamps.MinOutDamageMult",
-                "mmomobscaling.ui.clamps.min_out").withHint("mmomobscaling.ui.hint.clamp_min_out"));
-        s.add(FieldSpec.number(fieldId(prefix, "minLoot"), "Difficulty.Clamps.MinLootMult",
-                "mmomobscaling.ui.clamps.min_loot").withHint("mmomobscaling.ui.hint.clamp_min_loot"));
-        s.add(FieldSpec.number(fieldId(prefix, "maxLoot"), "Difficulty.Clamps.MaxLootMult",
-                "mmomobscaling.ui.clamps.max_loot").withHint("mmomobscaling.ui.hint.clamp_max_loot"));
+    private static void addPaceSpecs(@Nonnull List<FieldSpec> s, @Nonnull String prefix) {
+        s.add(FieldSpec.number(fieldId(prefix, "paceHealth"), "Pace.Health",
+                "mmomobscaling.ui.pace.health").withHint("mmomobscaling.ui.hint.pace_health"));
+        s.add(FieldSpec.number(fieldId(prefix, "paceDamage"), "Pace.Damage",
+                "mmomobscaling.ui.pace.damage").withHint("mmomobscaling.ui.hint.pace_damage"));
     }
 
     /**
      * The {@code Party} leaves past its switch (the radius, the three rungs, the boss rule, the skip groups), appended
-     * the same way as {@link #addCurveSpecs}: once for the Global form, once for the per-world form, a plain leaf
+     * the same way as {@link #addPaceSpecs}: once for the Global form, once for the per-world form, a plain leaf
      * reusing the global label and hint keys. The switch itself is a toggle on the Global form and a tri-state on the
      * per-world one, so each form adds its own.
      */
@@ -1516,7 +1454,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 "mmomobscaling.ui.global.party_skip_groups").withHint("mmomobscaling.ui.hint.party_skip_groups"));
     }
 
-    /** {@code "ehpPerPoint"} on the Global form, {@code "wEhpPerPoint"} on the per-world form. */
+    /** {@code "paceHealth"} on the Global form, {@code "wPaceHealth"} on the per-world form. */
     @Nonnull
     private static String fieldId(@Nonnull String prefix, @Nonnull String base) {
         return prefix.isEmpty() ? base : prefix + Character.toUpperCase(base.charAt(0)) + base.substring(1);

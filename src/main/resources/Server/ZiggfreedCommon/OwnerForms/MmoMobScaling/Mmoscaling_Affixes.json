@@ -1,5 +1,5 @@
 {
-  "$Comment": "Mob Scaling's Affixes screen on the owner menu (/zigadmin): one row per affix, the shipped ones and any a pack adds (each ward, Armored, Stalwart, Swift, Vampiric, Venomous, Freezing, Rallying), each opening how often it rolls, what it does to health and damage, how it is built and, for a war cry, how the cry works. Every setting is saved straight into mods/MmoMobScaling/affixes.json under that affix's id, beside the value the packs give it; Reset takes yours back out. A weight of 0 switches an affix off. What an affix's buff does is its effect's own, named here by its id. Every word is a key of mmomobscaling.lang. Retune this screen (its place on the menu, a bound) in mods/ziggfreedcommon/owner-forms.json under the id Mmoscaling_Affixes.",
+  "$Comment": "Mob Scaling's Affixes screen on the owner menu (/zigadmin): one row per affix, the shipped ones and any a pack adds (each ward, Armored, Stalwart, Swift, Vampiric, Venomous, Freezing, Rallying), each opening how often it rolls, the effect it uses, how it is built and, for a war cry, how the cry works. Every setting is saved straight into mods/MmoMobScaling/affixes.json under that affix's id, beside the value the packs give it; Reset takes yours back out. A weight of 0 switches an affix off. What an affix's buff does is its effect's own, named here by its id. Every word is a key of mmomobscaling.lang. Retune this screen (its place on the menu, a bound) in mods/ziggfreedcommon/owner-forms.json under the id Mmoscaling_Affixes.",
   "Title": "mmomobscaling.form.affix.title",
   "Description": "mmomobscaling.form.affix.desc",
   "Icon": "Armor_Bronze_Chest",
@@ -41,44 +41,6 @@
           "Kind": "List",
           "Label": "mmomobscaling.form.affix.variants",
           "Hint": "mmomobscaling.form.affix.variants.hint"
-        }
-      ]
-    },
-    {
-      "Heading": "mmomobscaling.form.affix.heading.fold",
-      "Note": "mmomobscaling.form.affix.note.fold",
-      "Fields": [
-        {
-          "Path": "FoldDeltas.Hp",
-          "Kind": "Signed",
-          "Label": "mmomobscaling.form.affix.hp",
-          "Hint": "mmomobscaling.form.affix.hp.hint",
-          "Min": -1,
-          "Max": 10
-        },
-        {
-          "Path": "FoldDeltas.OutDamage",
-          "Kind": "Signed",
-          "Label": "mmomobscaling.form.affix.out_damage",
-          "Hint": "mmomobscaling.form.affix.out_damage.hint",
-          "Min": -1,
-          "Max": 10
-        },
-        {
-          "Path": "FoldDeltas.LootBonus",
-          "Kind": "Signed",
-          "Label": "mmomobscaling.form.affix.loot",
-          "Hint": "mmomobscaling.form.affix.loot.hint",
-          "Min": -1,
-          "Max": 10
-        },
-        {
-          "Path": "FoldDeltas.ResistancePercent",
-          "Kind": "Chance",
-          "Label": "mmomobscaling.form.affix.resist",
-          "Hint": "mmomobscaling.form.affix.resist.hint",
-          "Min": 0,
-          "Max": 0.99
         }
       ]
     },

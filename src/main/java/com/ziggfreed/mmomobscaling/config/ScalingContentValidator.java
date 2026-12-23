@@ -5,8 +5,8 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
@@ -28,10 +28,14 @@ import com.ziggfreed.mmomobscaling.affix.AffixCry;
 import com.ziggfreed.mmomobscaling.caster.CasterCadence;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
+import com.ziggfreed.mmomobscaling.scaling.Step;
+import com.ziggfreed.mmomobscaling.scaling.StrengthRange;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 
@@ -78,10 +82,10 @@ public final class ScalingContentValidator {
             if (r.minDifficulty() < 0) {
                 findings.add(at + ": MinDifficulty must be >= 0");
             }
-            // The multiplier is what the tier IS: zero or negative folds the curve at difficulty 1 whatever the
-            // spot says, and the strength ordering (forced-tier resolution, the ladder position) loses meaning.
-            if (r.difficultyMultiplier() <= 0) {
-                findings.add(at + ": DifficultyMultiplier must be > 0");
+            findings.addAll(stepFindings(at, r.step()));
+            if (r.rank() == null) {
+                findings.add(at + ": no Rank, so it sorts under every ranked tier (the shipped ones use 10, 20, 30"
+                        + " and 40)");
             }
             if (r.lootMult() < 0) {
                 findings.add(at + ": LootMult must be >= 0");
@@ -155,9 +159,7 @@ public final class ScalingContentValidator {
             if (v.minDifficulty() < 0) {
                 findings.add(at + ": MinDifficulty must be >= 0");
             }
-            if (v.difficultyMultiplier() <= 0) {
-                findings.add(at + ": DifficultyMultiplier must be > 0");
-            }
+            findings.addAll(stepFindings(at, v.step()));
             if (v.lootMult() < 0) {
                 findings.add(at + ": LootMult must be >= 0");
             }
@@ -199,10 +201,9 @@ public final class ScalingContentValidator {
             if (!stat && !behavioral && !hybrid) {
                 findings.add(at + ": unknown Kind '" + a.kind() + "' (STAT | BEHAVIORAL | HYBRID)");
             }
-            // A pure-STAT affix with no native effect AND no fold deltas does literally nothing.
-            if (stat && isBlank(a.effectId())
-                    && a.hpDelta() == 0 && a.outDamageDelta() == 0 && a.lootBonus() == 0) {
-                findings.add(at + ": STAT affix with no EffectId and no fold deltas is a no-op");
+            // A pure-STAT affix is its native effect: with none named it does literally nothing.
+            if (stat && isBlank(a.effectId())) {
+                findings.add(at + ": STAT affix with no EffectId is a no-op");
             }
             // A behavioral/hybrid affix without a BehaviorId never dispatches its on-hit policy, unless its
             // behaviour is its own authored war cry.
@@ -221,56 +222,45 @@ public final class ScalingContentValidator {
                     findings.add(at + ": Cry.RepeatMaxSeconds must be above 0, or the mob cries again at once");
                 }
             }
-            // The declared resistance mirror is the fraction of a hit the effect turns away: 1.0 or more would be
-            // outright immunity, and a negative one is nonsense.
-            if (a.resistancePercent() < 0 || a.resistancePercent() >= 1.0) {
-                findings.add(at + ": FoldDeltas.ResistancePercent must be in [0, 1) (got " + a.resistancePercent() + ")");
-            }
-            if (a.resistancePercent() > 0 && isBlank(a.effectId())) {
-                findings.add(at + ": FoldDeltas.ResistancePercent declares a resistance mirror but the affix names"
-                        + " no EffectId, so nothing applies the resistance it mirrors");
-            }
         }
         return findings;
     }
 
     /**
-     * Compare each affix's declared {@code FoldDeltas.ResistancePercent} against the percent
-     * {@code DamageResistance} its native {@code EntityEffect} actually grants, and report drift either way:
-     * a mirror the effect does not back, an effect resistance the affix does not declare, or two numbers that
-     * disagree. {@code effectResistance} answers the effect's LARGEST percent amount across its causes,
-     * {@code 0.0} for an effect with no percent resistance, and {@code null} when it cannot tell (the effect is
-     * missing, which {@link #validateAffixReferences} already reports, or the engine is absent), in which case
-     * the affix is skipped. Runs once at boot with the live effect map, like the other reference checks.
+     * Name every {@code Pace} number written out of range, in each settings file as authored
+     * ({@code MobScalingConfig.settingsLayers}). The fold holds the number silently, since it runs on every refold.
      */
     @Nonnull
-    public static List<String> validateAffixResistanceMirrors(@Nonnull Collection<Affix> affixes,
-            @Nonnull Function<String, Double> effectResistance) {
+    public static List<String> validateSettings(@Nonnull Map<String, MobScalingSettingsAsset> layers) {
         List<String> findings = new ArrayList<>();
-        for (Affix a : affixes) {
-            if (isBlank(a.effectId())) {
-                continue; // no effect to mirror; the range check above covers a stray declaration
-            }
-            Double actual = effectResistance.apply(a.effectId().trim());
-            if (actual == null) {
-                continue;
-            }
-            double declared = a.resistancePercent();
-            String at = "affix '" + a.id() + "'";
-            if (declared > 0 && actual <= 0) {
-                findings.add(at + ": FoldDeltas.ResistancePercent " + declared + " has no backing - EntityEffect '"
-                        + a.effectId() + "' grants no percent DamageResistance, so the affix states a"
-                        + " resistance the mob does not have; remove the leaf or add the resistance to the effect");
-            } else if (declared <= 0 && actual > 0) {
-                findings.add(at + ": EntityEffect '" + a.effectId() + "' grants " + actual
-                        + " percent DamageResistance but the affix declares no FoldDeltas.ResistancePercent;"
-                        + " declare " + actual);
-            } else if (Math.abs(declared - actual) > 1e-6) {
-                findings.add(at + ": FoldDeltas.ResistancePercent " + declared + " drifts from EntityEffect '"
-                        + a.effectId() + "', which grants " + actual + "; make the two equal");
-            }
+        layers.forEach((at, asset) -> findings.addAll(paceFindings(at, asset.getPace())));
+        return findings;
+    }
+
+    @Nonnull
+    private static List<String> paceFindings(@Nonnull String at, @Nullable Pace pace) {
+        List<String> findings = new ArrayList<>();
+        if (pace != null) {
+            rangeFinding(findings, at, "Pace.Health", pace.getHealth(), StrengthRange.PACE);
+            rangeFinding(findings, at, "Pace.Damage", pace.getDamage(), StrengthRange.PACE);
         }
         return findings;
+    }
+
+    @Nonnull
+    private static List<String> stepFindings(@Nonnull String at, @Nonnull Step step) {
+        List<String> findings = new ArrayList<>();
+        rangeFinding(findings, at, "Step.Health", step.health(), StrengthRange.STEP);
+        rangeFinding(findings, at, "Step.Hits", step.hits(), StrengthRange.STEP);
+        return findings;
+    }
+
+    private static void rangeFinding(@Nonnull List<String> out, @Nonnull String at, @Nonnull String field,
+            @Nullable Double authored, @Nonnull StrengthRange range) {
+        if (!range.holds(authored)) {
+            out.add(at + ": " + field + " must be from " + range.min() + " to " + range.max() + " (got " + authored
+                    + "), and is held to that range");
+        }
     }
 
     // ==================== Reference EXISTENCE (boot-time, injected resolvers) ====================
@@ -435,8 +425,8 @@ public final class ScalingContentValidator {
     }
 
     /**
-     * Existence-check a folded affix's {@code EffectId}. A blank id is a legitimate shape (a pure fold-delta
-     * or BEHAVIORAL affix); only an AUTHORED id that resolves to nothing is a finding.
+     * Existence-check a folded affix's {@code EffectId}. A blank id is a legitimate shape (a
+     * BEHAVIORAL affix); only an AUTHORED id that resolves to nothing is a finding.
      */
     @Nonnull
     public static List<String> validateAffixReferences(@Nonnull Collection<Affix> affixes,
@@ -564,7 +554,7 @@ public final class ScalingContentValidator {
      * Validate the FOLDED per-world settings (1.0.2, {@code Worlds/*.json} across jar + pack + owner
      * dir, Parent-merged): a DUPLICATE {@code Match} across two ids (matcher precedence silently picks
      * one - ambiguous authoring), an authored {@code Parent} that resolved to nothing, a negative
-     * {@code Floor}, an out-of-range {@code RaritySpawnChance}, an inverted
+     * {@code Floor}, an out-of-range {@code Pace} number or {@code RaritySpawnChance}, an inverted
      * {@code Difficulty.MinCap > MaxCap}, and a pool id present in both {@code Allow} and {@code Deny}
      * (deny wins, the allow entry is dead). Pool id EXISTENCE stays at the roll sites (the rarity /
      * variant / affix stores fold on their own events, so a static cross-check would race the load).
@@ -600,6 +590,7 @@ public final class ScalingContentValidator {
                     rules.add(new MatchRule(id, pattern.trim(), Pattern.parse(pattern)));
                 }
             }
+            findings.addAll(paceFindings(at, ws.getPace()));
             Double chance = ws.getRaritySpawnChance();
             if (chance != null && (chance < 0 || chance > 1)) {
                 findings.add(at + ": RaritySpawnChance must be in [0,1]");

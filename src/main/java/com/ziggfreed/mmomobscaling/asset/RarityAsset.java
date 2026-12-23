@@ -30,18 +30,18 @@ import com.ziggfreed.mmomobscaling.rarity.Rarity;
  * {@code Affixes}, the mob-family gate is {@code Families} - each its own {@link BuilderCodec}, so a future
  * knob lands INSIDE its group instead of growing a flat suffix-soup.
  *
- * <p><b>The tier's strength is ONE number, {@code DifficultyMultiplier}</b>: the difficulty curve is evaluated
- * at {@code zoneDifficulty * DifficultyMultiplier}, so the tier's premium over a plain mob holds across the
- * band. {@code Multipliers} carries only the reward half ({@code Loot} = how many times the {@code Loot} block
- * is rolled); kill XP follows the mob's maximum health, which the tier already raises, so no XP multiplier
- * is a leaf either. A per-stat multiplier is not a leaf of this schema, so a file authoring one (or an
- * {@code Xp}) under {@code Multipliers} gets the server's own "Unused key(s)" warning naming the file and the key.
+ * <p><b>The tier's strength is its {@code Step}</b> ({@link StepLeaves}): a fixed step on a monster's health and on
+ * its hits, the same wherever it spawns. {@code Rank} is its place on the ladder, apart from the step.
+ * {@code Multipliers} carries only the reward half ({@code Loot} = how many times the {@code Loot} block is rolled);
+ * kill XP follows the mob's maximum health, which the tier already raises, so an {@code Xp} there is no leaf and
+ * gets the server's own "Unused key(s)" warning naming the file and the key.
  *
  * <p>Pack JSON shape (all fields optional; absent = the documented default):
  * <pre>{@code
  * { "Name": "Epic", "DisplayNameKey": "mmomobscaling.rarity.epic.name", "NameColor": "#b388ff",
  *   "Roll": { "Weight": 25, "MinDifficulty": 25 },
- *   "DifficultyMultiplier": 1.8,
+ *   "Rank": 20,
+ *   "Step": { "Health": 1.5, "Hits": 1.1 },
  *   "Multipliers": { "Loot": 1.5 },
  *   "Affixes": { "Slots": 2, "Allowed": ["*"] },
  *   "Families": { "AllowGroups": ["Spiders"], "AllowRoles": ["Spider*"], "DenyGroups": [], "DenyRoles": [],
@@ -58,7 +58,8 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
     @Nullable private String displayNameKey;
     @Nullable private String nameColor;
     @Nullable private Roll roll;
-    @Nullable private Double difficultyMultiplier;
+    @Nullable private Integer rank;
+    @Nullable private StepLeaves step;
     @Nullable private Multipliers multipliers;
     @Nullable private AffixPolicy affixes;
     @Nullable private Families families;
@@ -99,15 +100,20 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
             // The roll gate: how often this tier is picked and from which difficulty band on.
             .appendInherited(new KeyedCodec<>("Roll", Roll.CODEC, false), (a, v) -> a.roll = v, a -> a.roll, (a, p) -> a.roll = p.roll)
             .add()
-            // What the tier IS in the fold: the multiplier on the difficulty the curve is evaluated at.
-            .appendInherited(new KeyedCodec<>("DifficultyMultiplier", Codec.DOUBLE, false),
-                    (a, v) -> a.difficultyMultiplier = v, a -> a.difficultyMultiplier, (a, p) -> a.difficultyMultiplier = p.difficultyMultiplier)
-            .metadata(EditorSchema.defaultValue(1.0))
-            .documentation("The multiplier on the spot's difficulty this tier is folded at: a mob of this"
-                    + " tier at difficulty 30 gets the health and damage a plain mob has at 30 times this"
-                    + " number. 1.0 is a plain mob. It is also the tier's strength for ordering (which"
-                    + " forced tier wins, and the ladder position other mods read), so keep the ladder"
-                    + " increasing from the entry tier up.")
+            // The tier's place on the ladder: which of two tiers wins, and the position other mods read.
+            .appendInherited(new KeyedCodec<>("Rank", Codec.INTEGER, false),
+                    (a, v) -> a.rank = v, a -> a.rank, (a, p) -> a.rank = p.rank)
+            .metadata(EditorSchema.defaultValue(0))
+            .documentation("Where this tier stands on the ladder: when two tiers claim one monster (a forced tier and"
+                    + " a rolled one, or two forced ones) the higher Rank keeps it, and other mods read the ladder in"
+                    + " this order. The shipped tiers use 10, 20, 30 and 40, so a tier of your own fits between two of"
+                    + " them. A tier with no Rank reads 0 and sorts under every ranked one.")
+            .add()
+            // What the tier adds to a monster's health and hits.
+            .appendInherited(new KeyedCodec<>("Step", StepLeaves.CODEC, false),
+                    (a, v) -> a.step = v, a -> a.step, (a, p) -> a.step = p.step)
+            .documentation("What this tier adds to a monster, on top of the server's Pace: a fixed step on its health"
+                    + " and one on its hits, the same wherever it spawns.")
             .add()
             // The reward multiplier folded into the frozen spawn result (the loot pass count).
             .appendInherited(new KeyedCodec<>("Multipliers", Multipliers.CODEC, false),
@@ -145,7 +151,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
 
     /**
      * Build the runtime {@link Rarity} (the map key is the id). Absent groups/leaves take the neutral
-     * defaults (weight 1, no band gate, difficulty multiplier 1.0, reward multipliers 1.0, zero affix
+     * defaults (weight 1, no band gate, no rank, no step, reward multipliers 1.0, zero affix
      * slots). An absent {@code Affixes.Allowed} means "allow all" ({@code ["*"]}); an explicit empty list
      * means "allow none". An absent display key stays {@code ""} so the text util falls back to the
      * convention key. An absent or empty {@code Loot} block folds to {@code null} (this tier pays nothing
@@ -164,7 +170,6 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
     public Rarity toRarity(@Nonnull String spelledId) {
         double weight = roll != null && roll.weight != null ? roll.weight : 1.0;
         double minDifficulty = roll != null && roll.minDifficulty != null ? roll.minDifficulty : 0.0;
-        double difficultyMult = mult(difficultyMultiplier);
         double lootMult = mult(multipliers != null ? multipliers.loot : null);
         int slots = affixes != null && affixes.slots != null ? affixes.slots : 0;
         List<String> allowed = affixes != null && affixes.allowed != null ? List.of(affixes.allowed) : List.of("*");
@@ -173,7 +178,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
         FamilyFilter filter = families != null ? families.toFilter() : FamilyFilter.ALLOW_ALL;
         LootRef deathLoot = loot != null && !loot.isEmpty() ? loot : null;
         boolean decorates = decorateName == null || decorateName;
-        return new Rarity(spelledId, nameKey, weight, minDifficulty, difficultyMult,
+        return new Rarity(spelledId, nameKey, weight, minDifficulty, rank, StepLeaves.toStep(step),
                 lootMult, slots, auraEffectId, allowed, color, filter, deathLoot, decorates);
     }
 
@@ -202,8 +207,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
 
     /**
      * The reward multiplier (absent = 1.0, the plain baseline): how often the tier's loot is rolled. A tier's
-     * health and damage dealt are not here; both follow from the top-level
-     * {@code DifficultyMultiplier}, and kill XP follows the health.
+     * health and hits are the top-level {@code Step}'s, and kill XP follows the health.
      */
     public static final class Multipliers {
         public static final BuilderCodec<Multipliers> CODEC = BuilderCodec
@@ -246,7 +250,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
      *   <li><b>Deny</b> (blacklist) - these families never roll this tier; deny wins over allow.</li>
      *   <li><b>Force</b> - these families ALWAYS get at least this tier, bypassing the weight / difficulty
      *       band / spawn-chance roll and the allow+deny gate. When several tiers force the same mob, the
-     *       strongest wins ({@code DifficultyMultiplier}, then id); a normal roll that lands on an even
+     *       highest wins ({@code Rank}, then id); a normal roll that lands on an even
      *       stronger tier still wins, since force is a FLOOR.</li>
      * </ul>
      * An entirely absent/empty block = {@link FamilyFilter#ALLOW_ALL}. Every leaf is a nullable

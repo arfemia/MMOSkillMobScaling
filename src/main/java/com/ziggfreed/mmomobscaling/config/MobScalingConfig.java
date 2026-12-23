@@ -7,7 +7,9 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -21,16 +23,14 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Clamps;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
@@ -49,7 +49,7 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
  *
  * <p><b>Convention (do NOT regress):</b> config data is defined by an asset codec, PascalCase, under
  * {@code Server/}; there are no Java default VALUES in this class (only a neutral fail-safe used when
- * a broken jar is missing its bundled default asset: the identity curve and rails that never bind).
+ * a broken jar is missing its bundled default asset: the base game's own pace).
  */
 public final class MobScalingConfig implements SpawnScalingSettings {
 
@@ -114,7 +114,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     @Nullable private MobScalingSettingsAsset jarDefaults;
 
     /**
-     * The loaded settings STORE (keyed by preset name: "Default", "Casual", ...), captured at
+     * The loaded settings STORE (keyed by preset name: "Default", "Vanilla", ...), captured at
      * {@link #applyStoreLayer}. The active preset ({@link #activePreset}) selects one entry to fold as the
      * store layer; {@link #availablePresetNames()} lists the keys and {@link #swapActivePreset} re-folds
      * live from it. {@code null} until the first {@code LoadedAssetsEvent} (the synchronous load() has
@@ -125,6 +125,19 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     // Which preset folds as the store layer. Resolved owner-over-jar at load() (a preset asset never
     // picks the ACTIVE preset - that would be circular), then mutable via swapActivePreset. Defaults "Default".
     @Nonnull private volatile String activePreset = "Default";
+
+    /**
+     * The preset names 1.x shipped (lower-cased), each to the preset that plays closest to it now. A settings file may
+     * still name one; {@link #currentPresetName} reads it as the new one.
+     */
+    private static final Map<String, String> RENAMED_PRESETS =
+            Map.of("casual", "Vanilla", "hardcore", "Harsh", "playtest", "Default");
+
+    /** The 1.x preset name the owner's file still holds, when {@link #currentPresetName} moved it; else {@code null}. */
+    @Nullable private volatile String movedPresetName;
+
+    /** The owner file as last read, so the content audit can name a number it holds out of range. */
+    @Nullable private volatile MobScalingSettingsAsset ownerSettings;
 
     // Effective (owner > store > jar) settings. The spawn-path reads are volatile so a value written on
     // the asset-load thread is visible on the world threads that read it per spawn.
@@ -146,10 +159,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     private volatile double escalationBlocksPerPoint;
     private volatile double escalationMaxBonus;
     private volatile double escalationRarityChancePerPoint;
-    // The difficulty stat curve and the safety clamps, folded per leaf and rebuilt as the two immutable
-    // records the fold reads (spawn-path reads, so the records are volatile).
-    @Nonnull private volatile MobScaleFold.DifficultyStatCurve statCurve = MobScaleFold.DifficultyStatCurve.NONE;
-    @Nonnull private volatile MobScaleFold.Clamps clamps = MobScaleFold.Clamps.NONE;
+    // How strong every scaled mob is (a spawn-path read, so volatile).
+    @Nonnull private volatile Pace pace = Pace.BASE_GAME;
     // The party rule, folded per leaf and built once as the record the engagement system reads (a mob's
     // first-engagement read, so volatile). The fail-safe is the rule that counts no one.
     @Nonnull private volatile PartyRule partyRule = PartyRule.NONE;
@@ -214,7 +225,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         if (this.jarDefaults == null) {
             warn("bundled Server/MmoMobScaling/Settings/Default.json missing or unreadable; failing safe (disabled)");
         }
-        MobScalingSettingsAsset owner = decode(readOwnerFile(), ownerLabel());
+        MobScalingSettingsAsset owner = readOwner();
         // Resolve which preset is active from owner-over-jar only (a preset asset never picks the active
         // preset - that would be circular). The store is not loaded yet, so the store layer is null here.
         // NOTE: the synchronous load() reads only the jar Default + owner for the early isEnabled() gate;
@@ -232,14 +243,63 @@ public final class MobScalingConfig implements SpawnScalingSettings {
      * name) over the owner file. Called from the {@code LoadedAssetsEvent} listener AFTER {@code setup()},
      * so a content pack's {@code Server/MmoMobScaling/Settings/*.json} overrides + presets take effect for
      * the runtime-read fields. Captures the whole preset map (for {@link #availablePresetNames()} +
-     * {@link #swapActivePreset}), re-resolves the active preset from owner-over-jar, then folds
-     * owner > activePresetAsset > jar. Uses the SAME codec + fold as {@link #load()}.
+     * {@link #swapActivePreset}), re-resolves the active preset from owner-over-jar (a 1.x preset name read as the
+     * one that took its place, {@link #currentPresetName}), then folds owner > activePresetAsset > jar. Uses the SAME
+     * codec + fold as {@link #load()}.
      */
     public void applyStoreLayer(@Nonnull Map<String, MobScalingSettingsAsset> storePresets) {
         this.storePresets = storePresets;
-        MobScalingSettingsAsset owner = decode(readOwnerFile(), ownerLabel());
-        this.activePreset = or(fold3(owner, null, jarDefaults, MobScalingSettingsAsset::getActivePreset), "Default");
+        MobScalingSettingsAsset owner = readOwner();
+        String named = or(fold3(owner, null, jarDefaults, MobScalingSettingsAsset::getActivePreset), "Default");
+        String current = currentPresetName(storePresets, named);
+        this.movedPresetName = current.equals(named) ? null : named;
+        this.activePreset = current;
         refoldFromStore(owner);
+    }
+
+    /**
+     * The preset {@code name} means: itself, unless no loaded preset has that name and 1.x shipped one by it, which
+     * reads as the preset that took its place ({@link #RENAMED_PRESETS}). Names match ignoring case, and a pack's own
+     * preset by an old name keeps it.
+     */
+    @Nonnull
+    private static String currentPresetName(@Nonnull Map<String, MobScalingSettingsAsset> presets,
+            @Nonnull String name) {
+        if (lookupPreset(presets, name) != null) {
+            return name;
+        }
+        return RENAMED_PRESETS.getOrDefault(name.toLowerCase(Locale.ROOT), name);
+    }
+
+    /**
+     * Name a 1.x preset the owner's file still holds and the one in use for it. Called once per boot, after every pack
+     * has loaded (a later pack may ship a preset by the old name); the file is never rewritten for it.
+     */
+    public void reportMovedPreset() {
+        String old = movedPresetName;
+        if (old != null) {
+            warn(ownerLabel() + " names the preset '" + old + "', which this version does not ship; '" + activePreset
+                    + "' is in use in its place. The file was left as it is: set ActivePreset to '" + activePreset
+                    + "', or pick a preset in game, and this line goes.");
+        }
+    }
+
+    /**
+     * Every settings file the fold can read, as authored and by the name to call it in a warning: the owner's file, then
+     * each loaded preset. The content audit reads the raw numbers here, since the fold holds each to its range.
+     */
+    @Nonnull
+    public Map<String, MobScalingSettingsAsset> settingsLayers() {
+        Map<String, MobScalingSettingsAsset> layers = new LinkedHashMap<>();
+        MobScalingSettingsAsset owner = ownerSettings;
+        if (owner != null) {
+            layers.put(ownerLabel(), owner);
+        }
+        Map<String, MobScalingSettingsAsset> presets = storePresets;
+        if (presets != null) {
+            presets.forEach((name, asset) -> layers.put("settings preset '" + name + "'", asset));
+        }
+        return layers;
     }
 
     /**
@@ -250,7 +310,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     public void applyStoreLayer(@Nonnull MobScalingSettingsAsset storeDefaults) {
         this.storePresets = Map.of("Default", storeDefaults);
         this.activePreset = "Default";
-        MobScalingSettingsAsset owner = decode(readOwnerFile(), ownerLabel());
+        MobScalingSettingsAsset owner = readOwner();
         applyFold(jarDefaults, storeDefaults, owner);
     }
 
@@ -270,8 +330,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     }
 
     /**
-     * The sorted preset names present in the loaded settings store (e.g. Casual, Default, Hardcore,
-     * Playtest); empty until the first {@code LoadedAssetsEvent} populates the store.
+     * The sorted preset names present in the loaded settings store (e.g. Default, Harsh, Vanilla);
+     * empty until the first {@code LoadedAssetsEvent} populates the store.
      */
     @Nonnull
     public List<String> availablePresetNames() {
@@ -306,7 +366,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
             return false;
         }
         this.activePreset = canonicalName(presets, name);
-        MobScalingSettingsAsset owner = decode(readOwnerFile(), ownerLabel());
+        MobScalingSettingsAsset owner = readOwner();
         applyFold(jarDefaults, match, owner);
         return true;
     }
@@ -320,7 +380,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
      * {@code LoadedAssetsEvent} (store null -> folds owner-over-jar, same as {@link #load()}).
      */
     public void refreshFromDisk() {
-        refoldFromStore(decode(readOwnerFile(), ownerLabel()));
+        refoldFromStore(readOwner());
     }
 
     /** The preset asset for {@code name} (exact key first, then case-insensitive); {@code null} if none. */
@@ -390,33 +450,12 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         this.escalationRarityChancePerPoint = Math.max(0.0, or(
                 fold3(owner, store, jar, MobScalingConfig::escalation, DistanceEscalation::getRarityChancePerPoint), 0.0));
 
-        // Difficulty stat curve (doubly-nested under Difficulty). The broken-jar fallbacks are the IDENTITY
-        // curve (zero slopes, everything on the bar, rails at 1.0), so a broken-but-enabled jar leaves every
-        // mob's stats exactly as the engine made them rather than flattening them to a tuning.
-        MobScaleFold.DifficultyStatCurve none = MobScaleFold.DifficultyStatCurve.NONE;
-        this.statCurve = buildCurve(
-                or(fold3(owner, store, jar, MobScalingConfig::statCurve, StatCurve::getEffectiveHpPerPoint),
-                        none.effectiveHpPerPoint()),
-                or(fold3(owner, store, jar, MobScalingConfig::statCurve, StatCurve::getVisibleHpShare),
-                        none.visibleHpShare()),
-                or(fold3(owner, store, jar, MobScalingConfig::statCurve, StatCurve::getOutDamageScale),
-                        none.outDamageScale()),
-                or(fold3(owner, store, jar, MobScalingConfig::statCurve, StatCurve::getOutDamageShape),
-                        none.outDamageShape()),
-                or(fold3(owner, store, jar, MobScalingConfig::statCurve, StatCurve::getMaxEffectiveHpMult),
-                        none.maxEffectiveHpMult()),
-                or(fold3(owner, store, jar, MobScalingConfig::statCurve, StatCurve::getMaxOutDamageMult),
-                        none.maxOutDamageMult()));
-        // The safety clamps (doubly-nested under Difficulty). The fallbacks are the rails that never bind.
-        MobScaleFold.Clamps noRails = MobScaleFold.Clamps.NONE;
-        this.clamps = buildClamps(
-                or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinHpMult), noRails.minHpMult()),
-                or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinOutDamageMult), noRails.minOutDamageMult()),
-                or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinLootMult), noRails.minLootMult()),
-                or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMaxLootMult), noRails.maxLootMult()));
+        // Pace, each file laid over the one under it; it starts at the base game's own monsters, so a broken jar
+        // leaves every mob as the engine made it.
+        this.pace = overlayPace(paceOf(owner), overlayPace(paceOf(store), overlayPace(paceOf(jar), Pace.BASE_GAME)));
 
-        // Party group (nested). The fallbacks are the rule that counts no one, so a broken jar leaves every
-        // mob's health to the place alone.
+        // Party group (nested). The fallbacks are the rule that counts no one, so a broken jar grows no
+        // mob's health for a party.
         PartyRule noParty = PartyRule.NONE;
         String[] skip = fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getSkipGroups);
         this.partyRule = new PartyRule(
@@ -485,18 +524,9 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         return e == null ? null : e.getOrigin();
     }
 
-    /** The doubly-nested stat-curve group ({@code Difficulty.StatCurve}); {@code null} when absent. */
     @Nullable
-    private static StatCurve statCurve(@Nonnull MobScalingSettingsAsset a) {
-        Difficulty d = a.getDifficulty();
-        return d == null ? null : d.getStatCurve();
-    }
-
-    /** The doubly-nested clamps group ({@code Difficulty.Clamps}); {@code null} when absent. */
-    @Nullable
-    private static Clamps clamps(@Nonnull MobScalingSettingsAsset a) {
-        Difficulty d = a.getDifficulty();
-        return d == null ? null : d.getClamps();
+    private static MobScalingSettingsAsset.Pace paceOf(@Nullable MobScalingSettingsAsset a) {
+        return a == null ? null : a.getPace();
     }
 
     // ---------------------------------------------------------------------
@@ -555,6 +585,14 @@ public final class MobScalingConfig implements SpawnScalingSettings {
             warn(sourceLabel + " is malformed and was IGNORED (jar/pack defaults apply): " + e.getMessage());
             return null;
         }
+    }
+
+    /** Decode the owner's file and keep it for {@link #settingsLayers}; {@code null} when absent or malformed. */
+    @Nullable
+    private MobScalingSettingsAsset readOwner() {
+        MobScalingSettingsAsset owner = decode(readOwnerFile(), ownerLabel());
+        this.ownerSettings = owner;
+        return owner;
     }
 
     @Nonnull
@@ -719,31 +757,12 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     public double getEscalationBlocksPerPoint() { return escalationBlocksPerPoint; }
     public double getEscalationMaxBonus() { return escalationMaxBonus; }
     public double getEscalationRarityChancePerPoint() { return escalationRarityChancePerPoint; }
-    // The folded StatCurve leaves, one getter per leaf (the per-world overlay and the admin page read them).
-    public double getStatCurveEffectiveHpPerPoint() { return statCurve.effectiveHpPerPoint(); }
-    public double getStatCurveVisibleHpShare() { return statCurve.visibleHpShare(); }
-    public double getStatCurveOutDamageScale() { return statCurve.outDamageScale(); }
-    public double getStatCurveOutDamageShape() { return statCurve.outDamageShape(); }
-    public double getStatCurveMaxEffectiveHpMult() { return statCurve.maxEffectiveHpMult(); }
-    public double getStatCurveMaxOutDamageMult() { return statCurve.maxOutDamageMult(); }
-    // The folded Clamps leaves, one getter per leaf.
-    public double getClampMinHpMult() { return clamps.minHpMult(); }
-    public double getClampMinOutDamageMult() { return clamps.minOutDamageMult(); }
-    public double getClampMinLootMult() { return clamps.minLootMult(); }
-    public double getClampMaxLootMult() { return clamps.maxLootMult(); }
 
-    /** The GLOBAL difficulty stat curve, built from the folded {@code Difficulty.StatCurve} leaves. */
+    /** The GLOBAL pace: the base game's mob times these, before a rarity's or a variant's step. */
     @Nonnull
     @Override
-    public MobScaleFold.DifficultyStatCurve statCurveModel() {
-        return statCurve;
-    }
-
-    /** The GLOBAL safety rails, built from the folded {@code Difficulty.Clamps} leaves. */
-    @Nonnull
-    @Override
-    public MobScaleFold.Clamps clampsModel() {
-        return clamps;
+    public Pace pace() {
+        return pace;
     }
 
     /** The GLOBAL party rule, built from the folded {@code Party} leaves. */
@@ -754,38 +773,13 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     }
 
     /**
-     * Build a {@link MobScaleFold.DifficultyStatCurve} from six leaves with the one set of sanity clamps
-     * every layer applies (a negative slope or scale would shrink a mob as difficulty rises; a share outside
-     * [0, 1] or a ceiling under 1.0 is an impossible curve; a non-positive shape is not a curve at all and
-     * reads as the straight line, 1.0). Shared by the global fold and the per-world overlay
-     * ({@link ResolvedWorldSettings}), so the two can never drift.
+     * The pace a file's {@code Pace} group makes of {@code base}: an authored number wins (held to the range, a value
+     * that is no number read as absent), an absent one keeps {@code base}'s. The one step of the settings fold, the
+     * per-world overlay ({@link ResolvedWorldSettings}) and the admin page's inherited-value hints, so they never drift.
      */
     @Nonnull
-    public static MobScaleFold.DifficultyStatCurve buildCurve(double effectiveHpPerPoint, double visibleHpShare,
-            double outDamageScale, double outDamageShape, double maxEffectiveHpMult, double maxOutDamageMult) {
-        return new MobScaleFold.DifficultyStatCurve(
-                Math.max(0.0, effectiveHpPerPoint),
-                Math.max(0.0, Math.min(1.0, visibleHpShare)),
-                Math.max(0.0, outDamageScale),
-                outDamageShape > 0.0 ? outDamageShape : 1.0,
-                Math.max(1.0, maxEffectiveHpMult),
-                Math.max(1.0, maxOutDamageMult));
-    }
-
-
-    /**
-     * Build a {@link MobScaleFold.Clamps} from four leaves with the one set of sanity clamps every layer
-     * applies (no negative floor, an ordered loot band). Shared by the global fold and the per-world overlay.
-     */
-    @Nonnull
-    public static MobScaleFold.Clamps buildClamps(double minHpMult, double minOutDamageMult, double minLootMult,
-            double maxLootMult) {
-        double minLoot = Math.max(0.0, minLootMult);
-        return new MobScaleFold.Clamps(
-                Math.max(0.0, minHpMult),
-                Math.max(0.0, minOutDamageMult),
-                minLoot,
-                Math.max(minLoot, maxLootMult));
+    public static Pace overlayPace(@Nullable MobScalingSettingsAsset.Pace group, @Nonnull Pace base) {
+        return group == null ? base : base.with(group.getHealth(), group.getDamage());
     }
 
     /**

@@ -55,7 +55,7 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
  *       {@code Nearby.playersAround}; the edge decided by {@link PartyRule#partySize}), once, as the game's goblin
  *       dungeon does at first sight. A boss or an elite (CommonLib's {@code BossRules}: its {@code Zig_Boss_Or_Elite}
  *       group or a {@code ZigRank} tag) takes the additive boss rule, anything else its party's rung. The multiplier
- *       joins the place's in the one {@code mmoscaling_hp} reconcile ({@link ScaledMobComponent#healthMult()}) and the
+ *       joins the roll's (Pace and the steps) in the one {@code mmoscaling_hp} reconcile ({@link ScaledMobComponent#healthMult()}) and the
  *       mob is refilled to its new maximum, as the dungeon's refill window does. Nothing about a player is read but
  *       where he stands.</li>
  *   <li><b>War cries.</b> Each affix cry ({@link AffixCry}, the Rallying affix's) begins as soon as the mob has a
@@ -147,8 +147,8 @@ public final class MobScalingEngageSystem extends EntityTickingSystem<EntityStor
     /**
      * The watch a freshly rolled mob needs, or null for none: the party is still to count when its world's party rule
      * is on and the mob is in none of the rule's {@code SkipGroups} (a role that grows with the party by itself), and
-     * a cry for each of its affixes that gives one. It reads only the finished roll: the party joins the health the
-     * place gives, and a cry comes with an affix, however the roll came to pick it.
+     * a cry for each of its affixes that gives one. It reads only the finished roll: the party joins the health that
+     * Pace and the mob's steps give, and a cry comes with an affix, however the roll came to pick it.
      */
     @Nullable
     public static EngageWatchComponent watchFor(@Nonnull SpawnScalingSettings settings, @Nonnull NPCComponent npc,
@@ -260,8 +260,8 @@ public final class MobScalingEngageSystem extends EntityTickingSystem<EntityStor
         }
     }
 
-    /** Does the mob wear {@code effectId} now? False for none, an unknown id, or when it cannot tell. */
-    private static boolean wears(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
+    /** Does {@code ref} wear {@code effectId} now? False for none, an unknown id, or when it cannot tell. */
+    static boolean wears(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nullable String effectId) {
         if (effectId == null) {
             return false;

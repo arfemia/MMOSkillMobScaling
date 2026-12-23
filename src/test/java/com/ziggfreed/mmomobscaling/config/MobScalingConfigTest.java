@@ -30,12 +30,9 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.ziggfreed.mmomobscaling.MobScalingGate;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Clamps;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 
 /**
  * Unit tests for {@link MobScalingConfig} and the {@link MobScalingGate} registration gate.
@@ -206,11 +203,8 @@ class MobScalingConfigTest {
         Difficulty difficulty = shipped.getDifficulty();
         assertNotNull(difficulty, "the Difficulty group is authored");
         DistanceEscalation escalation = difficulty.getDistanceEscalation();
-        StatCurve curve = difficulty.getStatCurve();
-        Clamps clamps = difficulty.getClamps();
         assertNotNull(escalation, "the doubly-nested Difficulty.DistanceEscalation group is authored");
-        assertNotNull(curve, "the doubly-nested Difficulty.StatCurve group is authored");
-        assertNotNull(clamps, "the doubly-nested Difficulty.Clamps group is authored");
+        assertNotNull(shipped.getPace(), "the Pace group is authored");
 
         carries(shipped.getRaritySpawnChance(), cfg.getRaritySpawnChance(), "RaritySpawnChance");
         carries(difficulty.getFloor(), cfg.getDifficultyFloor(), "Difficulty.Floor");
@@ -223,18 +217,8 @@ class MobScalingConfigTest {
         carries(escalation.getMaxBonus(), cfg.getEscalationMaxBonus(), "Difficulty.DistanceEscalation.MaxBonus");
         carries(escalation.getRarityChancePerPoint(), cfg.getEscalationRarityChancePerPoint(),
                 "Difficulty.DistanceEscalation.RarityChancePerPoint");
-        carries(curve.getEffectiveHpPerPoint(), cfg.getStatCurveEffectiveHpPerPoint(),
-                "Difficulty.StatCurve.EffectiveHpPerPoint");
-        carries(curve.getVisibleHpShare(), cfg.getStatCurveVisibleHpShare(), "Difficulty.StatCurve.VisibleHpShare");
-        carries(curve.getOutDamageScale(), cfg.getStatCurveOutDamageScale(), "Difficulty.StatCurve.OutDamageScale");
-        carries(curve.getOutDamageShape(), cfg.getStatCurveOutDamageShape(), "Difficulty.StatCurve.OutDamageShape");
-        carries(curve.getMaxEffectiveHpMult(), cfg.getStatCurveMaxEffectiveHpMult(),
-                "Difficulty.StatCurve.MaxEffectiveHpMult");
-        carries(curve.getMaxOutDamageMult(), cfg.getStatCurveMaxOutDamageMult(), "Difficulty.StatCurve.MaxOutDamageMult");
-        carries(clamps.getMinHpMult(), cfg.getClampMinHpMult(), "Difficulty.Clamps.MinHpMult");
-        carries(clamps.getMinOutDamageMult(), cfg.getClampMinOutDamageMult(), "Difficulty.Clamps.MinOutDamageMult");
-        carries(clamps.getMinLootMult(), cfg.getClampMinLootMult(), "Difficulty.Clamps.MinLootMult");
-        carries(clamps.getMaxLootMult(), cfg.getClampMaxLootMult(), "Difficulty.Clamps.MaxLootMult");
+        carries(shipped.getPace().getHealth(), cfg.pace().health(), "Pace.Health");
+        carries(shipped.getPace().getDamage(), cfg.pace().damage(), "Pace.Damage");
 
         // STRUCTURE, whatever the tuning. Each invariant is what the consuming code needs, and the message
         // says why; a retune that keeps these holds, a retune that breaks one has broken the mechanic.
@@ -266,46 +250,6 @@ class MobScalingConfigTest {
         assertTrue(cfg.getEscalationRarityChancePerPoint() >= 0.0 && cfg.getEscalationRarityChancePerPoint() <= 1.0,
                 "RarityChancePerPoint is a probability delta per escalation point, summed with the base chance and"
                         + " clamped to [0,1]: negative would make the frontier SAFER, above 1 saturates on the first point");
-        // Difficulty.StatCurve: the per-difficulty stat curve every hostile mob is folded through. Both
-        // slopes are BALANCE, derived from a matched player's own growth, so they move whenever that
-        // derivation moves; assert the SHAPE the fold needs, never the number.
-        assertTrue(cfg.getStatCurveEffectiveHpPerPoint() > 0.0,
-                "EffectiveHpPerPoint is the slope of ehp = 1 + (d - 1) * slope: zero is the identity curve (the"
-                        + " broken-jar fallback, indistinguishable from a dropped leaf) and negative would SHRINK a mob"
-                        + " as difficulty rises");
-        assertTrue(cfg.getStatCurveOutDamageScale() > 0.0,
-                "OutDamageScale is the coefficient of out = 1 + scale * (d - 1) ^ shape: zero is the identity curve"
-                        + " (the broken-jar fallback) and negative would make a mob hit SOFTER as difficulty rises");
-        assertTrue(cfg.getStatCurveOutDamageShape() > 0.0,
-                "OutDamageShape is the exponent on the difficulty distance: buildCurve reads a non-positive one as"
-                        + " the straight line, so a shipped file authoring one is a shipped number silently rewritten");
-        assertTrue(cfg.getStatCurveVisibleHpShare() > 0.0 && cfg.getStatCurveVisibleHpShare() <= 1.0,
-                "VisibleHpShare is the exponent on the effective HP that gives a mob's health: 0 would add no health"
-                        + " at any difficulty, and buildCurve folds anything above 1 back to 1, a shipped number"
-                        + " silently rewritten");
-        assertTrue(cfg.getStatCurveMaxEffectiveHpMult() > 1.0,
-                "MaxEffectiveHpMult caps the effective HP, so a rail of 1 leaves the tank axis unable to rise at all");
-        assertTrue(cfg.getStatCurveMaxOutDamageMult() > 1.0,
-                "outFactor clamps to [1, MaxOutDamageMult] and the fold's damage axis is capped by it, so a ceiling"
-                        + " of 1 leaves the damage axis unable to rise at all");
-        // The rails must sit ABOVE the curve's own top of the shipped band, or the ladder flattens there: a
-        // Legendary and a Boss at MaxCap would both read the rail. The relationship, not the numbers.
-        double topEhp = 1.0 + (cfg.getDifficultyMaxCap() - 1.0) * cfg.getStatCurveEffectiveHpPerPoint();
-        double topOut = 1.0 + cfg.getStatCurveOutDamageScale()
-                * Math.pow(cfg.getDifficultyMaxCap() - 1.0, cfg.getStatCurveOutDamageShape());
-        assertTrue(cfg.getStatCurveMaxEffectiveHpMult() > topEhp,
-                "MaxEffectiveHpMult sits above the plain curve's value at MaxCap, so a tier still reads further along");
-        assertTrue(cfg.getStatCurveMaxOutDamageMult() > topOut,
-                "MaxOutDamageMult sits above the plain curve's value at MaxCap, so a tier still reads further along");
-        // Difficulty.Clamps: the safety rails, each in the direction the fold applies it.
-        assertTrue(cfg.getClampMinHpMult() > 0.0 && cfg.getClampMinHpMult() <= 1.0,
-                "MinHpMult floors the visible health: zero would allow a health-less mob, above 1 would lift a plain one");
-        assertTrue(cfg.getClampMinOutDamageMult() > 0.0 && cfg.getClampMinOutDamageMult() <= 1.0,
-                "MinOutDamageMult floors the hit: zero would allow a harmless mob, above 1 would lift a plain one");
-        assertTrue(cfg.getClampMinLootMult() >= 0.0 && cfg.getClampMinLootMult() <= 1.0,
-                "MinLootMult floors the pass count at or under one pass");
-        assertTrue(cfg.getClampMaxLootMult() >= cfg.getClampMinLootMult(),
-                "the loot band is ordered (the fold collapses an inverted pair onto the floor)");
         assertTrue(cfg.isZoneHudEnabled(), "ZoneHudEnabled default");
         assertEquals("TOP_LEFT", cfg.getZoneHudPosition(), "ZoneHudPosition default");
         assertEquals(16, cfg.getZoneHudOffsetX(), "ZoneHudOffsetX default");
@@ -354,10 +298,9 @@ class MobScalingConfigTest {
                 {
                   "Difficulty": {
                     "MaxCap": 150.0,
-                    "DistanceEscalation": { "MaxBonus": 40.0 },
-                    "StatCurve": { "EffectiveHpPerPoint": 0.2 },
-                    "Clamps": { "MaxLootMult": 9.0 }
+                    "DistanceEscalation": { "MaxBonus": 40.0 }
                   },
+                  "Pace": { "Health": 2.5 },
                   "ZoneHud": { "Enabled": false }
                 }
                 """);
@@ -371,8 +314,7 @@ class MobScalingConfigTest {
         cfg.load();
         double shippedMinCap = cfg.getDifficultyMinCap();
         double shippedEscalationStart = cfg.getEscalationStartDistanceBlocks();
-        double shippedMaxEffectiveHpMult = cfg.getStatCurveMaxEffectiveHpMult();
-        double shippedMinLootMult = cfg.getClampMinLootMult();
+        double shippedPaceDamage = cfg.pace().damage();
 
         cfg.setConfigPath(configFile);
         cfg.load();
@@ -382,12 +324,8 @@ class MobScalingConfigTest {
         assertEquals(40.0, cfg.getEscalationMaxBonus(), 1e-9, "doubly-nested owner leaf applied");
         assertEquals(shippedEscalationStart, cfg.getEscalationStartDistanceBlocks(), 1e-9,
                 "doubly-nested sibling leaf stays default");
-        // Doubly-nested StatCurve + Clamps: the owner sets one leaf in each; sibling leaves keep the Default.
-        assertEquals(0.2, cfg.getStatCurveEffectiveHpPerPoint(), 1e-9, "doubly-nested StatCurve owner leaf applied");
-        assertEquals(shippedMaxEffectiveHpMult, cfg.getStatCurveMaxEffectiveHpMult(), 1e-9,
-                "StatCurve sibling leaf stays default");
-        assertEquals(9.0, cfg.getClampMaxLootMult(), 1e-9, "doubly-nested Clamps owner leaf applied");
-        assertEquals(shippedMinLootMult, cfg.getClampMinLootMult(), 1e-9, "Clamps sibling leaf stays default");
+        assertEquals(2.5, cfg.pace().health(), 1e-9, "owner Pace leaf applied");
+        assertEquals(shippedPaceDamage, cfg.pace().damage(), 1e-9, "Pace sibling leaf stays default");
         assertFalse(cfg.isZoneHudEnabled(), "owner ZoneHud.Enabled applied");
         assertEquals("TOP_LEFT", cfg.getZoneHudPosition(), "ZoneHud.Position stays default");
         assertTrue(cfg.isInspectorHudEnabled(), "untouched group stays default");
@@ -506,65 +444,8 @@ class MobScalingConfigTest {
     }
 
     // ---------------------------------------------------------------------
-    // The curve + clamps models and the per-world overlay (Worlds/*.json files)
+    // The per-world overlay (Worlds/*.json files)
     // ---------------------------------------------------------------------
-
-    @Test
-    void theCurveAndClampsModelsCarryTheFoldedLeaves() {
-        MobScalingConfig cfg = freshDefaults();
-        MobScaleFold.DifficultyStatCurve curve = cfg.statCurveModel();
-        MobScaleFold.Clamps clamps = cfg.clampsModel();
-        // The RELATIONSHIP: the records the fold reads are built from exactly the leaves the getters expose,
-        // whatever the asset ships.
-        assertEquals(cfg.getStatCurveEffectiveHpPerPoint(), curve.effectiveHpPerPoint(), 1e-9);
-        assertEquals(cfg.getStatCurveVisibleHpShare(), curve.visibleHpShare(), 1e-9);
-        assertEquals(cfg.getStatCurveOutDamageScale(), curve.outDamageScale(), 1e-9);
-        assertEquals(cfg.getStatCurveOutDamageShape(), curve.outDamageShape(), 1e-9);
-        assertEquals(cfg.getStatCurveMaxEffectiveHpMult(), curve.maxEffectiveHpMult(), 1e-9);
-        assertEquals(cfg.getStatCurveMaxOutDamageMult(), curve.maxOutDamageMult(), 1e-9);
-        assertEquals(cfg.getClampMinHpMult(), clamps.minHpMult(), 1e-9);
-        assertEquals(cfg.getClampMinOutDamageMult(), clamps.minOutDamageMult(), 1e-9);
-        assertEquals(cfg.getClampMinLootMult(), clamps.minLootMult(), 1e-9);
-        assertEquals(cfg.getClampMaxLootMult(), clamps.maxLootMult(), 1e-9);
-    }
-
-    @Test
-    void buildCurveAndBuildClampsApplyTheOneSetOfSanityClamps() {
-        // A share outside [0, 1], a ceiling under 1, a negative slope, a non-positive shape: every layer folds
-        // them the same way.
-        MobScaleFold.DifficultyStatCurve curve = MobScalingConfig.buildCurve(-0.5, 1.7, -1.0, 0.0, 0.2, 0.0);
-        assertEquals(0.0, curve.effectiveHpPerPoint(), 1e-12, "a negative slope folds to flat");
-        assertEquals(1.0, curve.visibleHpShare(), 1e-12, "a share above 1 folds to all-visible");
-        assertEquals(0.0, curve.outDamageScale(), 1e-12);
-        assertEquals(1.0, curve.outDamageShape(), 1e-12, "a non-positive shape is not a curve and reads as the straight line");
-        assertEquals(1.4, MobScalingConfig.buildCurve(0.1, 0.5, 0.1, 1.4, 2.0, 2.0).outDamageShape(), 1e-12,
-                "a positive shape passes through untouched");
-        assertEquals(1.0, curve.maxEffectiveHpMult(), 1e-12, "a rail under 1 folds to 1");
-        assertEquals(1.0, curve.maxOutDamageMult(), 1e-12);
-        MobScaleFold.Clamps clamps = MobScalingConfig.buildClamps(-1.0, -2.0, 3.0, 1.0);
-        assertEquals(0.0, clamps.minHpMult(), 1e-12, "a negative floor folds to 0");
-        assertEquals(0.0, clamps.minOutDamageMult(), 1e-12);
-        assertEquals(3.0, clamps.minLootMult(), 1e-12);
-        assertEquals(3.0, clamps.maxLootMult(), 1e-12, "an inverted loot band collapses onto its floor");
-    }
-
-    @Test
-    void aWorldFileWithoutACurveInheritsTheGlobalCurveAndClampsLive(@TempDir Path tmp) throws Exception {
-        MobScalingConfig cfg = freshDefaults();
-        ownerWorld(tmp, "arena", "{ \"Where\": { \"Match\": [\"arena_*\"] } }");
-        assertEquals(cfg.statCurveModel(), cfg.spawnSettingsFor("arena_1").statCurveModel(),
-                "a world file authoring no StatCurve leaf resolves the global curve leaf by leaf");
-        assertEquals(cfg.clampsModel(), cfg.spawnSettingsFor("arena_1").clampsModel(),
-                "and the global clamps");
-
-        // A global owner edit re-resolves the cached per-world view (the cache clears on refold).
-        Path configFile = tmp.resolve("mob-scaling.json");
-        Files.writeString(configFile, "{ \"Difficulty\": { \"StatCurve\": { \"OutDamageScale\": 0.9 } } }");
-        cfg.setConfigPath(configFile);
-        cfg.load();
-        assertEquals(0.9, cfg.spawnSettingsFor("arena_1").statCurveModel().outDamageScale(), 1e-9,
-                "the per-world view follows the refolded global");
-    }
 
     @Test
     void shippedDungeonWorldsDecodeToTheirFlatPolicies() {
@@ -619,17 +500,14 @@ class MobScalingConfigTest {
         // The GLOBAL layer, captured live before the world file goes on: an unset per-world leaf must read
         // exactly this, whatever the asset ships.
         double globalMaxCap = cfg.getDifficultyMaxCap();
-        double globalEhpSlope = cfg.getStatCurveEffectiveHpPerPoint();
-        double globalOutShape = cfg.getStatCurveOutDamageShape();
-        double globalMaxLoot = cfg.getClampMaxLootMult();
+        double globalPaceDamage = cfg.pace().damage();
         ownerWorld(tmp, "raid", """
                 {
                     "Where": { "Match": ["raid_*"] },
                     "Enabled": true,
                     "RaritySpawnChance": 0.5,
-                    "Difficulty": { "Floor": 55.0, "MinCap": 40.0,
-                                    "StatCurve": { "OutDamageScale": 0.2 },
-                                    "Clamps": { "MinLootMult": 0.25 } },
+                    "Difficulty": { "Floor": 55.0, "MinCap": 40.0 },
+                    "Pace": { "Health": 3.0 },
                     "Pool": { "Rarities": { "Deny": ["legendary"] },
                               "Variants": { "ChanceMultiplier": 2.0 },
                               "Affixes": { "ExtraSlots": 1 } }
@@ -647,14 +525,8 @@ class MobScalingConfigTest {
         assertTrue(raid.isRarityAllowed("rare"), "an unlisted rarity still rolls (deny-list only)");
         assertEquals(2.0, raid.getVariantChanceMultiplier(), 1e-9, "world variant chance multiplier");
         assertEquals(1, raid.getExtraAffixSlots(), "world extra affix slots");
-        // StatCurve: OutDamageScale overridden; EffectiveHpPerPoint and OutDamageShape inherit the global
-        // (captured above). Clamps: MinLootMult overridden; MaxLootMult inherits the global.
-        MobScaleFold.DifficultyStatCurve curve = raid.statCurveModel();
-        assertEquals(0.2, curve.outDamageScale(), 1e-9, "the world's own scale");
-        assertEquals(globalEhpSlope, curve.effectiveHpPerPoint(), 1e-9, "the inherited slope");
-        assertEquals(globalOutShape, curve.outDamageShape(), 1e-9, "the inherited shape");
-        assertEquals(0.25, raid.clampsModel().minLootMult(), 1e-9, "the world's own clamp leaf");
-        assertEquals(globalMaxLoot, raid.clampsModel().maxLootMult(), 1e-9, "the inherited clamp leaf");
+        assertEquals(3.0, raid.pace().health(), 1e-9, "the world's own Pace.Health");
+        assertEquals(globalPaceDamage, raid.pace().damage(), 1e-9, "the inherited Pace.Damage");
         // A non-matching world is untouched (global: allow-all pool, neutral dials).
         assertTrue(cfg.spawnSettingsFor("world") == cfg, "non-match returns the global config");
         assertTrue(cfg.isRarityAllowed("legendary"), "the global view has no pool gate");

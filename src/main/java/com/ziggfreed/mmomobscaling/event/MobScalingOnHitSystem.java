@@ -34,10 +34,13 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  *   <li>Freezing (APPLY_EFFECT_ON_HIT): apply the affix's own {@code EntityEffect} (authored {@code EffectId})
  *       to the victim via the ASSET-AUTHORITATIVE {@code EntityEffectService.apply} - the effect's own
  *       {@code Duration} + {@code OverlapBehavior} govern (no Java-baked seconds/overwrite).</li>
+ *   <li>Venomous (APPLY_EFFECT_ON_HIT): the same with the base game's poison, passing over a victim under the base
+ *       game's {@code Antidote} effect ({@link AffixBehavior#sparedUnderEffectId()}).</li>
  * </ul>
  *
  * Guards: skip cancelled / non-positive hits (so Freezing does not slow a god-mode / fully-blocked target and
- * Vampiric does not heal off a 0-damage hit) and self-hits. Whole body try-guarded; never initiates damage.
+ * Vampiric does not heal off a 0-damage hit), self-hits, and a tick of an effect the attacker put on (a poison or a
+ * burn is no hit of his, so it neither heals nor poisons again). Whole body try-guarded; never initiates damage.
  */
 public final class MobScalingOnHitSystem extends DamageEventSystem {
 
@@ -105,6 +108,9 @@ public final class MobScalingOnHitSystem extends DamageEventSystem {
                     // EntityEffectService.apply needs the CommandBuffer (Phase B API-shape finding).
                     // Prefer the affix asset's authored EffectId (was DEAD for HYBRID) over the registry copy,
                     // and let the effect asset's own Duration + OverlapBehavior govern (asset-authoritative).
+                    if (MobScalingEngageSystem.wears(store, victimRef, behavior.sparedUnderEffectId())) {
+                        continue;
+                    }
                     String effectId = affix.effectId() != null ? affix.effectId() : behavior.effectId();
                     if (effectId != null && !EntityEffectService.apply(victimRef, effectId, cb)) {
                         safeWarn("scaled-mob on-hit effect did not apply (unregistered id or engine-rejected): "
@@ -115,8 +121,12 @@ public final class MobScalingOnHitSystem extends DamageEventSystem {
         }
     }
 
+    /** Who landed the hit; null for a hit no creature dealt, a damage-over-time tick of an effect he put on included. */
     @Nullable
     private static Ref<EntityStore> attackerOf(@Nonnull Damage damage) {
+        if (damage.getSource() instanceof Damage.EntityEffectSource) {
+            return null;
+        }
         return damage.getSource() instanceof Damage.EntitySource es ? es.getRef() : null;
     }
 

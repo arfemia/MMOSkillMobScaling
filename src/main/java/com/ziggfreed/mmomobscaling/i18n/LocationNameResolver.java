@@ -46,19 +46,19 @@ public final class LocationNameResolver {
     }
 
     /**
-     * The display name for a zone/biome id: when {@code keyPrefix} is non-blank, a nested
-     * {@code Message.translation(keyPrefix + id)} (client-resolved); otherwise a prettified raw id
-     * ({@code Message.raw}). A blank {@code id} yields {@code fallback} (the caller's placeholder).
+     * The zone's display name, or {@code null} when there is none to show (a blank {@code zoneId}: no zone here): when
+     * {@code keyPrefix} is non-blank, a nested {@code Message.translation(keyPrefix + zoneId)} (client-resolved);
+     * otherwise the prettified raw id ({@code Message.raw}).
      */
-    @Nonnull
-    public static Message displayName(@Nonnull String id, @Nonnull String keyPrefix, @Nonnull Message fallback) {
-        if (id.isBlank()) {
-            return fallback;
+    @Nullable
+    public static Message zoneName(@Nonnull String zoneId, @Nonnull String keyPrefix) {
+        if (zoneId.isBlank()) {
+            return null;
         }
         if (!keyPrefix.isBlank()) {
-            return Message.translation(keyPrefix + id);
+            return Message.translation(keyPrefix + zoneId);
         }
-        return Message.raw(prettify(id));
+        return Message.raw(prettify(zoneId));
     }
 
     /**

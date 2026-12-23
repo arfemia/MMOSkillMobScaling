@@ -1,10 +1,11 @@
 {
   "Name": "Shifting_Deep_Tier_3",
   "Payload": {
-    "$Comment": "Keeps every mob Mob Scaling scales in the Shifting Deep's tier 3 (MMO Skill Tree's dungeon Shifting_Deep_Tier_3) between level 30 and level 45. Each copy is a world named after the dungeon's file, a dash and the copy's number (shifting_deep_tier_3-1 and so on), so this pattern reaches tier 3's copies alone. Floor is the level a mob's health, damage, rarity, affixes and casters come from, since a dungeon copy has no zone or biome, and MinCap and MaxCap clamp it. DistanceEscalation is off, as in every dungeon band. To move the band, set Floor and MinCap to the new bottom and MaxCap to the new top; add \"Enabled\": false to switch scaling off in this tier entirely. Party is off: the dungeon already brings more foes for a bigger party, so its mobs do not also grow tougher with the players near them.",
+    "$Comment": "Rolls every mob Mob Scaling scales in the Shifting Deep's tier 3 (MMO Skill Tree's dungeon Shifting_Deep_Tier_3) between level 30 and level 45. Each copy is a world named after the dungeon's file, a dash and the copy's number (shifting_deep_tier_3-1 and so on), so this pattern reaches tier 3's copies alone. Floor is the level a mob's rarity, affixes and caster abilities are rolled at, since a dungeon copy has no zone or biome, and MinCap and MaxCap clamp it; it moves no mob's health or damage. DistanceEscalation is off, as in every dungeon band. Pace is this dungeon's own, in place of the server's: Health multiplies the base game's health and Damage every hit a mob deals. To move the band, set Floor and MinCap to the new bottom and MaxCap to the new top; add \"Enabled\": false to switch scaling off in this tier entirely. Party is off: the dungeon already brings more foes for a bigger party, so its mobs do not also grow tougher with the players near them.",
     "Where": {
       "Match": ["Shifting_Deep_Tier_3-*"]
     },
+    "Pace": { "Health": 2.0, "Damage": 1.5 },
     "Difficulty": {
       "Floor": 30.0,
       "MinCap": 30.0,

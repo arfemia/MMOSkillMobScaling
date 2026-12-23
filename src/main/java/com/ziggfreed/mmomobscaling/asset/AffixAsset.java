@@ -24,11 +24,11 @@ import com.ziggfreed.common.icon.IconSpec;
  * {@link #CODEC} decodes directly into typed fields (PascalCase keys, guarded by the mod's
  * {@code AssetCodecInitTest}), mirroring {@link RarityAsset}. An affix's stat magnitude is authored in the
  * referenced native {@code EntityEffect} ({@code EffectId}); this asset holds only mob-scaling POLICY (gating,
- * the pipeline deltas with no native path, kind + behavior dispatch, a war cry).
+ * kind + behavior dispatch, a war cry), so an affix never adds to a mob's own health or base hits.
  *
  * <p><b>Cohesive field groups are NESTED sub-objects</b> (the schema-design rule): the roll gate is
  * {@code Roll} (weight + band + rarity allow-list, the same group shape as {@code RarityAsset.Roll}),
- * the pipeline fold contributions are {@code FoldDeltas}, a war cry is {@code Cry}.
+ * a war cry is {@code Cry}.
  *
  * <p><b>Every leaf is inherited</b>, the groups' leaves included: a file's {@code Parent}, and the server owner's
  * entry in {@code mods/MmoMobScaling/affixes.json} ({@code config/AffixOwnerLayer}), write only what they change and
@@ -40,14 +40,12 @@ import com.ziggfreed.common.icon.IconSpec;
  *   "DescriptionKey": "mmomobscaling.affix.armored.desc",
  *   "EffectId": "Mmoscaling_Affix_Armored",
  *   "Roll": { "Weight": 3.0, "MinDifficulty": 5, "AllowedRarities": ["*"] },
- *   "FoldDeltas": { "ResistancePercent": 0.15 },
  *   "Kind": "STAT", "ResistanceBearing": true,
  *   "Icon": { "ItemId": "Armor_Bronze_Chest" } }
  * }</pre>
  *
- * <p>That is the shipped Armored exactly: its toughness is the effect's own resistance, so it declares
- * only the mirror. {@code FoldDeltas} takes any of {@code Hp}, {@code OutDamage}, {@code LootBonus} and
- * {@code ResistancePercent}; an absent leaf contributes nothing.
+ * <p>That is the shipped Armored exactly: its toughness is the effect's own resistance.
+ * {@code ResistanceBearing} says so, since a mob carries at most one resistance affix.
  *
  * <p>The optional {@code Icon} is the shared {@link IconSpec} (an {@code ItemId} rendered as that item's
  * generated icon, OR a Common-rooted {@code TexturePath} such as {@code "UI/StatusEffects/Stamina.png"});
@@ -66,7 +64,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
     @Nullable private String descriptionKey;
     @Nullable private String effectId;
     @Nullable private Roll roll;
-    @Nullable private FoldDeltas foldDeltas;
     @Nullable private String kind;
     @Nullable private String behaviorId;
     @Nullable private Boolean resistanceBearing;
@@ -97,10 +94,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
             // The roll gate: pick weight, difficulty band, and which rarities may draw this affix.
             .appendInherited(new KeyedCodec<>("Roll", Roll.CODEC, false),
                     (a, v) -> a.roll = v, a -> a.roll, (a, p) -> a.roll = p.roll)
-            .add()
-            // Additive pipeline-fold contributions (ONLY the axes with no native effect path).
-            .appendInherited(new KeyedCodec<>("FoldDeltas", FoldDeltas.CODEC, false),
-                    (a, v) -> a.foldDeltas = v, a -> a.foldDeltas, (a, p) -> a.foldDeltas = p.foldDeltas)
             .add()
             .appendInherited(new KeyedCodec<>("Kind", Codec.STRING, false),
                     (a, v) -> a.kind = v, a -> a.kind, (a, p) -> a.kind = p.kind)
@@ -136,7 +129,7 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
 
     /**
      * Build the runtime {@link Affix} (the map key is the id). Absent groups/leaves take the neutral
-     * defaults (weight 1, no band gate, zero deltas). Absent {@code Roll.AllowedRarities} ->
+     * defaults (weight 1, no band gate). Absent {@code Roll.AllowedRarities} ->
      * {@code ["*"]} (all); absent {@code Kind} -> {@code STAT}; absent display/description keys stay
      * {@code ""} so the text util falls back to a convention key.
      */
@@ -159,23 +152,14 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
         // otherwise every rarity affix would leak onto every variant's slots.
         List<String> allowedVariants = roll != null && roll.allowedVariants != null
                 ? List.of(roll.allowedVariants) : List.of();
-        double outDelta = delta(foldDeltas != null ? foldDeltas.outDamage : null);
-        double hpDelta = delta(foldDeltas != null ? foldDeltas.hp : null);
-        double lootBonus = delta(foldDeltas != null ? foldDeltas.lootBonus : null);
-        double resistancePercent = delta(foldDeltas != null ? foldDeltas.resistancePercent : null);
         String nameKey = displayNameKey != null ? displayNameKey : "";
         String descKey = descriptionKey != null ? descriptionKey : "";
         String k = kind != null ? kind : Affix.KIND_STAT;
         String iconItemId = icon != null ? icon.itemId() : null;
         String iconTexturePath = icon != null ? icon.texturePath() : null;
         return new Affix(spelledId, nameKey, descKey, effectId, weight, minDifficulty, allowed, allowedVariants,
-                outDelta, hpDelta, lootBonus, resistancePercent, k, behaviorId,
-                resistanceBearing != null && resistanceBearing, iconItemId, iconTexturePath,
+                k, behaviorId, resistanceBearing != null && resistanceBearing, iconItemId, iconTexturePath,
                 cry != null ? cry.toCry() : null);
-    }
-
-    private static double delta(@Nullable Double v) {
-        return v != null ? v : 0.0;
     }
 
     /** The roll gate: pick weight + difficulty band + the rarity allow-list ({@code ["*"]} = any). */
@@ -206,43 +190,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
         @Nullable private Double minDifficulty;
         @Nullable private String[] allowedRarities;
         @Nullable private String[] allowedVariants;
-    }
-
-    /**
-     * The affix's contributions to the frozen spawn result (each absent leaf = 0.0, no contribution). The
-     * three deltas are fractions the fold applies as {@code 1 + sum} over the difficulty curve; the fourth,
-     * {@code ResistancePercent}, is the DECLARED mirror of the native effect's percent resistance, read by
-     * the content audit alone.
-     */
-    public static final class FoldDeltas {
-        public static final BuilderCodec<FoldDeltas> CODEC = BuilderCodec
-                .builder(FoldDeltas.class, FoldDeltas::new)
-                .appendInherited(new KeyedCodec<>("Hp", Codec.DOUBLE, false),
-                        (d, v) -> d.hp = v, d -> d.hp, (d, p) -> d.hp = p.hp)
-                .documentation("Extra health as a fraction of the curve's: 0.15 is fifteen percent more.")
-                .add()
-                .appendInherited(new KeyedCodec<>("OutDamage", Codec.DOUBLE, false),
-                        (d, v) -> d.outDamage = v, d -> d.outDamage, (d, p) -> d.outDamage = p.outDamage)
-                .documentation("Extra damage dealt as a fraction of the curve's: 0.2 is twenty percent more.")
-                .add()
-                .appendInherited(new KeyedCodec<>("LootBonus", Codec.DOUBLE, false),
-                        (d, v) -> d.lootBonus = v, d -> d.lootBonus, (d, p) -> d.lootBonus = p.lootBonus)
-                .documentation("Extra loot passes as a fraction: 0.5 rolls the death loot half a pass more.")
-                .add()
-                .appendInherited(new KeyedCodec<>("ResistancePercent", Codec.DOUBLE, false),
-                        (d, v) -> d.resistancePercent = v, d -> d.resistancePercent,
-                        (d, p) -> d.resistancePercent = p.resistancePercent)
-                .documentation("The percent damage resistance the affix's own EntityEffect grants, stated"
-                        + " again here as a fraction (0.15 for fifteen percent). The effect does the resisting;"
-                        + " this number changes nothing in a fight. Keep it equal to the effect's"
-                        + " DamageResistance Percent Amount: the content audit warns when the two drift.")
-                .add()
-                .build();
-
-        @Nullable private Double hp;
-        @Nullable private Double outDamage;
-        @Nullable private Double lootBonus;
-        @Nullable private Double resistancePercent;
     }
 
     /**
@@ -317,8 +264,12 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
 
         @Nonnull
         AffixCry toCry() {
-            return new AffixCry(delta(windupSeconds), castEffectId, soundEventId, buffEffectId, delta(buffSeconds),
-                    delta(radius), delta(repeatMinSeconds), delta(repeatMaxSeconds));
+            return new AffixCry(orZero(windupSeconds), castEffectId, soundEventId, buffEffectId, orZero(buffSeconds),
+                    orZero(radius), orZero(repeatMinSeconds), orZero(repeatMaxSeconds));
+        }
+
+        private static double orZero(@Nullable Double v) {
+            return v != null ? v : 0.0;
         }
     }
 }

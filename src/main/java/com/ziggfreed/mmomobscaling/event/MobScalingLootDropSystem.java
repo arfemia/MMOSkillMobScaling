@@ -282,7 +282,7 @@ public final class MobScalingLootDropSystem extends EntityTickingSystem<EntitySt
      * The pass count the folded loot multiplier buys: {@code floor(lootMult)} guaranteed, plus one more when
      * {@code roll01} lands under the fractional part (the library's {@link StochasticCount} rule, the per-mob
      * roll as its one draw). Non-positive and non-finite mults buy nothing, and so does a mult at or past
-     * {@link #PULLS_CEILING}: a count that size is a misconfigured clamp, never two billion passes over a
+     * {@link #PULLS_CEILING}: a count that size is a misconfigured multiplier, never two billion passes over a
      * corpse. Pure, unit-tested.
      */
     static int lootPulls(double lootMult, double roll01) {

@@ -24,12 +24,12 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * The MOB INSPECTOR overlay: a two-column card for the entity under the player's crosshair - a generated
  * mob PORTRAIT ({@code Icons/ModelsGenerated/<role>.png}, the native Memories still) plus its display name
  * (already rarity-decorated by the spawn hook for scaled mobs), a coloured rarity tag
- * ({@code Rarity.NameColor}, pack-authorable), the frozen scaled difficulty, a live HP bar (fill width +
+ * ({@code Rarity.NameColor}, pack-authorable), a live HP bar (fill width +
  * {@code current / max} text), and the rolled affixes as separate icon CHIPS under that header (a
  * codec-driven {@link com.ziggfreed.common.icon.IconSpec} icon + the localized name, with the localized
  * description on a line under them; never a joined string - no English grammar in params). The card's
  * height follows its chips ({@link #panelHeightFor}). Unscaled targets still get portrait + name + HP (a
- * plain inspector); the rarity/difficulty/affix rows hide. Driven by {@code MobScalingHudSystem}, which
+ * plain inspector); the tags and the affix rows hide. Driven by {@code MobScalingHudSystem}, which
  * resolves the target via the engine's own {@code TargetUtil.getTargetEntity} crosshair raycast at the
  * reach the player's world configures, and which leaves {@code modelRole} null when that world's
  * {@code InspectorHud.PortraitEnabled} is off - so this card reads no config of its own: the corner comes
@@ -53,7 +53,7 @@ public final class MobInspectorHud extends ScalingHud {
      * Panel width in pixels - must match {@code #MmoscalingInspectPanel} in the {@code .ui}. The card is a
      * HEADER of two columns, a LEFT portrait column (the mob's {@code Icons/ModelsGenerated/<role>.png}
      * still) and a RIGHT info column with a name row that WRAPS to two lines ({@code Wrap: true}, so a long
-     * decorated name never clips), rarity + difficulty tags and an HP bar with the {@code current / max}
+     * decorated name never clips), variant + rarity tags and an HP bar with the {@code current / max}
      * readout OVERLAID on the fill (the ability-HUD pip layering: a later sibling paints on top); under the
      * header, one affix chip per line across the card's full inner width (292): the icon + the affix name,
      * then the affix description on up to two lines at that fixed width, so no translation is cut.
@@ -114,8 +114,7 @@ public final class MobInspectorHud extends ScalingHud {
      * {@code modelRole} is the target's NPC role name (the {@code Icons/ModelsGenerated/<role>.png}
      * portrait key), null when the entity is not an NPC or the world's portrait toggle is off - the
      * ONE signal the card reads for the portrait column, so a flipped toggle repaints through the
-     * skip-cache like any other changed field. {@code difficulty} is the place's, what the mob rolled at
-     * and what its health and damage read.
+     * skip-cache like any other changed field.
      */
     public record TargetSnapshot(
             @Nonnull String targetKey,
@@ -123,8 +122,6 @@ public final class MobInspectorHud extends ScalingHud {
             @Nullable Rarity rarity,
             @Nullable Variant variant,
             @Nonnull List<Affix> affixes,
-            double difficulty,
-            boolean scaled,
             float hp,
             float hpMax,
             @Nullable String modelRole) {
@@ -134,7 +131,7 @@ public final class MobInspectorHud extends ScalingHud {
         super(playerRef, HUD_KEY);
     }
 
-    /** Default: left-anchored, under the zone difficulty card (which spans y 90..182). */
+    /** Default: left-anchored, under the zone card (which spans y 90..146 at its tallest). */
     @Nonnull
     public static HudPosition defaultPosition() {
         return new HudPosition(HudPosition.AnchorEdge.TOP, HudPosition.HorizontalEdge.LEFT, 16, 216);
@@ -235,7 +232,7 @@ public final class MobInspectorHud extends ScalingHud {
             cmd.set("#MmoscalingInspectVariant.Style.TextColor", variant.displayColor());
         }
 
-        // Rarity tag + frozen difficulty (scaled targets only).
+        // Rarity tag (a target that rolled one).
         Rarity rarity = target.rarity();
         boolean hasRarity = rarity != null;
         cmd.set("#MmoscalingInspectRarity.Visible", hasRarity);
@@ -243,12 +240,6 @@ public final class MobInspectorHud extends ScalingHud {
             cmd.set("#MmoscalingInspectRarity.TextSpans",
                     Message.translation(MobScalingTextUtil.rarityNameKey(rarity)));
             cmd.set("#MmoscalingInspectRarity.Style.TextColor", rarity.displayColor());
-        }
-        cmd.set("#MmoscalingInspectLevel.Visible", target.scaled());
-        if (target.scaled()) {
-            cmd.set("#MmoscalingInspectLevel.TextSpans",
-                    Message.translation("mmomobscaling.hud.inspect.difficulty")
-                            .param("value", Math.round(target.difficulty())));
         }
         // HP bar fill + numeric readout.
         float max = Math.max(1f, target.hpMax());
@@ -342,7 +333,6 @@ public final class MobInspectorHud extends ScalingHud {
                 .append('|').append(t.name() != null ? System.identityHashCode(t.name()) : -1)
                 .append('|').append(t.rarity() != null ? t.rarity().id() + t.rarity().displayColor() : "")
                 .append('|').append(t.variant() != null ? t.variant().id() + t.variant().displayColor() : "")
-                .append('|').append(t.scaled() ? Math.round(t.difficulty()) : -1)
                 .append('|').append(hpReadout(t.hp()))
                 .append('/').append(Math.round(t.hpMax()))
                 // Portrait role (null when the world's portrait toggle is off, so a flip repaints).
