@@ -46,8 +46,8 @@ import com.ziggfreed.common.icon.IconSpec;
  * }</pre>
  *
  * <p>That is the shipped Armored exactly: its toughness is the effect's own resistance, so it declares
- * only the mirror. {@code FoldDeltas} takes any of {@code Hp}, {@code OutDamage}, {@code InDamage},
- * {@code LootBonus} and {@code ResistancePercent}; an absent leaf contributes nothing.
+ * only the mirror. {@code FoldDeltas} takes any of {@code Hp}, {@code OutDamage}, {@code LootBonus} and
+ * {@code ResistancePercent}; an absent leaf contributes nothing.
  *
  * <p>The optional {@code Icon} is the shared {@link IconSpec} (an {@code ItemId} rendered as that item's
  * generated icon, OR a Common-rooted {@code TexturePath} such as {@code "UI/StatusEffects/Stamina.png"});
@@ -160,7 +160,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
         List<String> allowedVariants = roll != null && roll.allowedVariants != null
                 ? List.of(roll.allowedVariants) : List.of();
         double outDelta = delta(foldDeltas != null ? foldDeltas.outDamage : null);
-        double inDelta = delta(foldDeltas != null ? foldDeltas.inDamage : null);
         double hpDelta = delta(foldDeltas != null ? foldDeltas.hp : null);
         double lootBonus = delta(foldDeltas != null ? foldDeltas.lootBonus : null);
         double resistancePercent = delta(foldDeltas != null ? foldDeltas.resistancePercent : null);
@@ -170,7 +169,7 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
         String iconItemId = icon != null ? icon.itemId() : null;
         String iconTexturePath = icon != null ? icon.texturePath() : null;
         return new Affix(spelledId, nameKey, descKey, effectId, weight, minDifficulty, allowed, allowedVariants,
-                outDelta, inDelta, hpDelta, lootBonus, resistancePercent, k, behaviorId,
+                outDelta, hpDelta, lootBonus, resistancePercent, k, behaviorId,
                 resistanceBearing != null && resistanceBearing, iconItemId, iconTexturePath,
                 cry != null ? cry.toCry() : null);
     }
@@ -211,9 +210,9 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
 
     /**
      * The affix's contributions to the frozen spawn result (each absent leaf = 0.0, no contribution). The
-     * four deltas are fractions the fold applies as {@code 1 + sum} over the difficulty curve; the fifth,
+     * three deltas are fractions the fold applies as {@code 1 + sum} over the difficulty curve; the fourth,
      * {@code ResistancePercent}, is the DECLARED mirror of the native effect's percent resistance, read by
-     * the effective-HP rail alone.
+     * the content audit alone.
      */
     public static final class FoldDeltas {
         public static final BuilderCodec<FoldDeltas> CODEC = BuilderCodec
@@ -226,11 +225,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
                         (d, v) -> d.outDamage = v, d -> d.outDamage, (d, p) -> d.outDamage = p.outDamage)
                 .documentation("Extra damage dealt as a fraction of the curve's: 0.2 is twenty percent more.")
                 .add()
-                .appendInherited(new KeyedCodec<>("InDamage", Codec.DOUBLE, false),
-                        (d, v) -> d.inDamage = v, d -> d.inDamage, (d, p) -> d.inDamage = p.inDamage)
-                .documentation("A change to the damage taken as a fraction of the curve's: -0.1 is ten"
-                        + " percent less taken, 0.1 ten percent more.")
-                .add()
                 .appendInherited(new KeyedCodec<>("LootBonus", Codec.DOUBLE, false),
                         (d, v) -> d.lootBonus = v, d -> d.lootBonus, (d, p) -> d.lootBonus = p.lootBonus)
                 .documentation("Extra loot passes as a fraction: 0.5 rolls the death loot half a pass more.")
@@ -239,20 +233,14 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
                         (d, v) -> d.resistancePercent = v, d -> d.resistancePercent,
                         (d, p) -> d.resistancePercent = p.resistancePercent)
                 .documentation("The percent damage resistance the affix's own EntityEffect grants, stated"
-                        + " again here as a fraction (0.15 for fifteen percent) so the effective-HP rail can"
-                        + " count it; the fold cannot read the effect file. The rail treats this as the share"
-                        + " of every hit the effect turns away, and when the mob's visible health over what"
-                        + " gets through would exceed MaxEffectiveHpMult it raises the mob's damage taken, for"
-                        + " every cause at once. So a value LARGER than the effect really grants makes the mob"
-                        + " take more damage from everything the effect does not resist, and a smaller one"
-                        + " lets the mob sit past the rail. Keep it equal to the effect's DamageResistance"
-                        + " Percent Amount: the content audit warns when the two drift.")
+                        + " again here as a fraction (0.15 for fifteen percent). The effect does the resisting;"
+                        + " this number changes nothing in a fight. Keep it equal to the effect's"
+                        + " DamageResistance Percent Amount: the content audit warns when the two drift.")
                 .add()
                 .build();
 
         @Nullable private Double hp;
         @Nullable private Double outDamage;
-        @Nullable private Double inDamage;
         @Nullable private Double lootBonus;
         @Nullable private Double resistancePercent;
     }

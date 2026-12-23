@@ -6,6 +6,7 @@ import java.util.Locale;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -27,6 +28,7 @@ import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.ziggfreed.common.health.HealthUtil;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
+import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
@@ -48,8 +50,9 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * (e.g. {@code --hudTarget=zone}), NOT by position.
  *
  * <ul>
- *   <li>{@code purge} - strip ALL scaling residue (the {@code mmoscaling_hp} MAX modifier + every
- *       {@code Mmoscaling_*} INFINITE effect) off every loaded NPC in the caller's world. The
+ *   <li>{@code purge} - strip ALL scaling residue (the {@code mmoscaling_hp} MAX modifier, every
+ *       {@code Mmoscaling_*} INFINITE effect and the stamp its hits are scaled by) off every loaded NPC in the
+ *       caller's world. The
  *       full-uninstall hatch: while the mod is ENABLED the spawn hook reconciles saved mobs itself,
  *       but a disabled/uninstalled mod registers no systems and cannot self-heal - so this command
  *       registers OUTSIDE the zero-cost gate (a command carries no per-tick cost): disable scaling,
@@ -59,8 +62,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *       kill-switch, the zone's own floor and the distance bonus on it, how far from the world's spawn
  *       point they stand, the difficulty a spawn HERE would resolve (the same
  *       {@code MobScalingSpawnHook.resolveSpawnScaling} read a spawn takes; a rarity then multiplies it
- *       before the curve is read), the plain-mob HP / outgoing-damage / incoming-taken stat curve it
- *       resolves to (so an admin can confirm plain mobs scale), then the rarity spawn chance.</li>
+ *       before the curve is read), the plain-mob HP and outgoing-damage curves it resolves to (so an
+ *       admin can confirm plain mobs scale), then the rarity spawn chance.</li>
  *   <li>{@code hud --hudTarget=<zone|inspector> --hudValue=<on|off|POSITION> [--hudOffsetX=<n>] [--hudOffsetY=<n>]} - LIVE-tune the two
  *       player-facing overlays: flip one on/off for everyone, or re-anchor it to a named corner
  *       preset with optional pixel offsets, applied to all online players without a reconnect.
@@ -276,7 +279,7 @@ public final class MobScalingCommand extends CommandBase {
     }
 
     /**
-     * Strip HP-modifier + infinite-effect residue off loaded NPCs.
+     * Strip the HP modifier, the infinite effects and the scaling stamp off loaded NPCs.
      *
      * <p>A player sweeps the world they are standing in and gets the count back in chat. The CONSOLE
      * sweeps every loaded world and gets the count in the log, because this is the command an operator
@@ -310,19 +313,27 @@ public final class MobScalingCommand extends CommandBase {
             try {
                 Store<EntityStore> store = world.getEntityStore().getStore();
                 int[] count = {0};
+                // Null while the mod is off: no component is registered then, and no live mob carries one.
+                ComponentType<EntityStore, ScaledMobComponent> scaledType = ScaledMobComponent.getComponentType();
                 store.forEachChunk(NPCComponent.getComponentType(), (chunk, cb) -> {
                     for (int i = 0; i < chunk.size(); i++) {
                         Ref<EntityStore> ref = chunk.getReferenceTo(i);
                         if (ref == null || !ref.isValid()) {
                             continue;
                         }
-                        boolean hadHp = HealthUtil.reconcileMaxHealth(store, ref, 1.0, MobScalingSpawnHook.HP_KEY);
+                        boolean hadHp = HealthUtil.reconcileMaxHealthAdditive(store, ref, 1.0, MobScalingSpawnHook.HP_KEY);
+                        // The stamp is what the hit step reads, so it goes too: a mob swept here hits as it was made.
+                        boolean hadStamp = scaledType != null
+                                && ScaledMobComponent.scaleOf(store.getComponent(ref, scaledType)) != null;
+                        if (hadStamp) {
+                            cb.putComponent(ref, scaledType, ScaledMobComponent.ofStripped());
+                        }
                         boolean hadFx = false;
                         EffectControllerComponent ctrl = store.getComponent(ref, EffectControllerComponent.getComponentType());
                         if (ctrl != null) {
                             hadFx = MobScalingEffectApplySystem.sweepAll(ref, ctrl, cb);
                         }
-                        if (hadHp || hadFx) {
+                        if (hadHp || hadStamp || hadFx) {
                             count[0]++;
                         }
                     }
@@ -385,15 +396,15 @@ public final class MobScalingCommand extends CommandBase {
                         .param("distance", scaling.distanceFromSpawn()));
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.place")
                         .param("place", scaling.difficulty()));
-                // What a PLAIN (non-rarity, non-affix) hostile mob's HP / damage / tankiness curve
-                // resolves to here (a rarity multiplies the
-                // difficulty the curve is read at; the inspector HUD shows a rolled mob's own numbers).
+                // What a PLAIN (non-rarity, non-affix) hostile mob's HP and damage curves resolve to here (a
+                // rarity multiplies the difficulty the curve is read at; the inspector HUD shows a rolled
+                // mob's own numbers). The line's "damage taken" is always 1: scaling changes no hit on a mob.
                 MobScaleResult plainCurve =
                         MobScaleFold.plain(scaling.difficulty(), MobScaleResult.SCOPE_HOSTILE, spawn.statCurveModel());
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.curve")
                         .param("hp", plainCurve.hpMult())
                         .param("out", plainCurve.outDmgMult())
-                        .param("in", plainCurve.inDmgMult()));
+                        .param("in", 1.0));
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance")
                         .param("chance", scaling.raritySpawnChance()));
             } catch (Throwable t) {

@@ -178,12 +178,13 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     /**
      * The skip: strip whatever an earlier life of this mod left on the entity (a saved
      * {@code mmoscaling_hp} modifier, a saved {@code Mmoscaling_*} aura), stamp nothing. A boss the
-     * encounter owns keeps exactly the stats its script and the framework gave it. (A pending mob never
-     * carries a {@link ScaledMobComponent}: the hook stamps the marker only on a holder without one.)
+     * encounter owns keeps exactly the stats its script and the framework gave it, and its hits land as they
+     * are: a pending mob never carries a {@link ScaledMobComponent} (the hook stamps the marker only on a holder
+     * without one), and the hit step reads nothing else.
      */
     private static void leaveAlone(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nonnull CommandBuffer<EntityStore> cb) {
-        HealthUtil.reconcileMaxHealth(store, ref, 1.0, MobScalingSpawnHook.HP_KEY);
+        HealthUtil.reconcileMaxHealthAdditive(store, ref, 1.0, MobScalingSpawnHook.HP_KEY);
         EffectControllerComponent ctrl = cb.getComponent(ref, EffectControllerComponent.getComponentType());
         if (ctrl != null) {
             MobScalingEffectApplySystem.sweepAll(ref, ctrl, cb);
@@ -254,10 +255,12 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
             decorateDisplayName(store, ref, cb, rarity, variant);
         }
 
-        // HP: RECONCILE the mmoscaling_hp MAX modifier to the fresh hpMult on the live stat map (hpMult==1
-        // removes any prior modifier; a shrink auto-clamps current HP; the first apply heals to the new max).
-        // This is the place's health; the party joins later through scaled.healthMult().
-        HealthUtil.reconcileMaxHealth(store, ref, result.hpMult(), MobScalingSpawnHook.HP_KEY);
+        // HP: RECONCILE the mmoscaling_hp MAX amount to the fresh hpMult on the live stat map: the health the
+        // multiplier adds to (or takes off) what every other flat modifier makes, so another mod's own multiplier
+        // multiplies with it. hpMult==1 removes any prior modifier; a shrink auto-clamps current HP; the first
+        // apply heals to the new max. This is the place's health; the party joins later through
+        // scaled.healthMult().
+        HealthUtil.reconcileMaxHealthAdditive(store, ref, result.hpMult(), MobScalingSpawnHook.HP_KEY);
 
         // The two RefSystems on the scaled archetype do not fire for a stamp onto a live entity, so their
         // shared bodies run from here, on the same command buffer.

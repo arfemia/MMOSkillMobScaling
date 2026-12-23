@@ -25,12 +25,10 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * curve's own rails bound the fold. Re-clamping {@code dEff} is what would fold every tier onto one number
  * at the top of the band.
  *
- * <p><b>One effective-HP curve, split geometrically.</b> The tank axis is ONE slope,
- * {@code ehp = clamp(1 + (dEff - 1) * EffectiveHpPerPoint, 1, MaxEffectiveHpMult)}, shared between the
- * visible health bar and the invisible incoming-damage multiplier by {@code VisibleHpShare}:
- * {@code hp = ehp ^ share} and {@code in = ehp ^ (share - 1)}, so {@code hp / in == ehp} exactly for any
- * share in {@code [0, 1]}. A share of 1.0 puts all the toughness on the bar (in stays 1.0), 0.5 splits it
- * evenly (both {@code sqrt(ehp)}). There is no separate incoming-damage slope and no pole to floor.
+ * <p><b>The tank axis is health alone.</b> One slope,
+ * {@code ehp = clamp(1 + (dEff - 1) * EffectiveHpPerPoint, 1, MaxEffectiveHpMult)}, bent by
+ * {@code VisibleHpShare}: {@code hp = ehp ^ share}. A share of 1.0 is the straight line, 0.5 its square root.
+ * Nothing here changes what a hit on the mob is worth, so the bar shows all there is to get through.
  *
  * <p><b>The damage axis is a power curve, not a line.</b>
  * {@code out = clamp(1 + OutDamageScale * (dEff - 1) ^ OutDamageShape, 1, MaxOutDamageMult)}. A shape of
@@ -41,16 +39,10 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * while the fair mob's health does not.
  *
  * <p><b>Affix deltas multiply the curve.</b> {@code (1 + sum(FoldDeltas.Hp))} scales {@code hp},
- * {@code (1 + sum(FoldDeltas.OutDamage))} scales {@code out}, {@code (1 + sum(FoldDeltas.InDamage))} scales
- * {@code in}, and {@code (1 + sum(LootBonus))} scales the loot pass count. Then the safety rails
- * ({@link Clamps}: the floors and ceilings that are not the curve's own shape) clamp each axis, and LAST the
- * composite rail is enforced: a mob's effective HP as the player experiences it is
- * {@code hp / (in * (1 - resistance))}, {@code resistance} being the sum of the affixes' declared
- * {@code FoldDeltas.ResistancePercent} mirrors of their native {@code DamageResistance}; when that product
- * exceeds {@code MaxEffectiveHpMult} the correction is put on {@code in} (raised), never on {@code hp}, because
- * {@code hp} is what the inspector shows and the health bar reflects while {@code in} is invisible. The
- * composite rail is the last word, so it may lift {@code in} past {@code Clamps.MaxInDamageMult} in the
- * extreme case where the visible HP alone already exceeds the rail.
+ * {@code (1 + sum(FoldDeltas.OutDamage))} scales {@code out}, and {@code (1 + sum(LootBonus))} scales the loot
+ * pass count. Then the safety rails ({@link Clamps}: the floors and ceilings that are not the curve's own shape)
+ * clamp each axis. {@code MaxEffectiveHpMult} bounds the curve's own {@code ehp}, before the affix deltas; a
+ * resistance an affix's native effect grants is the engine's to apply and enters nothing here.
  *
  * <p>Loot: {@code rarity.loot * variant.loot * (1 + sum(affix.lootBonus))}, clamped to
  * {@code [MinLootMult, MaxLootMult]}. No kill-XP factor: kill XP follows the mob's maximum health (R610).
@@ -65,21 +57,21 @@ public final class MobScaleFold {
     }
 
     /**
-     * The difficulty-to-stat curve applied to EVERY hostile mob: the one effective-HP slope with its visible
-     * share, the outgoing-damage scale and shape, and the two ceilings that are the curve's own range. Fed
-     * from {@code Difficulty.StatCurve}; a rarity or variant reaches it only through the difficulty it is
-     * evaluated at (see {@link MobScaleFold}).
+     * The difficulty-to-stat curve applied to EVERY hostile mob: the one effective-HP slope with the exponent
+     * that bends it into health, the outgoing-damage scale and shape, and the two ceilings that are the curve's
+     * own range. Fed from {@code Difficulty.StatCurve}; a rarity or variant reaches it only through the
+     * difficulty it is evaluated at (see {@link MobScaleFold}).
      *
      * <p>{@link #NONE} is the genuine IDENTITY: every factor 1.0 at every difficulty, with no rail below 1.0.
      * It is the broken-jar fail-safe and the residue-cleanup stamp, and it carries no tuning of its own.
      *
      * @param effectiveHpPerPoint effective-HP slope per difficulty point above 1 (the ONE tank slope).
-     * @param visibleHpShare      the exponent share of the effective HP that shows on the health bar, in [0, 1].
+     * @param visibleHpShare      the exponent that turns the effective HP into the health multiplier, in [0, 1].
      * @param outDamageScale      the coefficient on the shaped difficulty distance of the outgoing-damage
      *                            curve; at a shape of 1.0 it is exactly the per-point slope.
      * @param outDamageShape      the exponent on {@code (dEff - 1)} in the outgoing-damage curve: 1.0 is a
      *                            straight line, above 1.0 bends it upward. A non-positive shape reads as 1.0.
-     * @param maxEffectiveHpMult  the composite rail on {@code hp / in} (and on the curve's own {@code ehp}).
+     * @param maxEffectiveHpMult  the ceiling on the curve's own {@code ehp}, before the exponent.
      * @param maxOutDamageMult    the ceiling on the outgoing-damage multiplier.
      */
     public record DifficultyStatCurve(
@@ -114,14 +106,9 @@ public final class MobScaleFold {
             return 1.0 + (d - 1.0) * effectiveHpPerPoint;
         }
 
-        /** The visible HP multiplier from difficulty alone: {@code ehp ^ visibleHpShare}. */
+        /** The health multiplier from difficulty alone: {@code ehp ^ visibleHpShare}. */
         public double hpFactor(double difficulty) {
             return Math.pow(effectiveHp(difficulty), visibleHpShare);
-        }
-
-        /** The incoming-damage multiplier from difficulty alone: {@code ehp ^ (visibleHpShare - 1)}, at most 1.0. */
-        public double inFactor(double difficulty) {
-            return Math.pow(effectiveHp(difficulty), visibleHpShare - 1.0);
         }
 
         /**
@@ -152,17 +139,15 @@ public final class MobScaleFold {
 
     /**
      * The safety rails that are NOT the curve's shape ({@code Difficulty.Clamps}): the floor under the
-     * visible HP multiplier, the ceiling on the incoming-damage multiplier, the floor under the outgoing
-     * multiplier, and the loot pass-count band. Applied per axis after the affix deltas; the composite rail
-     * in {@link DifficultyStatCurve#maxEffectiveHpMult()} is enforced after them.
+     * health multiplier, the floor under the outgoing-damage multiplier, and the loot pass-count band. Applied per
+     * axis after the affix deltas.
      *
      * <p>{@link #NONE} is the rail that never binds (the identity for a clamp), the broken-jar fail-safe.
      */
-    public record Clamps(double minHpMult, double maxInDamageMult, double minOutDamageMult,
-            double minLootMult, double maxLootMult) {
+    public record Clamps(double minHpMult, double minOutDamageMult, double minLootMult, double maxLootMult) {
 
         /** No rail on any axis. */
-        public static final Clamps NONE = new Clamps(0.0, Double.POSITIVE_INFINITY, 0.0, 0.0, Double.POSITIVE_INFINITY);
+        public static final Clamps NONE = new Clamps(0.0, 0.0, 0.0, Double.POSITIVE_INFINITY);
     }
 
     /**
@@ -173,8 +158,7 @@ public final class MobScaleFold {
     @Nonnull
     public static MobScaleResult plain(double difficulty, byte scope, @Nonnull DifficultyStatCurve curve) {
         return new MobScaleResult((float) difficulty, "", "", new String[0],
-                (float) curve.hpFactor(difficulty), (float) curve.outFactor(difficulty),
-                (float) curve.inFactor(difficulty), 1f, scope);
+                (float) curve.hpFactor(difficulty), (float) curve.outFactor(difficulty), 1f, scope);
     }
 
     /**
@@ -182,8 +166,7 @@ public final class MobScaleFold {
      * {@code difficulty} (no rarity, variant or affix, loot 1.0), each axis divided by its own value at
      * {@code floor}, so at the floor the boss is exactly what his role and his fight make him and he grows only
      * as the level climbs above it. Never below 1.0: a level under the floor leaves him as authored. An axis
-     * the row leaves off stays 1.0, and the incoming-damage axis always does, so all the toughness this adds is
-     * on the health bar. The result carries {@code difficulty}, the level his adds read.
+     * the row leaves off stays 1.0. The result carries {@code difficulty}, the level his adds read.
      *
      * @param health whether the row lets the health axis grow ({@code Scale.Companion.Health})
      * @param damage whether the row lets the outgoing-damage axis grow ({@code Scale.Companion.Damage})
@@ -193,7 +176,7 @@ public final class MobScaleFold {
             @Nonnull DifficultyStatCurve curve, boolean health, boolean damage) {
         double hp = health ? Math.max(1.0, curve.hpFactor(difficulty) / curve.hpFactor(floor)) : 1.0;
         double out = damage ? Math.max(1.0, curve.outFactor(difficulty) / curve.outFactor(floor)) : 1.0;
-        return new MobScaleResult((float) difficulty, "", "", new String[0], (float) hp, (float) out, 1f, 1f, scope);
+        return new MobScaleResult((float) difficulty, "", "", new String[0], (float) hp, (float) out, 1f, scope);
     }
 
     /**
@@ -212,20 +195,14 @@ public final class MobScaleFold {
         double dEff = curveDifficulty(difficulty, rarity, variant);
         double hpScale = 1.0;
         double outScale = 1.0;
-        double inScale = 1.0;
         double lootBonus = 0.0;
-        double resistance = 0.0;
         for (Affix a : affixes) {
             hpScale += a.hpDelta();
             outScale += a.outDamageDelta();
-            inScale += a.inDamageDelta();
             lootBonus += a.lootBonus();
-            resistance += a.resistancePercent();
         }
         double hp = Math.max(clamps.minHpMult(), curve.hpFactor(dEff) * hpScale);
         double out = clamp(curve.outFactor(dEff) * outScale, clamps.minOutDamageMult(), Math.max(1.0, curve.maxOutDamageMult()));
-        double in = Math.min(clamps.maxInDamageMult(), curve.inFactor(dEff) * inScale);
-        in = boundEffectiveHp(hp, in, resistance, curve.maxEffectiveHpMult());
 
         double lootBase = (rarity != null ? rarity.lootMult() : 1.0) * (variant != null ? variant.lootMult() : 1.0);
         double loot = clamp(lootBase * (1.0 + lootBonus), clamps.minLootMult(), clamps.maxLootMult());
@@ -237,7 +214,7 @@ public final class MobScaleFold {
         String rarityId = rarity != null ? rarity.id() : "";
         String variantId = variant != null ? variant.id() : "";
         return new MobScaleResult((float) difficulty, rarityId, variantId, affixIds,
-                (float) hp, (float) out, (float) in, (float) loot, scope);
+                (float) hp, (float) out, (float) loot, scope);
     }
 
     /**
@@ -256,25 +233,6 @@ public final class MobScaleFold {
             d *= Math.max(0.0, variant.difficultyMultiplier());
         }
         return Math.max(1.0, d);
-    }
-
-    /**
-     * The composite rail: the incoming-damage multiplier that keeps {@code hp / (in * (1 - resistance))} at or
-     * under {@code maxEffectiveHpMult}. Returns {@code in} unchanged when the product is already within the
-     * rail, else the raised value; {@code hp} is never touched. A resistance at or above 1.0 (outright
-     * immunity by the native effect) cannot be bounded from here and is left to the effect's own validation.
-     */
-    static double boundEffectiveHp(double hp, double in, double resistance, double maxEffectiveHpMult) {
-        double rail = Math.max(1.0, maxEffectiveHpMult);
-        double surviving = 1.0 - clamp(resistance, 0.0, 1.0);
-        if (surviving <= 0.0 || in <= 0.0) {
-            return in;
-        }
-        double effective = hp / (in * surviving);
-        if (effective <= rail) {
-            return in;
-        }
-        return hp / (rail * surviving);
     }
 
     private static double clamp(double v, double lo, double hi) {

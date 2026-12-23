@@ -18,8 +18,8 @@ import com.ziggfreed.common.health.HealthUtil;
 /**
  * The registry of mod-side {@link AffixBehavior}s, keyed by lowercase behavior id (the affix's
  * {@code BehaviorId}). The two MVP builtins register at class init; a new behavioral affix is one
- * {@link #register} call. The LIVE per-hit dispatch (reading these off a scaled mob in the damage filter)
- * lands in Phase 5.
+ * {@link #register} call. {@code event/MobScalingOnHitSystem} reads these off a scaled attacker on every hit that
+ * lands.
  *
  * <p>Behavioral params are mod POLICY (the audit keeps Vampiric/Freezing on-hit logic mod-side), so the
  * lifesteal fraction + slow effect id live here, not in pack JSON; a future enhancement can promote them to

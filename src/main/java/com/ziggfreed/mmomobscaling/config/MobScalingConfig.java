@@ -411,7 +411,6 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         MobScaleFold.Clamps noRails = MobScaleFold.Clamps.NONE;
         this.clamps = buildClamps(
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinHpMult), noRails.minHpMult()),
-                or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMaxInDamageMult), noRails.maxInDamageMult()),
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinOutDamageMult), noRails.minOutDamageMult()),
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMinLootMult), noRails.minLootMult()),
                 or(fold3(owner, store, jar, MobScalingConfig::clamps, Clamps::getMaxLootMult), noRails.maxLootMult()));
@@ -729,7 +728,6 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     public double getStatCurveMaxOutDamageMult() { return statCurve.maxOutDamageMult(); }
     // The folded Clamps leaves, one getter per leaf.
     public double getClampMinHpMult() { return clamps.minHpMult(); }
-    public double getClampMaxInDamageMult() { return clamps.maxInDamageMult(); }
     public double getClampMinOutDamageMult() { return clamps.minOutDamageMult(); }
     public double getClampMinLootMult() { return clamps.minLootMult(); }
     public double getClampMaxLootMult() { return clamps.maxLootMult(); }
@@ -776,17 +774,15 @@ public final class MobScalingConfig implements SpawnScalingSettings {
 
 
     /**
-     * Build a {@link MobScaleFold.Clamps} from five leaves with the one set of sanity clamps every layer
-     * applies (no negative floor, a positive incoming ceiling, an ordered loot band). Shared by the global
-     * fold and the per-world overlay.
+     * Build a {@link MobScaleFold.Clamps} from four leaves with the one set of sanity clamps every layer
+     * applies (no negative floor, an ordered loot band). Shared by the global fold and the per-world overlay.
      */
     @Nonnull
-    public static MobScaleFold.Clamps buildClamps(double minHpMult, double maxInDamageMult, double minOutDamageMult,
-            double minLootMult, double maxLootMult) {
+    public static MobScaleFold.Clamps buildClamps(double minHpMult, double minOutDamageMult, double minLootMult,
+            double maxLootMult) {
         double minLoot = Math.max(0.0, minLootMult);
         return new MobScaleFold.Clamps(
                 Math.max(0.0, minHpMult),
-                maxInDamageMult > 0.0 ? maxInDamageMult : MobScaleFold.Clamps.NONE.maxInDamageMult(),
                 Math.max(0.0, minOutDamageMult),
                 minLoot,
                 Math.max(minLoot, maxLootMult));

@@ -69,8 +69,8 @@ import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
  * are TWO-PANEL layouts (a scrolling list on the left, the add/edit editor on the right); every
  * hint/note WRAPS ({@code ZigFormNoteRow}, multi-line).
  *
- * <p><b>Never reopens itself.</b> Every event answers with a PARTIAL {@link #sendUpdate}, so the scroll
- * position never resets. A list change (save/remove) clears + re-appends + rebinds the list rows in the
+ * <p><b>Never reopens itself.</b> Every event but a typed value answers with a PARTIAL {@link #sendUpdate}, so
+ * the scroll position never resets. A list change (save/remove) clears + re-appends + rebinds the list rows in the
  * SAME update - the official {@code ChangeModelPage} pattern (jar {@code Model} plugin,
  * {@code buildModelList}). {@code EventData} carries exactly five keys: {@code Action}/{@code Tab}/
  * {@code Id}/{@code Field}/{@code @Value} ({@code Id} is the row id of whichever list a button sits
@@ -396,7 +396,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     // ---------------------------------------------------------------------
-    // Events (never reopens; every branch answers with a partial sendUpdate)
+    // Events (never reopens; every branch answers with a partial sendUpdate but "field", which only keeps the
+    // typed value until a save or a press reads it and sends nothing)
     // ---------------------------------------------------------------------
 
     @Override
@@ -900,7 +901,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("maxEhp", num(cfg.getStatCurveMaxEffectiveHpMult()));
         seed.put("maxOut", num(cfg.getStatCurveMaxOutDamageMult()));
         seed.put("minHp", num(cfg.getClampMinHpMult()));
-        seed.put("maxIn", num(cfg.getClampMaxInDamageMult()));
         seed.put("minOut", num(cfg.getClampMinOutDamageMult()));
         seed.put("minLoot", num(cfg.getClampMinLootMult()));
         seed.put("maxLoot", num(cfg.getClampMaxLootMult()));
@@ -1001,7 +1001,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("wMaxEhp", numOrBlank(curve == null ? null : curve.getMaxEffectiveHpMult()));
         seed.put("wMaxOut", numOrBlank(curve == null ? null : curve.getMaxOutDamageMult()));
         seed.put("wMinHp", numOrBlank(clampsGroup == null ? null : clampsGroup.getMinHpMult()));
-        seed.put("wMaxIn", numOrBlank(clampsGroup == null ? null : clampsGroup.getMaxInDamageMult()));
         seed.put("wMinOut", numOrBlank(clampsGroup == null ? null : clampsGroup.getMinOutDamageMult()));
         seed.put("wMinLoot", numOrBlank(clampsGroup == null ? null : clampsGroup.getMinLootMult()));
         seed.put("wMaxLoot", numOrBlank(clampsGroup == null ? null : clampsGroup.getMaxLootMult()));
@@ -1156,8 +1155,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 ? curve.getMaxOutDamageMult() : cfg.getStatCurveMaxOutDamageMult())));
         m.put("wMinHp", Message.raw(num(clampsGroup != null && clampsGroup.getMinHpMult() != null
                 ? clampsGroup.getMinHpMult() : cfg.getClampMinHpMult())));
-        m.put("wMaxIn", Message.raw(num(clampsGroup != null && clampsGroup.getMaxInDamageMult() != null
-                ? clampsGroup.getMaxInDamageMult() : cfg.getClampMaxInDamageMult())));
         m.put("wMinOut", Message.raw(num(clampsGroup != null && clampsGroup.getMinOutDamageMult() != null
                 ? clampsGroup.getMinOutDamageMult() : cfg.getClampMinOutDamageMult())));
         m.put("wMinLoot", Message.raw(num(clampsGroup != null && clampsGroup.getMinLootMult() != null
@@ -1251,9 +1248,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
 
     /**
      * Difficulty-first order (round-2 admin-UX hardening): {@code enabled} note, then Difficulty
-     * (floor/caps), then the stat Curve (the effective-HP slope leads it: the one tank slope, then how it
-     * splits between the bar and silent reduction, the damage scale and its shape, the two ceilings), then the safety
-
+     * (floor/caps), then the stat Curve (the effective-HP slope leads it: the one tank slope, then how much
+     * health it is worth, the damage scale and its shape, the two ceilings), then the safety
      * Clamps, then rarity + distance escalation (rarity leads it - a rarity roll is exactly what
      * escalation raises the chance of), then the party rule last.
      */
@@ -1485,12 +1481,10 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 "mmomobscaling.ui.curve.max_out").withHint("mmomobscaling.ui.hint.max_out"));
     }
 
-    /** The five {@code Difficulty.Clamps} leaves, appended the same way as {@link #addCurveSpecs}. */
+    /** The four {@code Difficulty.Clamps} leaves, appended the same way as {@link #addCurveSpecs}. */
     private static void addClampSpecs(@Nonnull List<FieldSpec> s, @Nonnull String prefix) {
         s.add(FieldSpec.number(fieldId(prefix, "minHp"), "Difficulty.Clamps.MinHpMult",
                 "mmomobscaling.ui.clamps.min_hp").withHint("mmomobscaling.ui.hint.clamp_min_hp"));
-        s.add(FieldSpec.number(fieldId(prefix, "maxIn"), "Difficulty.Clamps.MaxInDamageMult",
-                "mmomobscaling.ui.clamps.max_in").withHint("mmomobscaling.ui.hint.clamp_max_in"));
         s.add(FieldSpec.number(fieldId(prefix, "minOut"), "Difficulty.Clamps.MinOutDamageMult",
                 "mmomobscaling.ui.clamps.min_out").withHint("mmomobscaling.ui.hint.clamp_min_out"));
         s.add(FieldSpec.number(fieldId(prefix, "minLoot"), "Difficulty.Clamps.MinLootMult",

@@ -102,7 +102,7 @@ class ScalingLangTest {
         Rarity explicit = rarity("rare", "custom.rarity.key");
         assertEquals("custom.rarity.key", MobScalingTextUtil.rarityNameKey(explicit), "explicit key wins");
 
-        Affix affix = new Affix("armored", "", "", null, 1, 1, List.of("*"), 0, 0, 0, 0, Affix.KIND_STAT, null, true);
+        Affix affix = new Affix("armored", "", "", null, 1, 1, List.of("*"), 0, 0, 0, Affix.KIND_STAT, null, true);
         assertEquals("mmomobscaling.affix.armored.name", MobScalingTextUtil.affixNameKey(affix));
         assertEquals("mmomobscaling.affix.armored.desc", MobScalingTextUtil.affixDescKey(affix));
     }
