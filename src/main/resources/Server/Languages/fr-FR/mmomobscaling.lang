@@ -96,13 +96,8 @@ ui.global.enabled_note = Prend effet au redémarrage (le mod enregistre ses syst
 ui.global.preset = Préréglage actif
 ui.global.party_header = Taille du groupe
 ui.global.party_enabled = Échelle selon le groupe
-ui.global.party_radius = Rayon du groupe (blocs)
-ui.global.party_two = Santé à deux joueurs
-ui.global.party_three = Santé à trois joueurs
-ui.global.party_four = Santé à quatre joueurs ou plus
 ui.global.party_boss_per_player = Santé du boss par joueur en plus
 ui.global.party_boss_most = Joueurs maximum comptés pour un boss
-ui.global.party_skip_groups = Groupes qui s'adaptent seuls
 
 # Shared HUD tab rows.
 ui.hud.position = Position
@@ -153,13 +148,6 @@ ui.world.inherits_none = (aucun)
 
 # Global tab.
 ui.hint.enabled = Interrupteur maître des systèmes de mise à l'échelle. Le désactiver supprime tous les effets de mise à l'échelle au redémarrage.
-ui.hint.party_radius = À quelle distance du monstre un joueur compte dans son groupe ; un joueur tout au bord compte.
-ui.hint.party_two = Le multiplicateur de santé du monstre quand exactement deux joueurs sont près de lui.
-ui.hint.party_three = Le multiplicateur de santé du monstre quand exactement trois joueurs sont près de lui.
-ui.hint.party_four = Le multiplicateur de santé du monstre quand quatre joueurs ou plus sont près de lui.
-ui.hint.party_boss_per_player = Pour un boss ou un élite, à la place des trois ci-dessus : la part de santé qu'ajoute chaque joueur après le premier.
-ui.hint.party_boss_most = Pour un boss ou un élite : le plus de joueurs qu'il compte. Les joueurs au-delà n'ajoutent rien.
-ui.hint.party_skip_groups = Groupes de PNJ dont les membres grandissent déjà seuls avec le groupe, séparés par des virgules. Ils restent tels quels : un groupe ne paie jamais deux fois.
 
 # Zone HUD tab.
 ui.hint.hud_position = Coin de l'écran auquel la superposition s'ancre.
@@ -179,7 +167,6 @@ ui.hint.world_parent = Autre fichier de monde dont hériter les paramètres avan
 ui.hint.world_gameplay_configs = Clés de configuration de jeu auxquelles ce fichier s'applique, séparées par des virgules. La seule prise stable sur un monde d'instance, dont le nom change à chaque création.
 ui.hint.world_exclude_match = Noms ou motifs de mondes auxquels ce fichier ne doit jamais s'appliquer, séparés par des virgules, même quand une correspondance ci-dessus les attraperait.
 ui.hint.w_enabled = Si la mise à l'échelle des créatures s'exécute du tout dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
-ui.hint.w_party_enabled = Si les monstres deviennent plus coriaces pour les joueurs qui les entourent dans ce monde. Désactivez-le là où le monde amène déjà plus d'ennemis pour un groupe plus grand. Héritage suit le fichier parent, puis le paramètre global.
 ui.hint.pool_rarities_allow = Niveaux de rareté autorisés à être générés ici; laissez vide pour autoriser tous les niveaux.
 ui.hint.pool_rarities_deny = Niveaux de rareté interdits à la génération ici; l'interdiction l'emporte toujours.
 ui.hint.pool_variants_allow = Variantes autorisées à être générées ici; laissez vide pour autoriser toutes les variantes.

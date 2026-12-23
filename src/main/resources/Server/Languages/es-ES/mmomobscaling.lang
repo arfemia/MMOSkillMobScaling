@@ -97,13 +97,8 @@ ui.global.enabled_note = Entra en efecto al reiniciar (el mod registra sus siste
 ui.global.preset = Preset activo
 ui.global.party_header = Tamaño del grupo
 ui.global.party_enabled = Escalado por grupo
-ui.global.party_radius = Radio del grupo (bloques)
-ui.global.party_two = Salud con dos jugadores
-ui.global.party_three = Salud con tres jugadores
-ui.global.party_four = Salud con cuatro o más
 ui.global.party_boss_per_player = Salud del jefe por jugador extra
 ui.global.party_boss_most = Máximo de jugadores que cuenta un jefe
-ui.global.party_skip_groups = Grupos que se escalan solos
 
 # Valores de curva de estadísticas de dificultad (compartidos por la pestaña Global y el editor por mundo).
 
@@ -329,13 +324,6 @@ form.ability.position.hint = Dónde está esta habilidad en la lista de su roste
 
 # Pestaña Global.
 ui.hint.enabled = Interruptor maestro del sistema de escalado de criaturas. Desactivarlo elimina todos los efectos de escalado al reiniciar.
-ui.hint.party_radius = A qué distancia del mob cuenta un jugador para su grupo; un jugador justo en el borde cuenta.
-ui.hint.party_two = El multiplicador de salud del mob cuando hay exactamente dos jugadores cerca.
-ui.hint.party_three = El multiplicador de salud del mob cuando hay exactamente tres jugadores cerca.
-ui.hint.party_four = El multiplicador de salud del mob cuando hay cuatro jugadores o más cerca.
-ui.hint.party_boss_per_player = Para un jefe o un élite, en lugar de los tres de arriba: la parte de su salud que suma cada jugador después del primero.
-ui.hint.party_boss_most = Para un jefe o un élite: los jugadores máximos que cuenta. Los que pasan de ahí no suman nada.
-ui.hint.party_skip_groups = Grupos de NPC cuyos miembros ya crecen con el grupo por sí solos, separados por comas. Se dejan como están, así un grupo nunca paga dos veces.
 
 # Pestaña HUD de Zona (hud_position/hud_offset_x/hud_offset_y se comparten con la pestaña HUD del Inspector a continuación).
 ui.hint.hud_position = En qué esquina de la pantalla se ancla la superposición.
@@ -355,7 +343,6 @@ ui.hint.world_parent = Otro archivo de mundo del que heredar ajustes antes de qu
 ui.hint.world_gameplay_configs = Claves de configuración de juego a las que se aplica este archivo, separadas por comas. El único asidero estable de un mundo de instancia, cuyo nombre cambia cada vez que se crea.
 ui.hint.world_exclude_match = Nombres o patrones de mundo a los que este archivo nunca debe aplicarse, separados por comas, aunque una coincidencia de arriba los capture.
 ui.hint.w_enabled = Si el escalado de criaturas se ejecuta en este mundo en absoluto. Heredar sigue el archivo padre, luego el ajuste global.
-ui.hint.w_party_enabled = Si los mobs se vuelven más duros para los jugadores que tienen cerca en este mundo. Apágalo donde el mundo ya trae más enemigos para un grupo mayor. Heredar sigue el archivo padre, luego el ajuste global.
 ui.hint.pool_rarities_allow = Niveles de rareza permitidos para tirar aquí; dejar en blanco para permitir todos los niveles.
 ui.hint.pool_rarities_deny = Niveles de rareza prohibidos para tirar aquí; la denegación siempre prevalece sobre la permitida.
 ui.hint.pool_variants_allow = Superposiciones variantes permitidas para tirar aquí; dejar en blanco para permitir cada variante.

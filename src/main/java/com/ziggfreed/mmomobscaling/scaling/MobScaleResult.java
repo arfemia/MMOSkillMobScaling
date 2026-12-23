@@ -10,8 +10,11 @@ import javax.annotation.Nonnull;
  * {@link #rarityId}/{@link #affixIds} to resolve the native aura + affix effects, the death path reads
  * {@link #lootMult}, and the caster arm gates on {@link #rarityId} and {@link #scope}.
  *
+ * <p>{@link #hpMult} is the mob's health against one player. What the players who have hurt a roaming boss add is the
+ * component's ({@code ScaledMobComponent.healthMult}), never folded in here.
+ *
  * <p>No kill-reward multiplier lives here: kill XP follows a mob's maximum health (R610), which already carries
- * its rarity and its party.
+ * its rarity, and a roaming boss's extra health for its players.
  *
  * <p>Pure data (no engine coupling); {@code affixIds} identity-compares in record equality, which is fine since
  * results are never used as map keys.

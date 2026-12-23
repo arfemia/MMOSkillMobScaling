@@ -1,6 +1,9 @@
 package com.ziggfreed.mmomobscaling.component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -12,6 +15,7 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
+import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
  * The FROZEN per-mob scaling data, stamped once at spawn by {@code MobScalingSpawnHook} and read (never
@@ -27,9 +31,9 @@ import com.ziggfreed.mmomobscaling.scaling.Pace;
  * already carries the type).
  *
  * <p>What does change over a life is the death-path latch ({@link #bonusLootDropped()}, so the bonus-loot ticking
- * system pays a corpse exactly once, as the vanilla {@code Role.hasDroppedDeathItems} latch does) and the party
- * counted at the first engagement. {@link #clone()} copies both, so an archetype move cannot re-arm the drop or
- * forget the party.
+ * system pays a corpse exactly once, as the vanilla {@code Role.hasDroppedDeathItems} latch does) and, on a roaming
+ * boss, the players who have hurt it with the share of health they give it ({@link #countPlayer}). {@link #clone()}
+ * copies them all, so an archetype move cannot re-arm the drop and an in-place role change keeps the players.
  *
  * <p>{@link #companion()} marks an encounter's boss scaled through his fight's binding row
  * ({@code event/EncounterSubjectScaling}) rather than rolled: he carries a health bar and a hit and nothing
@@ -54,12 +58,13 @@ public final class ScaledMobComponent implements Component<EntityStore> {
     private volatile boolean bonusLootDropped;
 
     /**
-     * The party this mob counted the first time it turned on a player ({@code event/MobScalingEngageSystem}), 0 until
-     * then; and the health multiplier that party gave it on top of {@link MobScaleResult#hpMult()} (1.0 for one player
-     * or none, or where the world's party rule is off). Set once, on the world thread, never reset in this life.
+     * The players who have hurt this roaming boss ({@code event/MobScalingBossPartySystem}), an immutable set replaced
+     * whole; and what they multiply its health by on top of {@link MobScaleResult#hpMult()}, 1.0 until a second one
+     * joins. Written on the world thread; neither ever shrinks in this life. Always empty and 1.0 on any other mob.
      */
-    private volatile int partySize;
-    private volatile float partyHealthMult = 1f;
+    @Nonnull
+    private volatile Set<UUID> partyPlayers = Set.of();
+    private volatile double partyShare = 1.0;
 
     /** Engine default-supplier constructor: a benign plain result (overwritten by the populated add). */
     public ScaledMobComponent() {
@@ -94,6 +99,16 @@ public final class ScaledMobComponent implements Component<EntityStore> {
         return component == null || component.stripped ? null : component.result;
     }
 
+    /**
+     * Whether {@code component} is a roaming boss the roll scaled, the one mob that grows with the players fighting it:
+     * its scope says so, whatever tier its world lets it have. An encounter's boss ({@link #companion()}) and an elite
+     * are none.
+     */
+    public static boolean isRoamingBoss(@Nullable ScaledMobComponent component) {
+        MobScaleResult scale = scaleOf(component);
+        return scale != null && scale.scope() == MobScaleResult.SCOPE_BOSS && !component.companion;
+    }
+
     @Nonnull
     private static MobScaleResult unscaled() {
         return MobStrength.of(Pace.BASE_GAME, null, null, List.of(), MobScaleResult.SCOPE_HOSTILE);
@@ -119,39 +134,49 @@ public final class ScaledMobComponent implements Component<EntityStore> {
         bonusLootDropped = true;
     }
 
-    /** The players this mob counted when it first turned on one (0 until it has). */
-    public int partySize() {
-        return partySize;
-    }
-
-    /** The health multiplier its party gave it, on top of the roll's {@link MobScaleResult#hpMult()}. */
-    public float partyHealthMult() {
-        return partyHealthMult;
+    /** Whether {@code player} is already counted among those who have hurt this boss. */
+    public boolean countsPlayer(@Nonnull UUID player) {
+        return partyPlayers.contains(player);
     }
 
     /**
-     * The health multiplier this mob's maximum health carries in all: the roll's ({@link MobScaleResult#hpMult()},
-     * Pace times its tier's and its variant's steps) times its party's ({@link #partyHealthMult()}). What the {@code mmoscaling_hp} reconcile writes once the party
-     * is counted.
+     * Count {@code player}, who has just hurt this boss, and take the share {@code rule} gives for everyone counted so
+     * far. The share only rises: a rule that now answers less changes nothing. World thread.
+     *
+     * @return whether the share rose, so the boss's maximum health has to be written again ({@link #healthMult()})
      */
-    public double healthMult() {
-        return (double) result.hpMult() * partyHealthMult;
+    public boolean countPlayer(@Nonnull UUID player, @Nonnull PartyRule rule) {
+        if (countsPlayer(player)) {
+            return false;
+        }
+        Set<UUID> joined = new HashSet<>(partyPlayers);
+        joined.add(player);
+        partyPlayers = Set.copyOf(joined);
+        double share = rule.healthShare(joined.size());
+        if (share <= partyShare) {
+            return false;
+        }
+        partyShare = share;
+        return true;
     }
 
-    /** Record the party counted at the first engagement and the multiplier it gave (once per life). */
-    public void markParty(int players, double healthMult) {
-        partySize = Math.max(0, players);
-        partyHealthMult = (float) Math.max(1.0, healthMult);
+    /**
+     * The health multiplier this mob's maximum health carries in all, its players' share included
+     * ({@link MobStrength#healthWithParty}): what the {@code mmoscaling_hp} reconcile writes when a player joins and on
+     * every re-add.
+     */
+    public double healthMult() {
+        return MobStrength.healthWithParty(result, partyShare);
     }
 
     @Nonnull
     @Override
     public Component<EntityStore> clone() {
-        // The result is immutable, so the copy shares it.
+        // The result and the set of players are immutable, so the copy shares them.
         ScaledMobComponent copy = new ScaledMobComponent(result, companion, stripped);
         copy.bonusLootDropped = bonusLootDropped;
-        copy.partySize = partySize;
-        copy.partyHealthMult = partyHealthMult;
+        copy.partyPlayers = partyPlayers;
+        copy.partyShare = partyShare;
         return copy;
     }
 

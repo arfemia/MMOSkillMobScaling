@@ -50,9 +50,9 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
  *       name-key prefix, the inspector's {@code RangeBlocks} and {@code PortraitEnabled}. A HUD
  *       reads the view of the world its player stands in.</li>
  *   <li>{@code Pool} - the per-world rarity / variant / affix pool control (see {@link Pool}).</li>
- *   <li>{@code Party} - REUSES the settings {@link Party} codec, every leaf per world: a world whose own content
- *       already sizes its foes by party (a CommonLib dungeon brings more foes for a bigger party, R1054) switches
- *       it off with {@code "Party": { "Enabled": false }}.</li>
+ *   <li>{@code Party} - REUSES the settings {@link Party} codec, every leaf per world: how this world's roaming
+ *       bosses grow with the players fighting them. {@code "Party": { "Enabled": false }} keeps them at the health
+ *       one player meets.</li>
  * </ul>
  */
 public final class WorldSettings {
@@ -114,7 +114,7 @@ public final class WorldSettings {
             .append(new KeyedCodec<>("Pool", Pool.CODEC, false),
                     (w, v) -> w.pool = v, w -> w.pool)
             .add()
-            // Per-world party rule (every leaf): a dungeon that sizes its foes by party itself switches it off.
+            // Per-world party rule (every leaf): how a roaming boss here grows with the players fighting it.
             .append(new KeyedCodec<>("Party", Party.CODEC, false),
                     (w, v) -> w.party = v, w -> w.party)
             .add()

@@ -261,9 +261,9 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         // IDEMPOTENT stamp (putComponent, never addComponent), deferred through the command buffer so the
         // archetype move lands after this tick's iteration.
         cb.putComponent(ref, scaledType, new ScaledMobComponent(result));
-        // What it does once it turns on a target (the party in front of it, its affixes' war cries), read off the
-        // finished roll alone; MobScalingEngageSystem ticks it.
-        EngageWatchComponent watch = MobScalingEngageSystem.watchFor(spawn, npc, result);
+        // The war cries its affixes give it once it turns on a target, read off the finished roll alone;
+        // MobScalingEngageSystem ticks them.
+        EngageWatchComponent watch = MobScalingEngageSystem.watchFor(result);
         if (watch != null) {
             cb.putComponent(ref, EngageWatchComponent.getComponentType(), watch);
         }
@@ -275,8 +275,8 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         // HP: RECONCILE the mmoscaling_hp MAX amount to the fresh hpMult on the live stat map: the health the
         // multiplier adds to (or takes off) what every other flat modifier makes, so another mod's own multiplier
         // multiplies with it. hpMult==1 removes any prior modifier; a shrink auto-clamps current HP; the first
-        // apply heals to the new max. This is the mob's own health; the party joins later through
-        // scaled.healthMult().
+        // apply heals to the new max. This is the mob's health against one player; what a roaming boss gains for each
+        // further one joins later through scaled.healthMult() (MobScalingBossPartySystem).
         HealthUtil.reconcileMaxHealthAdditive(store, ref, result.hpMult(), MobScalingSpawnHook.HP_KEY);
 
         // The two RefSystems on the scaled archetype do not fire for a stamp onto a live entity, so their

@@ -49,7 +49,8 @@ import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
  * swap of a multi-phase boss. A section waking and a world change re-add a live holder the same way. A holder
  * that already carries a {@link ScaledMobComponent} was decided
  * in an earlier life of this same holder and keeps that decision, so a boss is never re-rolled mid-fight:
- * only the amount his multiplier adds is worked out again, on the maximum his role has now. His current health
+ * only the amount his multiplier adds is worked out again, on the maximum his role has now, the players who have
+ * hurt a roaming boss still counted in it. His current health
  * is never set: it stays where it was, or comes down to a maximum lower than it. (Only a load from disk is a
  * different case: the component is transient, so a mob read back from a save
  * carries none and is rolled again from its stable seed to the identical result, which is what
@@ -63,8 +64,8 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
 
     /**
      * Mod-prefixed key of the one additive Health maximum this mod writes
-     * ({@code HealthUtil.reconcileMaxHealthAdditive}): the roll, the party count, an encounter's boss and this hook
-     * all write it, and the purge command strips it. A multiplying modifier a save still holds under it is replaced
+     * ({@code HealthUtil.reconcileMaxHealthAdditive}): the roll, a player joining a roaming boss's fight, an
+     * encounter's boss and this hook all write it, and the purge command strips it. A multiplying modifier a save still holds under it is replaced
      * by the amount, without a heal.
      */
     public static final String HP_KEY = "mmoscaling_hp";
