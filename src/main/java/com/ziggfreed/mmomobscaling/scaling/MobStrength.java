@@ -21,9 +21,9 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * </ul>
  *
  * <p>A trait ({@link Affix}) adds nothing here: it works through its own effect or behaviour. Where the monster stands
- * adds nothing either: its land only says which special monsters may roll. The party in front of it multiplies
- * its health later, on the component ({@code ScaledMobComponent.healthMult}). Kill XP follows the monster's maximum
- * health (R610), so no reward factor is worked out here.
+ * adds nothing either: its land only says which special monsters may roll. The players who have hurt a roaming boss
+ * multiply its health alone, through {@link #healthWithParty}, and never enter the frozen result. Kill XP follows the
+ * monster's maximum health (R610), so no reward factor is worked out here.
  */
 public final class MobStrength {
 
@@ -33,6 +33,14 @@ public final class MobStrength {
     /** The health multiplier of a monster with these two steps ({@link Step#NONE} for a tier or variant it lacks). */
     public static double health(@Nonnull Pace pace, @Nonnull Step rarity, @Nonnull Step variant) {
         return pace.health() * held(rarity.health()) * held(variant.health());
+    }
+
+    /**
+     * The health multiplier of a monster several players fight: its own ({@code solo}'s) times {@code partyShare}, what
+     * the players who have hurt it make of it ({@link PartyRule#healthShare}; 1 for every monster but a roaming boss).
+     */
+    public static double healthWithParty(@Nonnull MobScaleResult solo, double partyShare) {
+        return solo.hpMult() * partyShare;
     }
 
     /** The multiplier on every hit of a monster with these two steps. */

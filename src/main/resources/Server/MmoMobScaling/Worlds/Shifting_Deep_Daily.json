@@ -1,12 +1,11 @@
 {
   "Name": "Shifting_Deep_Daily",
   "Payload": {
-    "$Comment": "The Shifting Deep's daily (MMO Skill Tree's dungeon Shifting_Deep_Daily, tier 1's rooms shared by every party that day). Each copy is a world named after the dungeon's file, a dash and the copy's number (shifting_deep_daily-1 and so on), so this pattern reaches the daily's copies alone. A dungeon copy is in no land of its own, so Land names the one it counts as: its special mobs come as often, and in the same rarities, as in Howling_Sands (Lands/Howling_Sands.json). Name another land to change that, or set SpecialChance or Tiers here to give the daily its own. It moves no mob's health or damage. Pace is this dungeon's own, in place of the server's: Health multiplies the base game's health and Damage every hit a mob deals. Add \"Enabled\": false to switch scaling off in the daily entirely. Party is off: the dungeon already brings more foes for a bigger party, so its mobs do not also grow tougher with the players near them.",
+    "$Comment": "The Shifting Deep's daily (MMO Skill Tree's dungeon Shifting_Deep_Daily, tier 1's rooms shared by every party that day). Each copy is a world named after the dungeon's file, a dash and the copy's number (shifting_deep_daily-1 and so on), so this pattern reaches the daily's copies alone. A dungeon copy is in no land of its own, so Land names the one it counts as: its special mobs come as often, and in the same rarities, as in Howling_Sands (Lands/Howling_Sands.json). Name another land to change that, or set SpecialChance or Tiers here to give the daily its own. It moves no mob's health or damage. Pace is this dungeon's own, in place of the server's: Health multiplies the base game's health and Damage every hit a mob deals. Add \"Enabled\": false to switch scaling off in the daily entirely.",
     "Where": {
       "Match": ["Shifting_Deep_Daily-*"]
     },
     "Land": "Howling_Sands",
-    "Pace": { "Health": 1.25, "Damage": 1.15 },
-    "Party": { "Enabled": false }
+    "Pace": { "Health": 1.25, "Damage": 1.15 }
   }
 }

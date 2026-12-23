@@ -27,6 +27,7 @@ import com.ziggfreed.mmomobscaling.config.LandOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.event.EncounterSubjectScaling;
+import com.ziggfreed.mmomobscaling.event.MobScalingBossPartySystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingCasterArmSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingCasterTickSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingEffectApplySystem;
@@ -60,7 +61,8 @@ import com.ziggfreed.mmomobscaling.world.LandResolver;
  * (applies + sweeps the native aura / affix effects), the
  * {@code MobScalingHitStep} (multiplies the hits a scaled mob deals, pinned before armor and ziggfreed-common's
  * route step, which every consumer's damage fold follows), and the
- * {@code MobScalingOnHitSystem} (lifesteal + the Freezing on-hit slow, in the inspect group), and
+ * {@code MobScalingOnHitSystem} (lifesteal + the Freezing on-hit slow, in the inspect group), the
+ * {@code MobScalingBossPartySystem} beside it (a roaming boss's extra health for each further player who hurts it), and
  * (1.1.0) the NPC caster roster - {@code MobScalingCasterArmSystem} (arms a matching, gate-eligible
  * mob's {@code Server/MmoMobScaling/CasterRosters/*.json} abilities at spawn) +
  * {@code MobScalingCasterTickSystem} (casts an {@code ABILITY} entry through ziggfreed-common's
@@ -210,6 +212,8 @@ public class MobScalingPlugin extends JavaPlugin {
                     + "at least the version this mod's manifest asks for. Cause: " + t);
         }
         getEntityStoreRegistry().registerSystem(new MobScalingOnHitSystem());
+        // A roaming boss counts the players who hurt it, and only it grows for them (inspect group too).
+        getEntityStoreRegistry().registerSystem(new MobScalingBossPartySystem());
         getEntityStoreRegistry().registerSystem(new MobScalingLootDropSystem());
 
         // NPC caster roster (1.1.0): arm-at-spawn (RefSystem, mirrors MobScalingEffectApplySystem)
@@ -218,9 +222,9 @@ public class MobScalingPlugin extends JavaPlugin {
         getEntityStoreRegistry().registerSystem(new MobScalingCasterArmSystem());
         getEntityStoreRegistry().registerSystem(new MobScalingCasterTickSystem());
 
-        // What a scaled mob does once it turns on a target: count the party in front of it once, give its affixes'
-        // war cries. Ticks only the mobs the roll stamped a watch onto. The owner files' bindings (the
-        // /zigadmin forms write them) and this mod's owner-menu section register beside it.
+        // The war cries a scaled mob's affixes give it once it turns on a target. Ticks only the mobs the roll
+        // stamped a watch onto. The owner files' bindings (the /zigadmin forms write them) and this mod's
+        // owner-menu section register beside it.
         getEntityStoreRegistry().registerSystem(new MobScalingEngageSystem());
         try {
             AffixOwnerLayer.register();
@@ -245,8 +249,8 @@ public class MobScalingPlugin extends JavaPlugin {
         // Attribution through ziggfreed-common's one progression runtime, so neither mod imports the other: the
         // kill qualifier hands the victim's rolled rarity to the kill moment, so a criterion naming a rarity
         // matches and a kill drop command's {tier} placeholder resolves to it. No kill reward scale: kill XP
-        // follows a mob's maximum health (R610), which already carries its rarity and its party, so a second
-        // multiplier here would pay a rare kill twice. A library older than the progression runtime degrades
+        // follows a mob's maximum health (R610), which already carries its rarity and what a roaming boss's
+        // players added, so a second multiplier here would pay a rare kill twice. A library older than the progression runtime degrades
         // to unattributed kills with one warning instead of refusing to load the mod.
         try {
             ProgressionRuntime.registrar(MobScalingFactors.OWNER)

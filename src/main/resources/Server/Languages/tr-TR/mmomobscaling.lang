@@ -96,13 +96,8 @@ ui.global.enabled_note = Yeniden başlatmada etkili olur (mod, sistemlerini baş
 ui.global.preset = Etkin ön ayar
 ui.global.party_header = Parti boyutu
 ui.global.party_enabled = Parti ölçeklemesi
-ui.global.party_radius = Parti yarıçapı (blok)
-ui.global.party_two = İki oyuncuyla can
-ui.global.party_three = Üç oyuncuyla can
-ui.global.party_four = Dört veya daha fazla oyuncuyla can
 ui.global.party_boss_per_player = Fazladan oyuncu başına patron canı
 ui.global.party_boss_most = Patron için sayılan en çok oyuncu
-ui.global.party_skip_groups = Kendi kendine ölçeklenen gruplar
 
 # Shared HUD tab rows.
 ui.hud.position = Konum
@@ -326,13 +321,6 @@ form.ability.position.hint = Bu yeteneğin listesindeki yeri, ilk 1'dir.
 
 # Global tab.
 ui.hint.enabled = Yaratık-ölçekleme sistemleri için ana şalter. Bunu kapatmak yeniden başlatmada tüm ölçekleme etkilerini kaldırır.
-ui.hint.party_radius = Bir oyuncunun mobun partisine sayılması için mobdan ne kadar uzakta olabileceği; tam kenardaki oyuncu sayılır.
-ui.hint.party_two = Yakınında tam iki oyuncu dururken mobun can çarpanı.
-ui.hint.party_three = Yakınında tam üç oyuncu dururken mobun can çarpanı.
-ui.hint.party_four = Yakınında dört ya da daha fazla oyuncu dururken mobun can çarpanı.
-ui.hint.party_boss_per_player = Bir patron ya da elit için, yukarıdaki üçünün yerine: ilkten sonraki her oyuncunun eklediği can payı.
-ui.hint.party_boss_most = Bir patron ya da elit için: saydığı en çok oyuncu. Bunun ötesindeki oyuncular bir şey eklemez.
-ui.hint.party_skip_groups = Üyeleri parti ile zaten kendiliğinden güçlenen NPC grupları, virgülle ayrılmış. Oldukları gibi bırakılır, böylece parti iki kez ödemez.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = Katmanın hangi ekran köşesine sabitleneceği.
@@ -352,7 +340,6 @@ ui.hint.world_parent = Bu dosyanın kendi geçersil kılmalarından önce ayarla
 ui.hint.world_gameplay_configs = Bu dosyanın uygulandığı oyun yapılandırma anahtarları, virgülle ayrılmış. Adı her oluşturulduğunda değişen bir örnek dünyadaki tek kararlı tutamak.
 ui.hint.world_exclude_match = Yukarıdaki bir eşleşme yakalasa bile bu dosyanın asla uygulanmaması gereken dünya adları veya desenleri, virgülle ayrılmış.
 ui.hint.w_enabled = Yaratık ölçeklemenin bu dünyada hiç çalışıp çalışmadığı. Devral, önce üst dosyayı, sonra genel ayarı izler.
-ui.hint.w_party_enabled = Mobların bu dünyada yakınlarındaki oyuncular için sertleşip sertleşmediği. Dünya büyük parti için zaten daha çok düşman getiriyorsa kapat. Devral önce üst dosyayı, sonra genel ayarı izler.
 ui.hint.pool_rarities_allow = Burada çıkmasına izin verilen nadirlik seviyeleri; her seviyeye izin vermek için boş bırakın.
 ui.hint.pool_rarities_deny = Burada çıkması yasak nadirlik seviyeleri; reddetme her zaman izine karşı kazanır.
 ui.hint.pool_variants_allow = Burada çıkmasına izin verilen varyant katmanları; her varyanta izin vermek için boş bırakın.

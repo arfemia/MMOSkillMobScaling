@@ -120,13 +120,8 @@ ui.global.esc_header = Special monsters
 ui.global.specials = Special monsters appear
 ui.global.party_header = Party size
 ui.global.party_enabled = Party scaling
-ui.global.party_radius = Party radius (blocks)
-ui.global.party_two = Health with two players
-ui.global.party_three = Health with three players
-ui.global.party_four = Health with four or more
 ui.global.party_boss_per_player = Boss health per extra player
 ui.global.party_boss_most = Most players a boss counts
-ui.global.party_skip_groups = Groups that scale themselves
 
 # Pace: what every hostile mob is, as a share of the base game's own (the Global tab and the per-world editor).
 ui.pace.header = Pace
@@ -199,14 +194,9 @@ ui.hint.pace_health = How much health a hostile mob has, against the base game's
 ui.hint.pace_damage = How hard a hostile mob hits, against the base game's own. 1 is the base game's damage; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
 ui.hint.rarity = How many hostile mobs of the first land, Emerald Wilds, are special, from 0 to 1: 0.12 is 12 in 100. It also counts wherever there is no land, such as a dungeon. Leave it blank to keep the land's own number. Your own lands/Emerald_Wilds.json wins over it, and every other land has its own file in that folder.
 ui.hint.specials = Whether hostile mobs can be special at all: a rarity tier, a variant or an affix. Off keeps every mob plain in every land. A boss keeps its own tier, with no affixes.
-ui.hint.party_enabled = Whether a mob grows tougher for the players standing near it the first time it turns on one of them. Off leaves its health to Pace and its own tier.
-ui.hint.party_radius = How far from the mob a player counts toward its party; a player right at the edge counts.
-ui.hint.party_two = The mob's health multiplier when exactly two players stand near it.
-ui.hint.party_three = The mob's health multiplier when exactly three players stand near it.
-ui.hint.party_four = The mob's health multiplier when four players or more stand near it.
-ui.hint.party_boss_per_player = For a boss or an elite, in place of the three above: the share of its health each player past the first adds.
-ui.hint.party_boss_most = For a boss or an elite: the most players it counts. Players past this add nothing.
-ui.hint.party_skip_groups = NPC groups whose members already grow with the party by themselves, comma-separated. They are left as they are, so a party never pays twice.
+ui.hint.party_enabled = Whether a roaming boss gains health for each extra player who hurts it. Plain and special monsters never do.
+ui.hint.party_boss_per_player = The share of its health each player past the first adds to a roaming boss: 0.2 is a fifth more for each. From 0 to 1.
+ui.hint.party_boss_most = The most players a roaming boss counts. Any more than this add nothing.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.zone_enabled = Whether the card with the zone's name shows on screen at all.
@@ -231,7 +221,7 @@ ui.hint.w_enabled = Whether mob scaling runs in this world at all. Inherit follo
 ui.hint.world_land = The land these worlds count as, by its file name, such as Howling_Sands: their special mobs are that land's. Leave it blank to go by the land at each spot; a world with no lands counts as the first one.
 ui.hint.w_specials = Whether hostile mobs can be special in these worlds. Inherit follows the parent file, then the global setting.
 ui.hint.special_chance = How many hostile mobs of these worlds are special, from 0 to 1: 0.12 is 12 in 100. It wins over the land's own chance. Leave it blank to keep the land's.
-ui.hint.w_party_enabled = Whether mobs grow tougher for the players near them in this world. Turn it off where the world already brings more foes for a bigger party. Inherit follows the parent file, then the global setting.
+ui.hint.w_party_enabled = Whether a roaming boss in this world gains health for each extra player who hurts it. Plain and special monsters never do. Inherit follows the parent file, then the global setting.
 ui.hint.pool_rarities_allow = Rarity tiers permitted to roll here; leave blank to allow every tier.
 ui.hint.pool_rarities_deny = Rarity tiers forbidden from rolling here; denial always wins over allow.
 ui.hint.pool_variants_allow = Variant overlays permitted to roll here; leave blank to allow every variant.
