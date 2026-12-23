@@ -156,9 +156,9 @@ public final class EncounterSubjectScaling {
 
     /**
      * The scale {@code subject} takes for this fight, or null when this mod scales nothing there: the mod or
-     * the world's scaling switched off, or the boss excluded or not hostile ({@link MobClassifier}, the same
-     * layers his re-add on every role change meets). The fight's remembered scale when it has one, else the
-     * level his adds read where he stands, folded and remembered.
+     * the world's scaling switched off, or the boss excluded, not hostile or in a form that cannot fight
+     * ({@link MobClassifier}, the same layers his re-add on every role change meets). The fight's remembered
+     * scale when it has one, else the level his adds read where he stands, folded and remembered.
      */
     @Nullable
     private static MobScaleResult scaleFor(@Nonnull World world, @Nonnull Store<EntityStore> store,

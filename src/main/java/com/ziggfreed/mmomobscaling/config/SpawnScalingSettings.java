@@ -33,7 +33,9 @@ public interface SpawnScalingSettings {
     /**
      * The WORLD-BASELINE difficulty floor (1.0.2; absorbs the removed hyMMO
      * {@code WorldRules.MobScaling.DifficultyFloor}): the LOWEST-precedence floor under the authored
-     * zone/biome {@code Difficulty/*.json} mappings - used only when no mapping matches. {@code 0.0} = none.
+     * zone/biome {@code Difficulty/*.json} mappings - used only when no mapping matches, and never added to
+     * one. Ships at the lowest difficulty, where a plain mob keeps its authored health and damage, so a
+     * dungeon or instance world nobody wrote a {@code Worlds/*.json} for plays as its author made it.
      */
     double getDifficultyFloor();
 

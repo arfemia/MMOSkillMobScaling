@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -138,6 +139,11 @@ public final class DifficultyConfig extends AbstractKeyedAssetConfig<DifficultyM
     public Double biomeFloor(@Nonnull String biomeName) {
         Double specific = biomeFloorSpecific(biomeName);
         return specific != null ? specific : this.index.biomeWildcard;
+    }
+
+    /** The highest floor any mapping gives (a zone, a biome or a wildcard); {@code none} when there is no mapping. */
+    public double highestFloor(double none) {
+        return all().values().stream().filter(Objects::nonNull).mapToDouble(DifficultyMapping::floor).max().orElse(none);
     }
 
     /** Exact lowercase hit, else the LONGEST authored targetId that is a segment-boundary prefix of {@code name}. */

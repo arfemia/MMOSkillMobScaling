@@ -186,21 +186,41 @@ public final class MobScalingEffectApplySystem extends RefSystem<EntityStore> {
         }
         boolean removedAny = false;
         for (ActiveEntityEffect ae : active) {
-            if (ae == null || !ae.isInfinite()) {
-                continue; // leave timed effects (a victim-applied Freezing slow) alone
-            }
-            int idx = ae.getEntityEffectIndex();
-            EntityEffect asset = EntityEffect.getAssetMap().getAsset(idx);
-            if (asset == null) {
-                continue;
-            }
-            String id = asset.getId();
-            if (id != null && id.startsWith(EFFECT_PREFIX) && !desired.contains(id)) {
-                ctrl.removeEffect(ref, idx, accessor);
+            String id = ownStandingId(ae);
+            if (id != null && !desired.contains(id)) {
+                ctrl.removeEffect(ref, ae.getEntityEffectIndex(), accessor);
                 removedAny = true;
             }
         }
         return removedAny;
+    }
+
+    /**
+     * Does this controller carry an INFINITE {@code Mmoscaling_*} effect, the kind the sweep removes? What the
+     * pre-add residue check asks, where there is no {@code Ref} to remove one through.
+     */
+    static boolean carriesOwn(@Nullable EffectControllerComponent ctrl) {
+        ActiveEntityEffect[] active = ctrl == null ? null : ctrl.getAllActiveEntityEffects();
+        if (active == null) {
+            return false;
+        }
+        for (ActiveEntityEffect ae : active) {
+            if (ownStandingId(ae) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The effect's id when it is one this mod put on for good; null for a timed one (a Freezing slow) or another's. */
+    @Nullable
+    private static String ownStandingId(@Nullable ActiveEntityEffect ae) {
+        if (ae == null || !ae.isInfinite()) {
+            return null;
+        }
+        EntityEffect asset = EntityEffect.getAssetMap().getAsset(ae.getEntityEffectIndex());
+        String id = asset == null ? null : asset.getId();
+        return id != null && id.startsWith(EFFECT_PREFIX) ? id : null;
     }
 
     /** Asset-authoritative apply (idempotent by index); warn-once on an unresolved id. */

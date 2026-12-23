@@ -185,7 +185,7 @@ ui.global.preview_rail_hp = toughness rail holding
 ui.global.preview_rail_out = hit rail holding
 ui.global.preview_rail_both = both rails holding
 ui.global.ladder_title = Rarity ladder at D{diff}
-ui.global.ladder_note = Each tier reads the same curve at this difficulty times its own multiplier. Type a difficulty above to move the ladder; blank follows the baseline floor.
+ui.global.ladder_note = Each tier reads the same curve at this difficulty times its own multiplier. Type a difficulty above to move the ladder; blank follows the highest floor on the Floors tab.
 ui.global.ladder_row = {name} x{mult}   D{diff}   HP {hp}   Hit {out}   Taken {in}%
 ui.global.ladder_plain = Plain
 # What a strong group changes at the ladder's difficulty: {place}/{power}/{roll}/{stat} are DATA, not prose.
@@ -298,7 +298,7 @@ ui.floor.hint = A floor is the difficulty a spawn starts from before distance ad
 
 # Global tab.
 ui.hint.enabled = Master switch for the mob-scaling systems. Turning it off removes every scaling effect on restart.
-ui.hint.floor = The lowest difficulty a world ever falls to before zone, biome, or distance bonuses apply.
+ui.hint.floor = The difficulty of a place no zone or biome floor covers, such as a dungeon or another mod's world. A zone or biome floor replaces it and is never added to it. At 1, the lowest, plain mobs there keep the health and damage they were made with.
 ui.hint.min_cap = The lowest effective difficulty a mob can ever resolve to, after every bonus is added.
 ui.hint.max_cap = The highest effective difficulty a mob can ever resolve to, after every bonus is added.
 ui.hint.ehp_per_point = How much longer a mob takes to kill for each point of difficulty above the baseline, health and damage reduction together.

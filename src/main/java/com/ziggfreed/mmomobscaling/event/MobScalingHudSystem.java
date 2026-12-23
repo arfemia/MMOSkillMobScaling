@@ -253,9 +253,9 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         double difficulty = 0.0;
         double rollDifficulty = 0.0;
         boolean scaled = false;
-        ScaledMobComponent scaledMob = store.getComponent(target, ScaledMobComponent.getComponentType());
-        if (scaledMob != null) {
-            MobScaleResult result = scaledMob.result();
+        MobScaleResult result = ScaledMobComponent.scaleOf(
+                store.getComponent(target, ScaledMobComponent.getComponentType()));
+        if (result != null) {
             scaled = true;
             difficulty = result.difficulty();
             rollDifficulty = result.rollDifficulty();
