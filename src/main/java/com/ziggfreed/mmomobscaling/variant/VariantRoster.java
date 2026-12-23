@@ -46,7 +46,8 @@ public final class VariantRoster {
     }
 
     /**
-     * Roll at most one variant for a mob whose base rarity is {@code baseRarityId}, with a neutral (1.0) chance scale. Retained for callers/tests without a per-world scale; the spawn hook
+     * Roll at most one variant for a mob whose base rarity is {@code baseRarityId}, with a neutral (1.0) chance
+     * scale. Retained for callers/tests without a per-world scale; the live roll ({@code MobScalingRollSystem})
      * uses {@link #pick(String, double, SplitMix64, Predicate)}.
      */
     @Nullable

@@ -133,7 +133,6 @@ ui.world.inherits_none = (nenhum)
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = Chave mestre para os sistemas de escalonamento. Desativá-la remove todo efeito de escalonamento na reinicialização.
 
 # Zone HUD tab.
 ui.hint.hud_position = Qual canto da tela a sobreposição se ancora.
@@ -161,7 +160,6 @@ ui.hint.pool_variant_chance = Controla com que frequência uma sobreposição de
 ui.hint.pool_affixes_allow = Afixos permitidos para rolar aqui; deixe em branco para permitir todos os afixos.
 ui.hint.pool_affixes_deny = Afixos proibidos de rolar aqui; negação sempre vence a permissão.
 ui.hint.pool_extra_slots = Slots de afixo extra concedidos além do que a raridade e variante já permitem.
-ui.hint.w_inspector_hud = Se a sobreposição do inspetor de criaturas é permitida aparecer neste mundo. Herdar segue o arquivo pai e depois a configuração global.
 ui.hint.w_insp_portrait = Se o cartão de inspeção mostra o retrato do alvo neste mundo. Herdar segue o arquivo pai e depois a configuração global.
 
 # Status line.

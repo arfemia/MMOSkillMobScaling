@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.TransformComponen
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.ziggfreed.common.i18n.Msg;
 import com.ziggfreed.common.i18n.NativeNames;
 import com.ziggfreed.common.util.EntityIdentifierUtil;
 import com.ziggfreed.mmomobscaling.affix.Affix;
@@ -222,7 +223,7 @@ final class InspectReport {
 
     /** A line with a health and a hit factor. */
     @Nonnull
-    private static Message factors(@Nonnull String fullKey, double health, double hits) {
+    static Message factors(@Nonnull String fullKey, double health, double hits) {
         return Message.translation(fullKey).param("hp", rounded(health, 100.0)).param("out", rounded(hits, 100.0));
     }
 
@@ -232,13 +233,18 @@ final class InspectReport {
         return factors(fullKey, StrengthRange.STEP.hold(step.health(), 1.0), StrengthRange.STEP.hold(step.hits(), 1.0));
     }
 
-    /** {@code value} to as many decimals as {@code scale} has zeros; the client writes the number. */
-    private static double rounded(double value, double scale) {
-        return Math.round(value * scale) / scale;
+    /**
+     * {@code value} to as many decimals as {@code scale} has zeros, showing only the digits it needs. Every number here
+     * that may hold a fraction binds through this: a double on the engine's own param reads with three decimals.
+     */
+    @Nonnull
+    private static Message rounded(double value, double scale) {
+        return Msg.num(Math.round(value * scale) / scale);
     }
 
     /** A share of one as a percentage, to one decimal. */
-    private static double percent(double share) {
+    @Nonnull
+    private static Message percent(double share) {
         return rounded(share * 100.0, 10.0);
     }
 }

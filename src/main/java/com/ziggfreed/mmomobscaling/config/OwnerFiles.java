@@ -226,14 +226,15 @@ public final class OwnerFiles {
     record Body(@Nonnull JsonObject json, @Nonnull String prefix) {
     }
 
-    /** The body of {@code file}, an empty one when there is no such file; null and a warning when it does not read. */
+    /** The body of {@code file}, an empty one when it is missing or blank; null and a warning when it does not read. */
     @Nullable
     static Body readBody(@Nonnull Path file, @Nonnull Consumer<String> warn) {
         try {
-            if (!Files.exists(file) || Files.size(file) == 0) {
+            String text = Files.exists(file) ? Files.readString(file, StandardCharsets.UTF_8) : "";
+            if (text.isBlank()) {
                 return new Body(new JsonObject(), "");
             }
-            JsonObject root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonObject root = JsonParser.parseString(text).getAsJsonObject();
             return isWrapped(root) ? new Body(root.getAsJsonObject(PAYLOAD), PAYLOAD + ".") : new Body(root, "");
         } catch (Exception e) {
             warn.accept("owner file " + file + " is malformed and was not written: " + e.getMessage());

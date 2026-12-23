@@ -177,6 +177,22 @@ ui.inspector.range = Range (blocks)
 ui.world.empty = No per-world settings files. Add one below.
 ui.world.badge_override = override
 ui.world.badge_default = shipped
+# A row's second line: which worlds the file is for, then one short word or two for each thing it sets, with a bar
+# between them. {config}, {pattern}, {parent} and {land} are ids and patterns from the file, {chance} a number from 0 to 1.
+# config and not are in /mobscaling worlds as well.
+ui.world.row.config = config:{config}
+ui.world.row.not = not:{pattern}
+ui.world.row.base = (base)
+ui.world.row.parent = parent {parent}
+ui.world.row.off = OFF
+ui.world.row.land = land {land}
+ui.world.row.specials_on = specials on
+ui.world.row.specials_off = specials off
+ui.world.row.chance = special {chance}
+ui.world.row.tiers = tiers
+ui.world.row.pool = pool
+ui.world.row.party_on = party on
+ui.world.row.party_off = party off
 ui.world.editor_header = Add / edit world
 ui.world.new = New world
 ui.world.id = File name
@@ -219,7 +235,7 @@ ui.world.inherits_none = (none)
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = Master switch for the mob-scaling systems. Turning it off removes every scaling effect on restart.
+ui.hint.enabled = Master switch for the mob-scaling systems, read when the server starts. After you turn it off and restart, run /mobscaling purge in each world to clear mobs that were already scaled.
 ui.hint.pace_health = How much health a hostile mob has, against the base game's own. 1 is the base game's health; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
 ui.hint.pace_damage = How hard a hostile mob hits, against the base game's own. 1 is the base game's damage; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
 ui.hint.specials = Whether hostile mobs can be special at all: a rarity tier, a variant or an affix. Off keeps every mob plain in every land. A boss keeps its own tier, with no affixes.
@@ -262,8 +278,8 @@ ui.hint.pool_variant_chance = Scales how often an eligible variant overlay rolls
 ui.hint.pool_affixes_allow = Affixes permitted to roll here; leave blank to allow every affix.
 ui.hint.pool_affixes_deny = Affixes forbidden from rolling here; denial always wins over allow.
 ui.hint.pool_extra_slots = Extra affix slots granted on top of whatever the rarity and variant already allow.
-ui.hint.w_zone_hud = Whether the card with the zone's name is allowed to show in this world. Inherit follows the parent file, then the global setting.
-ui.hint.w_inspector_hud = Whether the mob inspector overlay is allowed to show in this world. Inherit follows the parent file, then the global setting.
+ui.hint.w_zone_hud = Whether the card with the zone's name is allowed to show in this world. Inherit follows the parent file, then the global setting. On shows it only while the server's own switch is on.
+ui.hint.w_inspector_hud = Whether the mob inspector overlay is allowed to show in this world. Inherit follows the parent file, then the global setting. On shows it only while the server's own switch is on.
 ui.hint.w_insp_portrait = Whether the inspector card shows the target's portrait in this world. Inherit follows the parent file, then the global setting.
 
 # Status line.
@@ -274,6 +290,7 @@ ui.status.lands_saved = Saved. New monsters follow it from now on.
 ui.status.lands_save_failed = Could not write the land file.
 ui.status.invalid_land = Enter a valid number for {field} in {land}: a chance from 0 to 1, a share of 0 or more.
 ui.status.world_deleted = World file removed. A shipped file with the same name applies again.
+ui.status.world_delete_failed = Could not remove the world file. It is still there and still applies.
 ui.status.invalid_parent = Enter a different file as the parent (a file cannot inherit from itself).
 ui.status.save_failed = Could not write the world file.
 ui.status.invalid_field = Enter a valid value for {field}. Numbers must be 0 or higher, chances must be between 0 and 1, and whole number fields must be a whole number.

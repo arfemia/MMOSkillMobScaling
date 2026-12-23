@@ -17,8 +17,8 @@ import com.ziggfreed.common.util.SplitMix64;
  * The affix pool, prepared once at asset load and rolled at spawn. Built from the folded {@link Affix} set
  * (dropping non-rollable {@code SpawnWeight <= 0}), sorted by id. A spawn picks
  * up to {@code slots} DISTINCT affixes by rarity-gated, weighted pick WITHOUT replacement,
- * enforcing at most one resistance-bearing affix per mob (the MMO's 90% damage-reduction cap convention,
- * authored as its reserved {@code ModifierClamps/DefenseReduction.json} bound).
+ * enforcing at most one resistance-bearing affix per mob (the engine adds the percent resistances to one damage
+ * cause together, and a total of 1.0 is immunity to it).
  *
  * <p>Deterministic for a given {@link SplitMix64} seed. The pool is small, so the per-slot pass is cheap; the
  * per-pick working buffers are modest and the whole roll is off the per-tick path (spawn-only).
@@ -49,8 +49,8 @@ public final class AffixRoster {
      * Pick up to {@code slots} distinct affixes for a mob of {@code rarity}. Gating:
      * {@code rarity.allowsAffix(id)} AND {@code affix.allowsRarity}, no
      * duplicates, and at most one resistance-bearing affix. Returns an immutable list (possibly empty). Retained
-     * for callers/tests that roll the RARITY axis alone; the spawn hook uses the combined
-     * {@link #pick(Rarity, Variant, SplitMix64)}.
+     * for callers/tests that roll the RARITY axis alone; the live roll ({@code MobScalingRollSystem}) uses the
+     * combined {@link #pick(Rarity, Variant, int, Predicate, SplitMix64)}.
      */
     @Nonnull
     public List<Affix> pick(@Nonnull Rarity rarity, int slots, @Nonnull SplitMix64 rng) {
@@ -67,7 +67,7 @@ public final class AffixRoster {
 
     /**
      * The COMBINED roll with no per-world gate (world gate = allow-all, no extra slots). Retained for
-     * callers/tests; the spawn hook uses
+     * callers/tests; the live roll uses
      * {@link #pick(Rarity, Variant, int, Predicate, SplitMix64)}.
      */
     @Nonnull

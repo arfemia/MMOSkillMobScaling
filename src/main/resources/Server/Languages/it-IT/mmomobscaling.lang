@@ -140,7 +140,6 @@ ui.world.inherits_none = (nessuno)
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = Interruttore principale dei sistemi di ridimensionamento. Disattivarlo rimuove ogni effetto di ridimensionamento al riavvio.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = A quale angolo dello schermo si ancora l'overlay.
@@ -168,7 +167,6 @@ ui.hint.pool_variant_chance = Scala la frequenza con cui un overlay variante ido
 ui.hint.pool_affixes_allow = Affissi consentiti per la comparsa qui; lascia vuoto per consentire ogni affisso.
 ui.hint.pool_affixes_deny = Affissi vietati per la comparsa qui; il diniego prevale sempre.
 ui.hint.pool_extra_slots = Slot affissi extra concessi oltre a quelli che la rarità e la variante consentono.
-ui.hint.w_inspector_hud = Se l'overlay dell'ispettore di creature è consentito mostrato in questo mondo. L'eredità segue il file principale, quindi l'impostazione globale.
 ui.hint.w_insp_portrait = Se la scheda dell'ispettore mostra il ritratto del bersaglio in questo mondo. L'eredità segue il file principale, quindi l'impostazione globale.
 
 # Status line.

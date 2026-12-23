@@ -9,8 +9,7 @@ import com.ziggfreed.mmomobscaling.family.FamilyGlob;
 
 /**
  * Resolves the best-matching {@link CasterRoster} for a spawning mob's role name. Pure logic (no
- * engine coupling), so it is directly unit-testable without a live asset store - the first
- * implementation of the planned {@code BossCurve} keying pattern this mod will reuse.
+ * engine coupling), so it is directly unit-testable without a live asset store.
  *
  * <p>Precedence (most specific wins), matching the family-filter glob policy
  * ({@link FamilyGlob}, native {@code IncludeRoles} semantics, case-insensitive):

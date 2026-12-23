@@ -173,7 +173,11 @@ public final class MobScalingOwnerWriter {
      * (layering is id-replace, inheritance is {@code Parent}'s job). A leaf the caller sets to
      * {@code null} still removes that leaf from the seeded copy, exactly as it would from an existing
      * file. An existing file that still spells a leaf the old way ({@link WorldSettingsConfig#respell}) is written
-     * with the current one first, so the save never leaves both.
+     * with the current one first, so the save never leaves both. In a file with a {@code Payload} wrapper the leaves go
+     * inside it, where the fold reads them, as {@link #saveLand}'s do; a seeded file has none.
+     *
+     * @return false, with nothing written, when no owner folder is set or the file there does not load; false too when a
+     *         write fails
      */
     public static boolean saveWorldFile(@Nonnull String id, @Nonnull Map<String, Object> leaves) {
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
@@ -181,15 +185,24 @@ public final class MobScalingOwnerWriter {
         if (file == null) {
             return false;
         }
+        String prefix = "";
         if (!Files.exists(file)) {
             JsonObject seed = worlds.authoredRawJsonById(id);
             if (seed != null && !WorldSettingsConfig.writeWorldFile(file, seed)) {
                 return false;
             }
-        } else if (!WorldSettingsConfig.respellFile(file)) {
-            return false;
+        } else {
+            OwnerFiles.Body body = WorldSettingsConfig.readBody(id, file);
+            if (body == null || !WorldSettingsConfig.respellFile(file)) {
+                return false;
+            }
+            prefix = body.prefix();
         }
-        if (!JsonOverrideWriter.setLeaves(file, leaves)) {
+        Map<String, Object> placed = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> leaf : leaves.entrySet()) {
+            placed.put(prefix + leaf.getKey(), leaf.getValue());
+        }
+        if (!JsonOverrideWriter.setLeaves(file, placed)) {
             return false;
         }
         worlds.refold();
@@ -212,6 +225,12 @@ public final class MobScalingOwnerWriter {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** Whether the OWNER dir holds a file for {@code id}: after a {@link #deleteWorldFile} that failed, it still applies. */
+    public static boolean hasWorldFile(@Nonnull String id) {
+        Path file = WorldSettingsConfig.getInstance().ownerFileFor(id);
+        return file != null && Files.exists(file);
     }
 
     /** The lower-cased world ids the OWNER dir authors (the admin page's override-vs-shipped badge). */

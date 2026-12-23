@@ -16,10 +16,10 @@ import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
 import com.ziggfreed.mmomobscaling.variant.VariantRoster;
 
 /**
- * The prepared rarity/variant/affix rosters the spawn hook rolls, rebuilt from the folded configs after each
- * {@code LoadedAssetsEvent} (so a pack/owner override or a hot reload re-buckets the pools). Reads are
- * lock-free off {@code volatile} refs; the spawn hook never rebuilds on the hot path. Starts EMPTY so a
- * spawn before assets load simply rolls plain (no rarity/variant), never NPEs.
+ * The prepared rarity/variant/affix rosters {@code MobScalingRollSystem} rolls, rebuilt from the folded configs after
+ * each {@code LoadedAssetsEvent} (so a pack/owner override or a hot reload re-buckets the pools). Reads are
+ * lock-free off {@code volatile} refs; the roll never rebuilds on the hot path. Starts EMPTY so a
+ * roll before assets load simply comes out plain (no rarity/variant), never NPEs.
  *
  * <p>{@link #casterRosters()} is the same lock-free idiom for the {@link CasterRoster} set, but sorted
  * (by id) rather than weight-bucketed - {@code CasterRosterMatcher}'s "first" tie-break needs a stable,
