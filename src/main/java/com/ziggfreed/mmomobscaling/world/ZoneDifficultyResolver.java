@@ -31,10 +31,8 @@ import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
  * {@code Difficulty.DistanceEscalation.Origin.X}/{@code Z} where set, else the world's own first spawn
  * point as its {@link ISpawnProvider} lists it (read once per
  * world into the memo). Unset at every layer, the origin is the spawn point on both axes, which is what
- * every server measured from before the knob existed. The protected newcomer ring
- * ({@code OpenWorld.PlayerScalingStartRingBlocks}) keeps measuring from the spawn point whatever the
- * origin says: it is a separate knob about where players first appear, and {@link ResolvedFloor#distanceFromSpawn}
- * stays that spawn-point distance (the two coincide unless an origin axis is authored). Floors and the
+ * every server measured from before the knob existed. {@link ResolvedFloor#distanceFromSpawn} is always the
+ * spawn-point distance (the two coincide unless an origin axis is authored). Floors and the
  * escalation, the authored origin included, are read live per resolve, so an origin edit needs no memo
  * invalidation.
  *
@@ -46,11 +44,10 @@ import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
  * removed world's memo is dropped ({@link #onWorldRemoved}).
  *
  * <p>A world whose generator is not the native {@link ChunkGenerator} (flat/void/custom) has no
- * zone/biome data: {@link ChunkInfo#zoneName()} is {@code ""} (the region tracker falls back to the
- * pure chunk grid) and the floor falls to the world baseline (+ escalation, which still applies).
+ * zone/biome data: {@link ChunkInfo#zoneName()} is {@code ""} and the floor falls to the world baseline (+ escalation, which still applies).
  *
  * <p>Thread-safety: all state is {@link ConcurrentHashMap}s + immutable records; called from spawn
- * hooks, presence ticks, HUD ticks and commands on world threads.
+ * hooks, HUD ticks and commands on world threads.
  */
 public final class ZoneDifficultyResolver {
 
@@ -79,14 +76,13 @@ public final class ZoneDifficultyResolver {
 
     /**
      * One fully-resolved floor read (the {@code /mobscaling inspect} breakdown): the native zone name,
-     * the pre-escalation base floor, the additive distance bonus, the cap-clamped effective floor the
-     * group delta rides on, the escalation-boosted rarity spawn chance, whether the spawn is INSIDE the
-     * player-scaling protected ring ({@code OpenWorld.PlayerScalingStartRingBlocks}, where the group delta
-     * is fully off), the raw distance from the world SPAWN POINT (the ring's centre; the escalation bonus
-     * was measured from the authored origin instead where one is set), and the native biome name.
+     * the pre-escalation base floor, the additive distance bonus, the cap-clamped effective floor (the
+     * spot's difficulty), the escalation-boosted rarity spawn chance, the raw distance from the world SPAWN
+     * POINT (the escalation bonus was measured from the authored origin instead where one is set), and the
+     * native biome name.
      */
     public record ResolvedFloor(@Nonnull String zoneName, double baseFloor, double escalationBonus,
-            double effectiveFloor, double raritySpawnChance, boolean insideStartRing,
+            double effectiveFloor, double raritySpawnChance,
             double distanceFromSpawn, @Nonnull String biomeName) {
     }
 
@@ -113,12 +109,6 @@ public final class ZoneDifficultyResolver {
         return info;
     }
 
-    /** The region-bucket zone namespace for a chunk: the native zone name, or {@link #NO_ZONE} (grid fallback). */
-    @Nonnull
-    public String zoneKey(@Nonnull World world, int chunkX, int chunkZ) {
-        return chunkInfo(world, chunkX, chunkZ).zoneName();
-    }
-
     /**
      * Resolve the full floor breakdown for a chunk: mapping-layer base (zone &gt; biome &gt; world
      * baseline), plus the distance escalation, clamped to the configured caps. Floors are read LIVE
@@ -134,17 +124,14 @@ public final class ZoneDifficultyResolver {
             @Nonnull SpawnScalingSettings settings) {
         ChunkInfo info = chunkInfo(world, chunkX, chunkZ);
         double base = baseFloor(info, settings);
-        // Distance from world spawn is resolved UNCONDITIONALLY (even with escalation off): it feeds TWO
-        // fully independent knobs - the player-scaling protected ring (OpenWorld.PlayerScalingStartRingBlocks)
-        // and the additive escalation bonus (Difficulty.DistanceEscalation.StartDistanceBlocks). They read
-        // DIFFERENT settings, so a large escalation start radius never suppresses player/group scaling.
+        // Distance from world spawn is resolved UNCONDITIONALLY (even with escalation off): the inspect read-out
+        // names it, so an owner can stand where the ramp should begin and read the number off.
         WorldMemo memo = memoFor(world);
         double distance = distanceFrom(memo.spawnX, memo.spawnZ, chunkX, chunkZ);
-        boolean insideStartRing = insideStartRing(distance, settings.getPlayerScalingStartRingBlocks());
         double bonus = 0.0;
         if (settings.isDistanceEscalationEnabled()) {
             // The escalation ramp measures from the authored origin where one is set, per axis, else from
-            // the same spawn point the ring uses (read live, so an origin edit needs no memo invalidation).
+            // the spawn point (read live, so an origin edit needs no memo invalidation).
             double originX = originAxis(settings.getEscalationOriginX(), memo.spawnX);
             double originZ = originAxis(settings.getEscalationOriginZ(), memo.spawnZ);
             double escalationDistance = originX == memo.spawnX && originZ == memo.spawnZ
@@ -156,7 +143,7 @@ public final class ZoneDifficultyResolver {
         double chance = clamp(settings.getRaritySpawnChance()
                 + bonus * settings.getEscalationRarityChancePerPoint(), 0.0, 1.0);
         return new ResolvedFloor(info.zoneName(), base, bonus, effective, chance,
-                insideStartRing, distance, info.biomeName());
+                distance, info.biomeName());
     }
 
     /**
@@ -196,16 +183,6 @@ public final class ZoneDifficultyResolver {
             }
         }
         return settings.getDifficultyFloor();
-    }
-
-    /**
-     * The player-scaling PROTECTED RING test (pure; unit-tested): true when a spawn this far from world
-     * spawn sits inside the configured ring, where the player/group power delta is fully off. A ring radius
-     * of {@code 0} (or less) disables the ring entirely - power scaling then applies everywhere. Reads the
-     * ring radius ONLY; the escalation start radius is a separate knob ({@link #escalationBonus}).
-     */
-    static boolean insideStartRing(double distance, double ringRadius) {
-        return ringRadius > 0.0 && distance <= ringRadius;
     }
 
     /**
@@ -251,7 +228,7 @@ public final class ZoneDifficultyResolver {
 
     /**
      * One world's immutable memo context: zone capability, seed, the spawn anchor (the default escalation
-     * origin and the protected ring's centre), chunk-name memo.
+     * origin), chunk-name memo.
      */
     private static final class WorldMemo {
         final boolean hasZones;

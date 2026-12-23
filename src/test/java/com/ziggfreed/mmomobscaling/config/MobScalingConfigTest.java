@@ -34,7 +34,6 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Clamps;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 
@@ -199,17 +198,12 @@ class MobScalingConfigTest {
         MobScalingSettingsAsset shipped = shippedAsset();
 
         assertTrue(cfg.isEnabled(), "Enabled default");
-        assertTrue(cfg.isPlayerScalingEnabled(), "PlayerScalingEnabled default (global, 1.0.1)");
-        assertEquals("AVERAGE", cfg.getOpenWorldAggregationMode(), "OpenWorld.AggregationMode default");
-        assertEquals(3, cfg.getRegionSizeChunks(), "OpenWorld.RegionSizeChunks default");
         assertTrue(cfg.isDistanceEscalationEnabled(), "Difficulty.DistanceEscalation.Enabled default");
 
         // THE FOLD IS FAITHFUL. Every balance leaf is compared against the raw leaf the codec read out of the
         // same shipped file, walked group by group here so the equality also proves the fold walked the
         // NESTING (a flattened or mis-routed leaf reads a sibling's value, or the fail-safe, and fails).
-        OpenWorld openWorld = shipped.getOpenWorld();
         Difficulty difficulty = shipped.getDifficulty();
-        assertNotNull(openWorld, "the OpenWorld group is authored");
         assertNotNull(difficulty, "the Difficulty group is authored");
         DistanceEscalation escalation = difficulty.getDistanceEscalation();
         StatCurve curve = difficulty.getStatCurve();
@@ -219,11 +213,6 @@ class MobScalingConfigTest {
         assertNotNull(clamps, "the doubly-nested Difficulty.Clamps group is authored");
 
         carries(shipped.getRaritySpawnChance(), cfg.getRaritySpawnChance(), "RaritySpawnChance");
-        carries(openWorld.getGroupDeltaBandWidth(), cfg.getGroupDeltaBandWidth(), "OpenWorld.GroupDeltaBandWidth");
-        carries(openWorld.getGroupDeltaStatShare(), cfg.getGroupDeltaStatShare(), "OpenWorld.GroupDeltaStatShare");
-        carries(openWorld.getGroupRarityChanceBoost(), cfg.getGroupRarityChanceBoost(), "OpenWorld.GroupRarityChanceBoost");
-        carries(openWorld.getPlayerScalingStartRingBlocks(), cfg.getPlayerScalingStartRingBlocks(),
-                "OpenWorld.PlayerScalingStartRingBlocks");
         carries(difficulty.getFloor(), cfg.getDifficultyFloor(), "Difficulty.Floor");
         carries(difficulty.getMinCap(), cfg.getDifficultyMinCap(), "Difficulty.MinCap");
         carries(difficulty.getMaxCap(), cfg.getDifficultyMaxCap(), "Difficulty.MaxCap");
@@ -254,9 +243,6 @@ class MobScalingConfigTest {
                 "RaritySpawnChance is the probability the resolver adds the escalation bonus to and clamps to [0,1]:"
                         + " the shipped default must roll SOME rarity (0.0 is the broken-jar fail-safe, and a mod that"
                         + " never rolls a rarity is inert)");
-        assertTrue(!cfg.isPlayerScalingEnabled() || cfg.getGroupDeltaBandWidth() > 0.0,
-                "ScalingEngine clamps the participant delta to [-band, band], so player scaling that ships enabled"
-                        + " needs a positive band or it can never move a region's difficulty");
         assertTrue(cfg.getDifficultyMinCap() < cfg.getDifficultyMaxCap(),
                 "the resolver clamps every spawn's difficulty to [MinCap, MaxCap] and the fold collapses an inverted"
                         + " pair onto MinCap, so the caps must be strictly ordered or every mob spawns at ONE difficulty");
@@ -347,7 +333,6 @@ class MobScalingConfigTest {
         // against whatever the asset ships rather than a number retyped here that a retune would invalidate.
         MobScalingConfig cfg = freshDefaults();
         double shippedRaritySpawnChance = cfg.getRaritySpawnChance();
-        int shippedRegionSizeChunks = cfg.getRegionSizeChunks();
 
         Path configFile = tmp.resolve("mob-scaling.json");
         // A PARTIAL owner file (PascalCase codec shape): flips Enabled + the floor, leaves everything else default.
@@ -360,7 +345,6 @@ class MobScalingConfigTest {
         assertEquals(12.0, cfg.getDifficultyFloor(), 1e-9, "owner Difficulty.Floor override applied");
         // Unset owner keys fall back to the codec default, NOT a neutral zero.
         assertEquals(shippedRaritySpawnChance, cfg.getRaritySpawnChance(), 1e-9, "unset key falls back to codec default");
-        assertEquals(shippedRegionSizeChunks, cfg.getRegionSizeChunks(), "unset key falls back to codec default");
         assertFalse(MobScalingGate.shouldRegisterSystems(cfg), "disabled owner config should not register");
     }
 
@@ -371,7 +355,6 @@ class MobScalingConfigTest {
         // same group (and the doubly-nested escalation) keep their codec defaults.
         Files.writeString(configFile, """
                 {
-                  "OpenWorld": { "RegionSizeChunks": 5 },
                   "Difficulty": {
                     "MaxCap": 150.0,
                     "DistanceEscalation": { "MaxBonus": 40.0 },
@@ -389,7 +372,6 @@ class MobScalingConfigTest {
         // what this file must not do.
         cfg.setConfigPath(tmp.resolve("absent.json"));
         cfg.load();
-        double shippedGroupDeltaBandWidth = cfg.getGroupDeltaBandWidth();
         double shippedMinCap = cfg.getDifficultyMinCap();
         double shippedEscalationStart = cfg.getEscalationStartDistanceBlocks();
         double shippedMaxEffectiveHpMult = cfg.getStatCurveMaxEffectiveHpMult();
@@ -398,10 +380,6 @@ class MobScalingConfigTest {
         cfg.setConfigPath(configFile);
         cfg.load();
 
-        assertEquals(5, cfg.getRegionSizeChunks(), "owner nested leaf applied");
-        assertEquals("AVERAGE", cfg.getOpenWorldAggregationMode(), "sibling leaf in the same group stays default");
-        assertEquals(shippedGroupDeltaBandWidth, cfg.getGroupDeltaBandWidth(), 1e-9,
-                "sibling leaf in the same group stays default");
         assertEquals(150.0, cfg.getDifficultyMaxCap(), 1e-9, "owner nested cap applied");
         assertEquals(shippedMinCap, cfg.getDifficultyMinCap(), 1e-9, "sibling cap stays default");
         assertEquals(40.0, cfg.getEscalationMaxBonus(), 1e-9, "doubly-nested owner leaf applied");
@@ -416,27 +394,6 @@ class MobScalingConfigTest {
         assertFalse(cfg.isZoneHudEnabled(), "owner ZoneHud.Enabled applied");
         assertEquals("TOP_LEFT", cfg.getZoneHudPosition(), "ZoneHud.Position stays default");
         assertTrue(cfg.isInspectorHudEnabled(), "untouched group stays default");
-    }
-
-    @Test
-    void playerScalingRingAndEscalationStartAreIndependentLeaves(@TempDir Path tmp) throws Exception {
-        Path configFile = tmp.resolve("mob-scaling.json");
-        // The player-scaling protected ring and the distance-escalation start radius are separate knobs:
-        // moving one must never move the other (they were one field, which silently disabled group scaling).
-        Files.writeString(configFile, """
-                {
-                  "OpenWorld": { "PlayerScalingStartRingBlocks": 0.0 },
-                  "Difficulty": { "DistanceEscalation": { "StartDistanceBlocks": 1234.0 } }
-                }
-                """);
-
-        MobScalingConfig cfg = MobScalingConfig.getInstance();
-        cfg.setConfigPath(configFile);
-        cfg.load();
-
-        assertEquals(0.0, cfg.getPlayerScalingStartRingBlocks(), 1e-9, "owner ring override applied");
-        assertEquals(1234.0, cfg.getEscalationStartDistanceBlocks(), 1e-9,
-                "the escalation start radius is its own leaf, untouched by the ring");
     }
 
     @Test
@@ -504,45 +461,6 @@ class MobScalingConfigTest {
     }
 
     @Test
-    void perWorldPlayerScalingRingOverlaysTheGlobal(@TempDir Path tmp) throws Exception {
-        MobScalingConfig cfg = freshDefaults();
-        ownerWorld(tmp, "ringed", """
-                {
-                    "Where": { "Match": ["ringed_*"] },
-                    "OpenWorld": { "PlayerScalingStartRingBlocks": 0.0 }
-                }
-                """);
-
-        assertEquals(0.0, cfg.spawnSettingsFor("ringed_1").getPlayerScalingStartRingBlocks(), 1e-9,
-                "the per-world OpenWorld leaf overlays the global ring");
-        assertEquals(cfg.getPlayerScalingStartRingBlocks(),
-                cfg.spawnSettingsFor("elsewhere").getPlayerScalingStartRingBlocks(), 1e-9,
-                "an unmatched world keeps the global ring");
-    }
-
-    @Test
-    void perWorldAggregationModeAndRegionSizeOverlayTheGlobal(@TempDir Path tmp) throws Exception {
-        // Both leaves are read off the per-world view by the presence tick, which declares them to the
-        // region tracker, so a world file's own fold mode and grid size are what its buckets use.
-        MobScalingConfig cfg = freshDefaults();
-        int globalRegionSize = cfg.getRegionSizeChunks();
-        String globalMode = cfg.getOpenWorldAggregationMode();
-        ownerWorld(tmp, "raid", """
-                {
-                    "Where": { "Match": ["raid_*"] },
-                    "OpenWorld": { "AggregationMode": "PEAK", "RegionSizeChunks": 7 }
-                }
-                """);
-
-        SpawnScalingSettings raid = cfg.spawnSettingsFor("raid_1");
-        assertEquals("PEAK", raid.getOpenWorldAggregationMode(), "the per-world OpenWorld.AggregationMode applies");
-        assertEquals(7, raid.getRegionSizeChunks(), "the per-world OpenWorld.RegionSizeChunks applies");
-        SpawnScalingSettings elsewhere = cfg.spawnSettingsFor("elsewhere");
-        assertEquals(globalMode, elsewhere.getOpenWorldAggregationMode(), "an unmatched world keeps the global mode");
-        assertEquals(globalRegionSize, elsewhere.getRegionSizeChunks(), "an unmatched world keeps the global grid size");
-    }
-
-    @Test
     void perWorldHudLeavesOverlayTheGlobalPerLeaf(@TempDir Path tmp) throws Exception {
         // Every HUD leaf is per-world: the authored ones apply, the unauthored ones (InspectorHud.Enabled,
         // the inspector offsets) inherit the global. A blank position falls through too (it is not a corner).
@@ -581,7 +499,6 @@ class MobScalingConfigTest {
         // yields them (no owner) rather than the fail-safes the store path could fall to.
         MobScalingConfig cfg = freshDefaults();
         double jarRaritySpawnChance = cfg.getRaritySpawnChance();
-        int jarRegionSizeChunks = cfg.getRegionSizeChunks();
 
         MobScalingSettingsAsset store = shippedAsset();
         cfg.setConfigPath(null); // no owner overlay
@@ -589,7 +506,6 @@ class MobScalingConfigTest {
 
         assertTrue(cfg.isEnabled(), "store-layer Enabled");
         assertEquals(jarRaritySpawnChance, cfg.getRaritySpawnChance(), 1e-9, "store-layer RaritySpawnChance");
-        assertEquals(jarRegionSizeChunks, cfg.getRegionSizeChunks(), "store-layer RegionSizeChunks");
     }
 
     // ---------------------------------------------------------------------
@@ -668,19 +584,17 @@ class MobScalingConfigTest {
         assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_ii-9f3a").isWorldScalingEnabled(),
                 "Dungeon of Fear II turns scaling off");
 
-        // Dungeon of Fear III keeps scaling ON (player scaling on, global default) but with distance escalation off.
+        // Dungeon of Fear III keeps scaling ON but with distance escalation off.
         SpawnScalingSettings iii = cfg.spawnSettingsFor("instance-dungeon_of_fear_iii-9f3a");
         assertTrue(iii.isWorldScalingEnabled(), "Dungeon of Fear III keeps scaling on");
-        assertTrue(iii.isPlayerScalingEnabled(), "Dungeon of Fear III keeps player scaling on (global default)");
         assertFalse(iii.isDistanceEscalationEnabled(), "Dungeon of Fear III turns distance escalation off");
 
         // The Kweebec Nightmare world file is the per-world kill-switch (absorbed from hyMMO WorldRules).
         assertFalse(cfg.spawnSettingsFor("KweebecNightmare_run7").isWorldScalingEnabled(),
                 "the Kweebec world file turns scaling off there");
 
-        // A non-dungeon world matches nothing -> the global config itself (player scaling on, escalation on).
+        // A non-dungeon world matches nothing -> the global config itself (escalation on).
         SpawnScalingSettings overworld = cfg.spawnSettingsFor("world");
-        assertTrue(overworld.isPlayerScalingEnabled(), "the overworld keeps global player scaling");
         assertTrue(overworld.isDistanceEscalationEnabled(), "the overworld keeps global escalation");
         assertTrue(overworld == cfg, "no-match returns the global config itself (zero-alloc)");
     }
@@ -719,7 +633,6 @@ class MobScalingConfigTest {
                     "Where": { "Match": ["raid_*"] },
                     "Enabled": true,
                     "RaritySpawnChance": 0.5,
-                    "OpenWorld": { "PlayerScalingEnabled": false },
                     "Difficulty": { "Floor": 55.0, "MinCap": 40.0,
                                     "StatCurve": { "OutDamageScale": 0.2 },
                                     "Clamps": { "MinLootMult": 0.25 } },
@@ -731,7 +644,6 @@ class MobScalingConfigTest {
 
         SpawnScalingSettings raid = cfg.spawnSettingsFor("raid_alpha");
         assertEquals(0.5, raid.getRaritySpawnChance(), 1e-9, "world RaritySpawnChance applied");
-        assertFalse(raid.isPlayerScalingEnabled(), "world OpenWorld.PlayerScalingEnabled applied");
         assertEquals(55.0, raid.getDifficultyFloor(), 1e-9, "world Difficulty.Floor applied");
         assertEquals(40.0, raid.getDifficultyMinCap(), 1e-9, "world Difficulty.MinCap applied");
         assertEquals(globalMaxCap, raid.getDifficultyMaxCap(), 1e-9, "unset MaxCap inherits the global");
@@ -763,21 +675,21 @@ class MobScalingConfigTest {
         Path dir = tmp.resolve("worlds");
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("myworld.json"),
-                "{ \"Where\": { \"Match\": [\"myworld_*\"] }, \"OpenWorld\": { \"PlayerScalingEnabled\": false } }");
+                "{ \"Where\": { \"Match\": [\"myworld_*\"] }, \"RaritySpawnChance\": 0.77 }");
         Files.writeString(dir.resolve("dungeonoffear_iii.json"),
-                "{ \"Where\": { \"Match\": [\"instance-dungeon_of_fear_iii*\"] }, \"OpenWorld\": { \"PlayerScalingEnabled\": false } }");
+                "{ \"Where\": { \"Match\": [\"instance-dungeon_of_fear_iii*\"] }, \"RaritySpawnChance\": 0.77 }");
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.setOwnerDir(dir);
         worlds.refold();
 
         // Owner's new world takes effect.
-        assertFalse(cfg.spawnSettingsFor("myworld_1").isPlayerScalingEnabled(), "owner's new world file applies");
+        assertEquals(0.77, cfg.spawnSettingsFor("myworld_1").getRaritySpawnChance(), 1e-9, "owner's new world file applies");
         // The shipped dungeon files NOT touched by the owner still resolve.
         assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_i-9f3a").isWorldScalingEnabled(),
                 "shipped _i file survives an owner adding other files (still scaling-off)");
-        // Owner's same-id file REPLACES the shipped _iii wholesale: player scaling now off there, and the
+        // Owner's same-id file REPLACES the shipped _iii wholesale: its own chance stands there, and the
         // shipped file's escalation-off policy is GONE because the owner body does not carry it.
-        assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").isPlayerScalingEnabled(),
+        assertEquals(0.77, cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").getRaritySpawnChance(), 1e-9,
                 "owner same-id file beats the shipped _iii file");
         assertTrue(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").isDistanceEscalationEnabled(),
                 "the replace is WHOLESALE: the shipped file's escalation-off does not leak into the owner body");
@@ -785,17 +697,13 @@ class MobScalingConfigTest {
 
     @Test
     void legacyInlineWorldOverridesMigrateToOwnerWorldFiles(@TempDir Path tmp) throws Exception {
-        // The shipped slopes, captured from a defaults-only load: an Intensity is REPORTED and never applied,
-        // so both files must still fold to exactly these afterwards.
         MobScalingConfig cfg = freshDefaults();
-        double shippedEhpSlope = cfg.getStatCurveEffectiveHpPerPoint();
-        double shippedOutScale = cfg.getStatCurveOutDamageScale();
 
-        // A SHIPPED-1.0.1 owner file: inline WorldOverrides (top-level PlayerScalingEnabled included).
+        // A SHIPPED-1.0.1 owner file: an inline WorldOverrides array.
         Path configFile = tmp.resolve("mob-scaling.json");
         Files.writeString(configFile, """
                 { "Intensity": 2.0, "WorldOverrides": [
-                    { "Match": "arena_*", "Intensity": 3.0, "PlayerScalingEnabled": false }
+                    { "Match": "arena_*", "Intensity": 3.0, "RaritySpawnChance": 0.77 }
                 ] }
                 """);
         cfg.setConfigPath(configFile);
@@ -806,39 +714,16 @@ class MobScalingConfigTest {
         worlds.refold();
         cfg.refreshFromDisk();
 
-        // The entry became its own file with the 1.0.2 schema (PlayerScalingEnabled under OpenWorld).
+        // The entry became its own file with the 1.0.2 schema.
         assertTrue(Files.exists(tmp.resolve("worlds").resolve("arena.json")),
                 "the sanitized match (wildcard + trailing separators dropped) becomes the file stem");
         SpawnScalingSettings arena = cfg.spawnSettingsFor("arena_1");
-        assertFalse(arena.isPlayerScalingEnabled(), "migrated toggle moved under OpenWorld");
+        assertEquals(0.77, arena.getRaritySpawnChance(), 1e-9, "the migrated entry's leaves apply in its world");
         // The owner file keeps its other keys but the array is stripped; a second boot is a no-op.
         String body = Files.readString(configFile, StandardCharsets.UTF_8);
         assertTrue(body.contains("\"Intensity\": 2.0"), "sibling owner keys survive the strip: " + body);
         assertFalse(body.contains("WorldOverrides"), "the legacy array is stripped: " + body);
         assertFalse(worlds.migrateLegacyOwnerOverrides(configFile), "idempotent: nothing left to migrate");
-
-        // The Intensity each file carried is REPORTED, one notice per file, and nothing is applied or
-        // rewritten: the world file's 3.0 and the owner file's 2.0 are both named, both files still carry
-        // the key, and both layers fold to the plain shipped slopes.
-        Path arenaFile = tmp.resolve("worlds").resolve("arena.json");
-        String arenaBefore = Files.readString(arenaFile, StandardCharsets.UTF_8);
-        String ownerBefore = Files.readString(configFile, StandardCharsets.UTF_8);
-        List<String> notices = LegacyIntensityReport.run(List.of());
-        assertEquals(2, notices.size(), "one notice per file carrying an Intensity: " + notices);
-        assertTrue(notices.get(0).contains("Intensity 2.0") && notices.get(0).contains(configFile.toString()),
-                "the owner file's notice names the file and the value: " + notices.get(0));
-        assertTrue(notices.get(1).contains("Intensity 3.0") && notices.get(1).contains(arenaFile.toString()),
-                "the world file's notice names the file and the value: " + notices.get(1));
-        assertEquals(ownerBefore, Files.readString(configFile, StandardCharsets.UTF_8), "the owner file is untouched");
-        assertEquals(arenaBefore, Files.readString(arenaFile, StandardCharsets.UTF_8), "the world file is untouched");
-        SpawnScalingSettings reportedArena = cfg.spawnSettingsFor("arena_1");
-        assertEquals(shippedEhpSlope, reportedArena.statCurveModel().effectiveHpPerPoint(), 1e-9,
-                "the world's Intensity is not applied to the slope it inherits");
-        assertEquals(shippedOutScale, reportedArena.statCurveModel().outDamageScale(), 1e-9);
-        assertEquals(shippedEhpSlope, cfg.getStatCurveEffectiveHpPerPoint(), 1e-9,
-                "the owner file's Intensity is not applied either");
-        assertEquals(notices, LegacyIntensityReport.run(List.of()),
-                "the report says the same thing at every boot until the owner acts");
     }
 
 

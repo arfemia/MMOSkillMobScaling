@@ -33,7 +33,6 @@ import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.variant.VariantRoster;
 
@@ -110,16 +109,15 @@ class PerfWorldHarness {
             @Nonnull AffixRoster affixRoster, @Nonnull Message base) {
         String role = ROLES[i % ROLES.length];
         double difficulty = 1 + (i % 120);
-        SpawnDifficulty at = SpawnDifficulty.placeOnly(difficulty);
         SplitMix64 rng = new SplitMix64(0x9E3779B97F4A7C15L * (i + 1));
         Predicate<Rarity> rarityEligible = r -> eligible(r.familyFilter(), role);
         Predicate<Variant> variantEligible = v -> eligible(v.familyFilter(), role);
         Rarity forced = rarityRoster.forced(r -> r.familyFilter().hasForce() && r.familyFilter().forcesRole(role));
-        Rarity rolled = rarityRoster.pick(at.roll(), 0.3, rng, rarityEligible);
+        Rarity rolled = rarityRoster.pick(difficulty, 0.3, rng, rarityEligible);
         Rarity rarity = RarityRoster.strongerOf(rolled, forced);
-        Variant variant = variantRoster.pick(at.roll(), rarity != null ? rarity.id() : "", 1.0, rng, variantEligible);
-        List<Affix> picked = affixRoster.pick(at.roll(), rarity, variant, 0, a -> true, rng);
-        MobScaleResult result = MobScaleFold.fold(rarity, variant, picked, at, MobScaleResult.SCOPE_HOSTILE, CURVE,
+        Variant variant = variantRoster.pick(difficulty, rarity != null ? rarity.id() : "", 1.0, rng, variantEligible);
+        List<Affix> picked = affixRoster.pick(difficulty, rarity, variant, 0, a -> true, rng);
+        MobScaleResult result = MobScaleFold.fold(rarity, variant, picked, difficulty, MobScaleResult.SCOPE_HOSTILE, CURVE,
                 CLAMPS);
         Message name = (rarity != null || variant != null) ? MobScalingRollSystem.decoratedName(base, rarity, variant)
                 : base;

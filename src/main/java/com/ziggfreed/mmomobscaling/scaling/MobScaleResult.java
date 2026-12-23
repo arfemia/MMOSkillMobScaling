@@ -3,19 +3,15 @@ package com.ziggfreed.mmomobscaling.scaling;
 import javax.annotation.Nonnull;
 
 /**
- * The FROZEN scaling result for one mob: the two resolved difficulties + rarity/affix identity + the pre-folded
+ * The FROZEN scaling result for one mob: the resolved difficulty + rarity/affix identity + the pre-folded
  * multipliers everything downstream reads. Computed ONCE at spawn by {@link MobScaleFold} and stamped on the
  * mob's {@code ScaledMobComponent}; there is zero per-tick recompute. The damage filter reads
  * {@link #inDmgMult}, the effect-apply carries {@link #outDmgMult} as a native outgoing-damage effect and
  * reads {@link #rarityId}/{@link #affixIds} to resolve the native aura + affix effects, the death path reads
- * {@link #lootMult}, and the caster arm gates on {@link #rollDifficulty}.
+ * {@link #lootMult}, and the caster arm gates on {@link #difficulty}.
  *
- * <p>The two difficulties are {@link SpawnDifficulty}'s split: {@link #difficulty} is what the mob's health and
- * damage read ({@link SpawnDifficulty#stat()}, the place itself at the shipped {@code GroupDeltaStatShare} of 0),
- * the number the HUD's danger word, the inspector and the {@code mob_difficulty} factor compare against;
- * {@link #rollDifficulty} is what its rarity, variant, affixes and caster abilities rolled at
- * ({@link SpawnDifficulty#roll()}, the place plus the nearby group's power). A mob nothing rolled for (a plain
- * fold, an encounter's companion-scaled boss) carries the same number in both.
+ * <p>{@link #difficulty} is the place's: what the mob's rarity, variant, affixes and caster abilities rolled at,
+ * what its health and damage read, and the number the inspector and the {@code mob_difficulty} factor answer.
  *
  * <p>No kill-reward multiplier lives here: kill XP follows a mob's maximum health (R610), which already carries
  * its rarity and its party.
@@ -26,7 +22,6 @@ import javax.annotation.Nonnull;
  */
 public record MobScaleResult(
         float difficulty,
-        float rollDifficulty,
         @Nonnull String rarityId,
         @Nonnull String variantId,
         @Nonnull String[] affixIds,

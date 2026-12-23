@@ -46,7 +46,6 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalat
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
@@ -55,7 +54,6 @@ import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
 import com.ziggfreed.mmomobscaling.config.OwnerFiles;
-import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
@@ -66,7 +64,6 @@ import com.ziggfreed.mmomobscaling.pages.ScalingPreview.Tier;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 
 /**
@@ -82,10 +79,8 @@ import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
  *
  * <p><b>The Global tab's right column is the one place a consequence is shown</b>, and it is hand-built
  * because nothing there is a leaf to persist: a plain Skeleton through the CURRENT (uncommitted) curve
- * at five sample difficulties, a typed probe difficulty, the rarity ladder at the probed difficulty, what a
- * strong group changes there (the difficulty its mobs roll at against the one their health and damage
- * read), and a read-only panel of the player power scale this mod reads. Every figure comes out of
- * {@link ScalingPreview}, which runs the same {@link MobScaleFold} the spawn path runs on a curve and
+ * at five sample difficulties, a typed probe difficulty and the rarity ladder at the probed difficulty.
+ * Every figure comes out of {@link ScalingPreview}, which runs the same {@link MobScaleFold} the spawn path runs on a curve and
  * clamps built through {@link MobScalingConfig#buildCurve} / {@link MobScalingConfig#buildClamps}, the
  * one constructor pair every layer uses, so the preview can never disagree with a Save.
  *
@@ -148,15 +143,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final String LADDER_TITLE_SEL = "#MmoscalingLadderTitle";
     private static final String LADDER_NOTE_SEL = "#MmoscalingLadderNote";
     private static final String LADDER_LIST = "#MmoscalingLadderList";
-    // What a strong group changes at the ladder's difficulty: what it rolls at against what health and damage read.
-    private static final String GROUP_TITLE_SEL = "#MmoscalingGroupTitle";
-    private static final String GROUP_LINE_SEL = "#MmoscalingGroupLine";
-    // The read-only MMO panel: what this mod can see of the player power scale, and where it is edited.
-    private static final String MMO_TITLE_SEL = "#MmoscalingMmoTitle";
-    private static final String MMO_POWER_SEL = "#MmoscalingMmoPower";
-    private static final String MMO_OWN_POWER_SEL = "#MmoscalingMmoOwnPower";
-    private static final String MMO_CAP_SEL = "#MmoscalingMmoCap";
-    private static final String MMO_WHERE_SEL = "#MmoscalingMmoWhere";
     // Five evenly-spaced sample difficulties between the current MinCap and MaxCap (the Global-tab preview).
     private static final int PREVIEW_SAMPLES = 5;
     // The preview's fixed sample role (matches mmomobscaling.ui.global.preview_title, "Preview: Skeleton").
@@ -199,9 +185,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     // named once so the two call sites can never drift apart.
     private static final String LEAF_MIN_CAP = "Difficulty.MinCap";
     private static final String LEAF_MAX_CAP = "Difficulty.MaxCap";
-    private static final String LEAF_ONLY_RAISE = "OpenWorld.OnlyRaiseDifficulty";
-    private static final String LEAF_STAT_SHARE = "OpenWorld.GroupDeltaStatShare";
-    private static final String LEAF_RARITY_BOOST = "OpenWorld.GroupRarityChanceBoost";
     private static final String LEAF_PARTY_ENABLED = "Party.Enabled";
 
     // The 9 named corner presets (technical ids, shown literally in the position dropdowns).
@@ -211,16 +194,13 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"
     };
     // The per-world dropdowns lead with the Inherit pseudo-value (a blank/inherit leaf falls through the
-    // Parent chain to the global corner / mode).
+    // Parent chain to the global corner).
     private static final String[] POSITIONS_INHERIT = {
             "inherit",
             "TOP_LEFT", "TOP_CENTER", "TOP_RIGHT",
             "CENTER_LEFT", "CENTER", "CENTER_RIGHT",
             "BOTTOM_LEFT", "BOTTOM_CENTER", "BOTTOM_RIGHT"
     };
-    private static final String[] AGGREGATION_MODES = {"SOLO", "AVERAGE", "PEAK", "WEIGHTED", "DISABLED"};
-    private static final String[] AGGREGATION_MODES_INHERIT =
-            {"inherit", "SOLO", "AVERAGE", "PEAK", "WEIGHTED", "DISABLED"};
 
     private static final List<FieldSpec> GLOBAL_SPECS = buildGlobalSpecs();
     private static final List<FieldSpec> ZONE_SPECS = buildZoneSpecs();
@@ -316,7 +296,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         buildPresetRow(cmd, events, cfg);
         globalForm.buildRows(cmd, events, GLOBAL_FORM_SEL, MobScalingAdminPage::tr);
         actionButton(cmd, events, "#MmoscalingGlobalSave", "mmomobscaling.ui.button.save_tab", "saveGlobal");
-        buildPreviewPanel(cmd, events, PlayerPowerReads.of(store, ref));
+        buildPreviewPanel(cmd, events);
 
         zoneForm.buildRows(cmd, events, ZONE_FORM_SEL, MobScalingAdminPage::tr);
         actionButton(cmd, events, "#MmoscalingZoneSave", "mmomobscaling.ui.button.save_tab", "saveZone");
@@ -454,18 +434,16 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     // ---------------------------------------------------------------------
-    // Preview column (Global tab, right): the skeleton samples, the probe, the ladder, the MMO side
+    // Preview column (Global tab, right): the skeleton samples, the probe, the ladder
     // ---------------------------------------------------------------------
 
     /**
      * Build-time only: paint the titles and notes, append the fixed sample rows plus the probe's one
      * row, paint + bind the manual difficulty-probe field (a label + TextField OUTSIDE globalForm, its
-     * own {@code "previewD"} event since it has no leaf path to persist), paint the MMO panel's
-     * build-time lines ({@code ownPower} is the viewing admin's own power, read once here where the
-     * store is in hand), then fill everything through {@link #refreshPreview}.
+     * own {@code "previewD"} event since it has no leaf path to persist), then fill everything through
+     * {@link #refreshPreview}.
      */
-    private void buildPreviewPanel(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder events,
-            @Nullable Double ownPower) {
+    private void buildPreviewPanel(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder events) {
         cmd.set(PREVIEW_TITLE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.preview_title"));
         cmd.set(PREVIEW_NOTE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.preview_note"));
         for (int i = 0; i < PREVIEW_SAMPLES; i++) {
@@ -479,15 +457,13 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 false);
         cmd.append(PROBE_LIST, PREVIEW_ROW);
         cmd.set(LADDER_NOTE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.ladder_note"));
-        cmd.set(GROUP_TITLE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.group_title"));
-        buildMmoPanel(cmd, ownPower);
         refreshPreview(cmd);
     }
 
     /**
      * Recompute + push everything on the preview column that depends on the Global form: the five
      * sample rows (a plain Skeleton at five evenly-spaced difficulties between the CURRENT Min/Max caps),
-     * the probe row, the ladder and the MMO cap line, all from the CURRENT form values (a blank/invalid
+     * the probe row and the ladder, all from the CURRENT form values (a blank/invalid
      * field falls back to the live config - never the form's Save validation, this is a read-only
      * preview). The curve and the clamps are built through the same {@code MobScalingConfig.buildCurve}
      * / {@code buildClamps} the fold uses ({@link #buildPreviewCurve} / {@link #buildPreviewClamps}) and
@@ -512,7 +488,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             paintPreviewRow(cmd, PREVIEW_LIST + "[" + (i - 1) + "]", ScalingPreview.sample(curve, d), base);
         }
         refreshProbeAndLadder(cmd, curve, buildPreviewClamps(), base);
-        refreshMmoCapLine(cmd, min, max);
     }
 
     /**
@@ -546,32 +521,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             cmd.set(rowSel + " #Line.TextSpans", ladderLine(tier, base));
             cmd.set(rowSel + " #Detail.TextSpans", detailLine(tier.sample()));
         }
-        refreshGroupLine(cmd, at);
-    }
-
-    /**
-     * The preview's strong-group line, at the ladder's difficulty {@code place}: what a group strong enough to
-     * fill the band rolls rarity, affixes and casters at, against what the mobs' health and damage read, from the
-     * CURRENT form's band, caps and share ({@link ScalingPreview#strongGroup}, the spawn's own resolve). Player
-     * scaling's switch saves the moment it is pressed, so the live config holds it; with it off, one line says
-     * nearby players change nothing.
-     */
-    private void refreshGroupLine(@Nonnull UICommandBuilder cmd, double place) {
-        MobScalingConfig cfg = MobScalingConfig.getInstance();
-        if (!cfg.isPlayerScalingEnabled()) {
-            cmd.set(GROUP_LINE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.group_off"));
-            return;
-        }
-        double band = previewValue("bandWidth", cfg.getGroupDeltaBandWidth());
-        double min = previewValue("minCap", cfg.getDifficultyMinCap());
-        double max = Math.max(min, previewValue("maxCap", cfg.getDifficultyMaxCap()));
-        double share = previewValue("statShare", cfg.getGroupDeltaStatShare());
-        SpawnDifficulty strong = ScalingPreview.strongGroup(place, band, min, max, share);
-        cmd.set(GROUP_LINE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.group_line")
-                .param("place", oneDecimal(strong.place()))
-                .param("power", oneDecimal(strong.place() + band))
-                .param("roll", oneDecimal(strong.roll()))
-                .param("stat", oneDecimal(strong.stat())));
     }
 
     /** One sample row: the difficulty and the three stamped factors on the line, kill time + rails on the detail. */
@@ -692,58 +641,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 previewValue("maxLoot", cfg.getClampMaxLootMult()));
     }
 
-    /**
-     * Build-time lines of the read-only player power panel: the power floor and ceiling this mod reads through
-     * ziggfreed-common's player power seam (or one line saying it cannot), the viewing admin's own power, and
-     * where the numbers are edited: the measuring mod's own screens when a mod fills the seam (MMO Skill Tree's
-     * Power Level page), else the owner menu's Player Power screen over the library's gear reading. Every read is
-     * guarded ({@link PlayerPowerReads}): an older library degrades to "not available" instead of failing the
-     * page. This mod never writes another mod's file.
-     */
-    private static void buildMmoPanel(@Nonnull UICommandBuilder cmd, @Nullable Double ownPower) {
-        cmd.set(MMO_TITLE_SEL + ".TextSpans", tr("mmomobscaling.ui.mmo.header"));
-        Double min = PlayerPowerReads.min();
-        Double max = PlayerPowerReads.max();
-        cmd.set(MMO_POWER_SEL + ".TextSpans", min != null && max != null
-                ? tr("mmomobscaling.ui.mmo.power").param("min", oneDecimal(min)).param("max", oneDecimal(max))
-                : tr("mmomobscaling.ui.mmo.unavailable"));
-        cmd.set(MMO_OWN_POWER_SEL + ".Visible", ownPower != null);
-        if (ownPower != null) {
-            cmd.set(MMO_OWN_POWER_SEL + ".TextSpans",
-                    tr("mmomobscaling.ui.mmo.own_power").param("power", Math.round(ownPower)));
-        }
-        // Where a mod measures power, the line on the Mastery Pack's part in it joins the where line: what its
-        // bonuses count for is weighted on that mod's own page, never here.
-        cmd.set(MMO_WHERE_SEL + ".TextSpans", PlayerPowerReads.filled()
-                ? Message.join(tr("mmomobscaling.ui.mmo.where"), Message.raw("\n"), tr("mmomobscaling.ui.mmo.mastery"))
-                : tr("mmomobscaling.ui.mmo.where_gear"));
-    }
-
-    /**
-     * The one MMO-panel line that depends on the form: how the CURRENT Min/Max difficulty caps sit against
-     * the power floor and ceiling, the same comparison the boot audit's caps cross-check makes (a ceiling
-     * above player power is the supported way to let the far zones out-scale a maxed group; one below it
-     * folds every strong group onto one difficulty). Hidden when the bounds are unreadable.
-     */
-    private static void refreshMmoCapLine(@Nonnull UICommandBuilder cmd, double minCap, double maxCap) {
-        Double powerMin = PlayerPowerReads.min();
-        Double powerMax = PlayerPowerReads.max();
-        if (powerMin == null || powerMax == null) {
-            cmd.set(MMO_CAP_SEL + ".Visible", false);
-            return;
-        }
-        String capKey = maxCap < powerMax - 1e-9 ? "mmomobscaling.ui.mmo.cap_below"
-                : maxCap > powerMax + 1e-9 ? "mmomobscaling.ui.mmo.cap_above"
-                : "mmomobscaling.ui.mmo.cap_equal";
-        Message line = tr(capKey).param("cap", oneDecimal(maxCap)).param("max", oneDecimal(powerMax));
-        if (Math.abs(minCap - powerMin) > 1e-9) {
-            line = Message.join(line, Message.raw("\n"), tr("mmomobscaling.ui.mmo.floor_mismatch")
-                    .param("min", oneDecimal(minCap)).param("powerMin", oneDecimal(powerMin)));
-        }
-        cmd.set(MMO_CAP_SEL + ".Visible", true);
-        cmd.set(MMO_CAP_SEL + ".TextSpans", line);
-    }
-
     /** A parseable, finite difficulty &gt;= 1, or {@code null} for blank/invalid/out-of-range input. */
     @Nullable
     private static Double parseProbeDifficulty(@Nonnull String raw) {
@@ -780,7 +677,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
 
     /**
      * A display figure rounded to one decimal, bound as a TYPED double so the client formats it: a
-     * difficulty, a kill time, a power bound, a floor. Not for a multiplier that sits beside its own
+     * difficulty, a kill time, a floor. Not for a multiplier that sits beside its own
      * product ({@link #twoDecimals}).
      */
     private static double oneDecimal(double v) {
@@ -1347,14 +1244,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("escBlocks", num(cfg.getEscalationBlocksPerPoint()));
         seed.put("escMaxBonus", num(cfg.getEscalationMaxBonus()));
         seed.put("escRarity", num(cfg.getEscalationRarityChancePerPoint()));
-        seed.put("playerScaling", onOff(cfg.isPlayerScalingEnabled()));
-        seed.put("playerRing", num(cfg.getPlayerScalingStartRingBlocks()));
-        seed.put("aggregation", blankToFirst(cfg.getOpenWorldAggregationMode(), AGGREGATION_MODES));
-        seed.put("regionSize", String.valueOf(cfg.getRegionSizeChunks()));
-        seed.put("bandWidth", num(cfg.getGroupDeltaBandWidth()));
-        seed.put("statShare", num(cfg.getGroupDeltaStatShare()));
-        seed.put("rarityBoost", num(cfg.getGroupRarityChanceBoost()));
-        seed.put("onlyRaise", onOff(cfg.isOnlyRaiseDifficulty()));
         PartyRule party = cfg.partyRule();
         seed.put("partyEnabled", onOff(party.enabled()));
         seed.put("partyRadius", num(party.radius()));
@@ -1399,7 +1288,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         DistanceEscalation esc = diff == null ? null : diff.getDistanceEscalation();
         StatCurve curve = diff == null ? null : diff.getStatCurve();
         Clamps clampsGroup = diff == null ? null : diff.getClamps();
-        OpenWorld ow = ws == null ? null : ws.getOpenWorld();
         Hud zoneHud = ws == null ? null : ws.getZoneHud();
         InspectorHud inspHud = ws == null ? null : ws.getInspectorHud();
         WorldSettings.Pool pool = ws == null ? null : ws.getPool();
@@ -1428,14 +1316,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("wEscBlocks", numOrBlank(esc == null ? null : esc.getBlocksPerPoint()));
         seed.put("wEscMaxBonus", numOrBlank(esc == null ? null : esc.getMaxBonus()));
         seed.put("wEscRarity", numOrBlank(esc == null ? null : esc.getRarityChancePerPoint()));
-        seed.put("wPlayerScaling", triOrInherit(ow == null ? null : ow.getPlayerScalingEnabled()));
-        seed.put("wPlayerRing", numOrBlank(ow == null ? null : ow.getPlayerScalingStartRingBlocks()));
-        seed.put("wAggregation", dropdownOrInherit(ow == null ? null : ow.getAggregationMode()));
-        seed.put("wRegionSize", intOrBlank(ow == null ? null : ow.getRegionSizeChunks()));
-        seed.put("wBandWidth", numOrBlank(ow == null ? null : ow.getGroupDeltaBandWidth()));
-        seed.put("wStatShare", numOrBlank(ow == null ? null : ow.getGroupDeltaStatShare()));
-        seed.put("wRarityBoost", numOrBlank(ow == null ? null : ow.getGroupRarityChanceBoost()));
-        seed.put("wOnlyRaise", triOrInherit(ow == null ? null : ow.getOnlyRaiseDifficulty()));
         Party party = ws == null ? null : ws.getParty();
         seed.put("wPartyEnabled", triOrInherit(party == null ? null : party.getEnabled()));
         seed.put("wPartyRadius", numOrBlank(party == null ? null : party.getRadius()));
@@ -1546,7 +1426,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         DistanceEscalation esc = diff == null ? null : diff.getDistanceEscalation();
         StatCurve curve = diff == null ? null : diff.getStatCurve();
         Clamps clampsGroup = diff == null ? null : diff.getClamps();
-        OpenWorld ow = eff == null ? null : eff.getOpenWorld();
         Hud zoneHud = eff == null ? null : eff.getZoneHud();
         InspectorHud inspHud = eff == null ? null : eff.getInspectorHud();
         WorldSettings.Pool pool = eff == null ? null : eff.getPool();
@@ -1582,23 +1461,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 ? esc.getMaxBonus() : cfg.getEscalationMaxBonus())));
         m.put("wEscRarity", Message.raw(num(esc != null && esc.getRarityChancePerPoint() != null
                 ? esc.getRarityChancePerPoint() : cfg.getEscalationRarityChancePerPoint())));
-        m.put("wPlayerScaling", onOffDisplay(ow != null && ow.getPlayerScalingEnabled() != null
-                ? ow.getPlayerScalingEnabled() : cfg.isPlayerScalingEnabled()));
-        m.put("wPlayerRing", Message.raw(num(ow != null && ow.getPlayerScalingStartRingBlocks() != null
-                ? ow.getPlayerScalingStartRingBlocks() : cfg.getPlayerScalingStartRingBlocks())));
-        m.put("wAggregation", Message.raw(
-                ow != null && ow.getAggregationMode() != null && !ow.getAggregationMode().isBlank()
-                        ? ow.getAggregationMode() : cfg.getOpenWorldAggregationMode()));
-        m.put("wBandWidth", Message.raw(num(ow != null && ow.getGroupDeltaBandWidth() != null
-                ? ow.getGroupDeltaBandWidth() : cfg.getGroupDeltaBandWidth())));
-        m.put("wStatShare", Message.raw(num(ow != null && ow.getGroupDeltaStatShare() != null
-                ? SpawnDifficulty.share(ow.getGroupDeltaStatShare()) : cfg.getGroupDeltaStatShare())));
-        m.put("wRarityBoost", Message.raw(num(ow != null && ow.getGroupRarityChanceBoost() != null
-                ? SpawnDifficulty.clampChanceBoost(ow.getGroupRarityChanceBoost()) : cfg.getGroupRarityChanceBoost())));
-        m.put("wRegionSize", Message.raw(String.valueOf(ow != null && ow.getRegionSizeChunks() != null
-                ? ow.getRegionSizeChunks() : cfg.getRegionSizeChunks())));
-        m.put("wOnlyRaise", onOffDisplay(ow != null && ow.getOnlyRaiseDifficulty() != null
-                ? ow.getOnlyRaiseDifficulty() : cfg.isOnlyRaiseDifficulty()));
         // The party rule this file inherits: its own Parent-merged leaves over the global rule, the one overlay the
         // world view itself uses, so the hint and the spawn read alike.
         PartyRule party = MobScalingConfig.overlayParty(eff == null ? null : eff.getParty(), cfg.partyRule());
@@ -1697,10 +1559,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         Map<String, ToggleDef> m = new LinkedHashMap<>();
         m.put("enabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isEnabled,
                 MobScalingOwnerWriter::saveEnabled, null, "mmomobscaling.ui.status.saved_restart"));
-        m.put("playerScaling", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isPlayerScalingEnabled,
-                MobScalingOwnerWriter::savePlayerScalingEnabled, null, "mmomobscaling.ui.status.saved"));
-        m.put("onlyRaise", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isOnlyRaiseDifficulty,
-                v -> MobScalingOwnerWriter.saveLeaf(LEAF_ONLY_RAISE, v), null, "mmomobscaling.ui.status.saved"));
         m.put("escEnabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isDistanceEscalationEnabled,
                 MobScalingOwnerWriter::saveEscalationEnabled, null, "mmomobscaling.ui.status.saved"));
         m.put("partyEnabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, () -> cfg.partyRule().enabled(),
@@ -1728,7 +1586,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
      * splits between the bar and silent reduction, the damage scale and its shape, the two ceilings), then the safety
 
      * Clamps, then rarity + distance escalation (rarity leads it - a rarity roll is exactly what
-     * escalation raises the chance of), then Open World last.
+     * escalation raises the chance of), then the party rule last.
      */
     @Nonnull
     private static List<FieldSpec> buildGlobalSpecs() {
@@ -1764,22 +1622,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 "mmomobscaling.ui.global.esc_max_bonus").withHint("mmomobscaling.ui.hint.esc_max_bonus"));
         s.add(FieldSpec.number("escRarity", "Difficulty.DistanceEscalation.RarityChancePerPoint",
                 "mmomobscaling.ui.global.esc_rarity").withHint("mmomobscaling.ui.hint.esc_rarity"));
-        s.add(FieldSpec.header("hdrOpenWorld", "mmomobscaling.ui.global.open_world_header"));
-        s.add(FieldSpec.toggle("playerScaling", "mmomobscaling.ui.global.player_scaling")
-                .withHint("mmomobscaling.ui.hint.player_scaling"));
-        s.add(FieldSpec.number("playerRing", "OpenWorld.PlayerScalingStartRingBlocks",
-                "mmomobscaling.ui.global.player_ring").withHint("mmomobscaling.ui.hint.player_ring"));
-        s.add(FieldSpec.dropdown("aggregation", "OpenWorld.AggregationMode", "mmomobscaling.ui.global.aggregation",
-                AGGREGATION_MODES).withHint("mmomobscaling.ui.hint.aggregation"));
-        s.add(FieldSpec.integer("regionSize", "OpenWorld.RegionSizeChunks", "mmomobscaling.ui.global.region_size")
-                .withHint("mmomobscaling.ui.hint.region_size"));
-        s.add(FieldSpec.number("bandWidth", "OpenWorld.GroupDeltaBandWidth", "mmomobscaling.ui.global.band_width")
-                .withHint("mmomobscaling.ui.hint.band_width"));
-        s.add(FieldSpec.chance("statShare", LEAF_STAT_SHARE, "mmomobscaling.ui.global.stat_share")
-                .withHint("mmomobscaling.ui.hint.stat_share"));
-        s.add(FieldSpec.chance("rarityBoost", LEAF_RARITY_BOOST, "mmomobscaling.ui.global.rarity_boost")
-                .withHint("mmomobscaling.ui.hint.rarity_boost"));
-        s.add(FieldSpec.toggle("onlyRaise", "mmomobscaling.ui.global.only_raise").withHint("mmomobscaling.ui.hint.only_raise"));
         s.add(FieldSpec.header("hdrParty", "mmomobscaling.ui.global.party_header"));
         s.add(FieldSpec.toggle("partyEnabled", "mmomobscaling.ui.global.party_enabled")
                 .withHint("mmomobscaling.ui.hint.party_enabled"));
@@ -1873,23 +1715,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 "mmomobscaling.ui.global.esc_max_bonus").withHint("mmomobscaling.ui.hint.esc_max_bonus"));
         s.add(FieldSpec.number("wEscRarity", "Difficulty.DistanceEscalation.RarityChancePerPoint",
                 "mmomobscaling.ui.global.esc_rarity").withHint("mmomobscaling.ui.hint.esc_rarity"));
-        s.add(FieldSpec.header("wHdrOpenWorld", "mmomobscaling.ui.global.open_world_header"));
-        s.add(FieldSpec.tristate("wPlayerScaling", "OpenWorld.PlayerScalingEnabled",
-                "mmomobscaling.ui.world.player_scaling").withHint("mmomobscaling.ui.hint.w_player_scaling"));
-        s.add(FieldSpec.number("wPlayerRing", "OpenWorld.PlayerScalingStartRingBlocks",
-                "mmomobscaling.ui.global.player_ring").withHint("mmomobscaling.ui.hint.player_ring"));
-        s.add(FieldSpec.dropdown("wAggregation", "OpenWorld.AggregationMode", "mmomobscaling.ui.global.aggregation",
-                AGGREGATION_MODES_INHERIT).withHint("mmomobscaling.ui.hint.aggregation"));
-        s.add(FieldSpec.integer("wRegionSize", "OpenWorld.RegionSizeChunks", "mmomobscaling.ui.global.region_size")
-                .withHint("mmomobscaling.ui.hint.region_size"));
-        s.add(FieldSpec.number("wBandWidth", "OpenWorld.GroupDeltaBandWidth", "mmomobscaling.ui.global.band_width")
-                .withHint("mmomobscaling.ui.hint.band_width"));
-        s.add(FieldSpec.chance("wStatShare", LEAF_STAT_SHARE, "mmomobscaling.ui.global.stat_share")
-                .withHint("mmomobscaling.ui.hint.stat_share"));
-        s.add(FieldSpec.chance("wRarityBoost", LEAF_RARITY_BOOST, "mmomobscaling.ui.global.rarity_boost")
-                .withHint("mmomobscaling.ui.hint.rarity_boost"));
-        s.add(FieldSpec.tristate("wOnlyRaise", LEAF_ONLY_RAISE, "mmomobscaling.ui.global.only_raise")
-                .withHint("mmomobscaling.ui.hint.w_only_raise"));
         s.add(FieldSpec.header("wHdrParty", "mmomobscaling.ui.global.party_header"));
         s.add(FieldSpec.tristate("wPartyEnabled", LEAF_PARTY_ENABLED, "mmomobscaling.ui.global.party_enabled")
                 .withHint("mmomobscaling.ui.hint.w_party_enabled"));
@@ -2065,9 +1890,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         if (parent != null) append(sb, "parent " + parent);
         if (ws.getEnabled() != null && !ws.getEnabled()) append(sb, "OFF");
         if (ws.getRaritySpawnChance() != null) append(sb, "rarity " + num(ws.getRaritySpawnChance()));
-        if (ws.getOpenWorld() != null && ws.getOpenWorld().getPlayerScalingEnabled() != null) {
-            append(sb, "scaling " + (ws.getOpenWorld().getPlayerScalingEnabled() ? "on" : "off"));
-        }
         if (ws.getDifficulty() != null) {
             if (ws.getDifficulty().getFloor() != null) {
                 append(sb, "floor " + num(ws.getDifficulty().getFloor()));

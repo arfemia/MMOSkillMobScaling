@@ -385,8 +385,8 @@ public final class WorldSettingsConfig {
      * seed a brand-new owner file copies from the first time a save overrides a shipped/pack world
      * (see {@link MobScalingOwnerWriter#saveWorldFile}) - without it, a fresh owner file would carry
      * ONLY the handful of leaves the UI's form exposes, silently dropping everything else the shipped
-     * body authored (per-world HUD position/offsets/range/name-key-prefixes, {@code RegionSizeChunks},
-     * {@code $Comment}, ...). {@code null} when the id has no body at all.
+     * body authored (per-world HUD position/offsets/range/name-key-prefixes, {@code $Comment},
+     * ...). {@code null} when the id has no body at all.
      */
     @Nullable
     public JsonObject authoredRawJsonById(@Nullable String id) {
@@ -448,9 +448,8 @@ public final class WorldSettingsConfig {
      * One-time migration off the SHIPPED 1.0.1 schema: when the owner {@code mob-scaling.json}
      * still carries an inline {@code WorldOverrides[]} array, lift each entry into its own
      * {@code worlds/<sanitized-match>.json} (bare body; the legacy flat {@code Match} string
-     * becomes {@code "Where": {"Match": [...]}}, and the legacy top-level
-     * {@code PlayerScalingEnabled} moves into {@code OpenWorld.PlayerScalingEnabled} where the
-     * current schema keeps it), then STRIP the array (and its {@code $WorldOverridesComment}) from
+     * becomes {@code "Where": {"Match": [...]}}; every other key is carried as written, one nothing
+     * reads any more included, which {@link RetiredLeavesReport} names), then STRIP the array (and its {@code $WorldOverridesComment}) from
      * the owner file via an atomic sibling-preserving rewrite. An entry whose target file already
      * exists is skipped with a warning (never clobber). Idempotent: a second boot finds no array.
      *
@@ -501,14 +500,6 @@ public final class WorldSettingsConfig {
                 patterns.add(match);
                 where.add("Match", patterns);
                 body.add("Where", where);
-                // The current schema keeps the player-scaling toggle inside the OpenWorld group.
-                if (body.has("PlayerScalingEnabled")) {
-                    JsonObject ow = body.has("OpenWorld") && body.get("OpenWorld").isJsonObject()
-                            ? body.getAsJsonObject("OpenWorld") : new JsonObject();
-                    ow.add("PlayerScalingEnabled", body.get("PlayerScalingEnabled"));
-                    body.remove("PlayerScalingEnabled");
-                    body.add("OpenWorld", ow);
-                }
                 Path target = OwnerFiles.resolveFile(dir, match, WorldSettingsConfig::warn);
                 if (Files.exists(target)) {
                     warn("legacy WorldOverrides entry '" + match + "' NOT migrated: " + target

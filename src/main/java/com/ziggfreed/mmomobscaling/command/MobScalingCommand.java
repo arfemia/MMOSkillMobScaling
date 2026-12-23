@@ -29,11 +29,9 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
-import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.event.MobScalingEffectApplySystem;
-import com.ziggfreed.mmomobscaling.event.MobScalingPresenceSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingSpawnHook;
 import com.ziggfreed.common.ui.hud.HudPosition;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
@@ -41,8 +39,6 @@ import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
-import com.ziggfreed.mmomobscaling.scaling.RegionPowerTracker;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
 /**
@@ -59,14 +55,12 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *       registers OUTSIDE the zero-cost gate (a command carries no per-tick cost): disable scaling,
  *       run {@code /mobscaling purge} per world, then uninstall clean. Only LOADED mobs are swept;
  *       run it near the areas that matter (unloaded residue self-heals if the mod is re-enabled).</li>
- *   <li>{@code inspect} - report the difficulty inputs at the caller's position: their own
- *       power level, the world floor + kill-switch, the tracked region power scalar, and the two
- *       numbers a spawn HERE would resolve (the same {@code MobScalingSpawnHook.resolveSpawnScaling}
- *       read a spawn takes) on two lines: the place, which sets health and damage (a rarity then
- *       multiplies it before the curve is read), and the roll, the place plus what the nearby group
- *       adds, which rarity, affixes and casters roll at; then the plain-mob HP / outgoing-damage /
- *       incoming-taken stat curve the place resolves to (so an admin can confirm plain mobs scale), then
- *       the rarity spawn chance.</li>
+ *   <li>{@code inspect} - report the difficulty inputs at the caller's position: the world floor +
+ *       kill-switch, the zone's own floor and the distance bonus on it, how far from the world's spawn
+ *       point they stand, the difficulty a spawn HERE would resolve (the same
+ *       {@code MobScalingSpawnHook.resolveSpawnScaling} read a spawn takes; a rarity then multiplies it
+ *       before the curve is read), the plain-mob HP / outgoing-damage / incoming-taken stat curve it
+ *       resolves to (so an admin can confirm plain mobs scale), then the rarity spawn chance.</li>
  *   <li>{@code hud --hudTarget=<zone|inspector> --hudValue=<on|off|POSITION> [--hudOffsetX=<n>] [--hudOffsetY=<n>]} - LIVE-tune the two
  *       player-facing overlays: flip one on/off for everyone, or re-anchor it to a named corner
  *       preset with optional pixel offsets, applied to all online players without a reconnect.
@@ -377,46 +371,25 @@ public final class MobScalingCommand extends CommandBase {
                         MobScalingSpawnHook.resolveSpawnScaling(world, chunkX, chunkZ, spawn);
 
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.header"));
-                Double power = PlayerPowerReads.of(store, ref);
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.power")
-                        .param("power", power == null ? 0.0 : power));
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.world")
                         .param("floor", spawn.getDifficultyFloor())
                         .param("enabled", cfg.isEnabled() && spawn.isWorldScalingEnabled()));
-                // The layered floor breakdown: native zone (or the no-zone grid fallback), the
+                // The layered floor breakdown: native zone (or a dash where there is none), the
                 // mapping-layer base, and the distance-from-spawn escalation riding on it.
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.zone")
                         .param("zone", scaling.zoneName().isEmpty() ? "-" : scaling.zoneName())
                         .param("base", scaling.baseFloor())
                         .param("bonus", scaling.escalationBonus())
-                        .param("floor", scaling.effectiveFloor()));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.region")
-                        .param("power", scaling.regionPower())
-                        .param("mode", MobScalingPresenceSystem.mode(spawn).name())
-                        .param("tracked", RegionPowerTracker.get().trackedPlayers()));
-                // WHY the group delta did or did not apply: without this a zero delta is ambiguous between
-                // "no players tracked", "player scaling off in this world", and "inside the protected ring".
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.player_scaling")
-                        .param("applied", scaling.playerScalingApplied())
-                        .param("enabled", spawn.isPlayerScalingEnabled())
-                        .param("ring", spawn.getPlayerScalingStartRingBlocks())
-                        .param("inRing", scaling.insideStartRing())
+                        .param("floor", scaling.difficulty()));
+                player.sendMessage(Message.translation("mmomobscaling.command.inspect.distance")
                         .param("distance", scaling.distanceFromSpawn()));
-                // The spot's two numbers on two lines: the place (and, where the world lets the group's move reach
-                // them, what health and damage read instead), then what the group adds to what mobs roll.
-                SpawnDifficulty at = scaling.difficulty();
-                long sharePercent = Math.round(spawn.getGroupDeltaStatShare() * 100.0);
-                player.sendMessage(Math.round(at.stat() * 10.0) != Math.round(at.place() * 10.0)
-                        ? Message.translation("mmomobscaling.command.inspect.place_shared")
-                                .param("place", at.place()).param("stat", at.stat()).param("share", sharePercent)
-                        : Message.translation("mmomobscaling.command.inspect.place").param("place", at.place()));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.roll")
-                        .param("roll", at.roll()).param("bonus", at.groupDelta()));
+                player.sendMessage(Message.translation("mmomobscaling.command.inspect.place")
+                        .param("place", scaling.difficulty()));
                 // What a PLAIN (non-rarity, non-affix) hostile mob's HP / damage / tankiness curve
-                // resolves to here, at the difficulty health and damage read (a rarity multiplies the
+                // resolves to here (a rarity multiplies the
                 // difficulty the curve is read at; the inspector HUD shows a rolled mob's own numbers).
                 MobScaleResult plainCurve =
-                        MobScaleFold.plain(at.stat(), MobScaleResult.SCOPE_HOSTILE, spawn.statCurveModel());
+                        MobScaleFold.plain(scaling.difficulty(), MobScaleResult.SCOPE_HOSTILE, spawn.statCurveModel());
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.curve")
                         .param("hp", plainCurve.hpMult())
                         .param("out", plainCurve.outDmgMult())

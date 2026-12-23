@@ -1,6 +1,5 @@
 package com.ziggfreed.mmomobscaling.asset;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -30,7 +29,6 @@ import com.hypixel.hytale.codec.schema.SchemaContext;
 import com.hypixel.hytale.codec.schema.config.BooleanSchema;
 import com.hypixel.hytale.codec.schema.config.NumberSchema;
 import com.hypixel.hytale.codec.schema.config.ObjectSchema;
-import com.hypixel.hytale.codec.schema.config.StringSchema;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.ziggfreed.common.asset.OwnerLayerReader;
 import com.ziggfreed.common.loot.LootRef;
@@ -712,16 +710,11 @@ class MobScalingAssetCodecTest {
     }
 
     @Test
-    void schemaDeclaresTheNeutralMultiplierDefaultAndTheClosedAggregationModes() {
+    void schemaDeclaresTheNeutralMultiplierDefault() {
         ObjectSchema multipliers = RarityAsset.Multipliers.CODEC.toSchema(new SchemaContext());
         NumberSchema loot = (NumberSchema) multipliers.getProperties().get("Loot");
         assertEquals(Double.valueOf(1.0), loot.getDefault(),
                 "an absent multiplier leaf is the plain 1.0 baseline, and the exported schema must "
                         + "say so or the editor renders 0 and lies about the effective value");
-
-        ObjectSchema openWorld = MobScalingSettingsAsset.OpenWorld.CODEC.toSchema(new SchemaContext());
-        StringSchema mode = (StringSchema) openWorld.getProperties().get("AggregationMode");
-        assertArrayEquals(new String[] {"SOLO", "AVERAGE", "PEAK", "WEIGHTED", "DISABLED"}, mode.getEnum(),
-                "the five fold modes are the whole vocabulary, so the editor may offer a dropdown");
     }
 }

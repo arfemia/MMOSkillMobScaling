@@ -27,13 +27,11 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalat
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 
 /**
  * The open-world mob-scaling configuration, driven ENTIRELY by an asset codec
@@ -131,29 +129,13 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     // Effective (owner > store > jar) settings. The spawn-path reads are volatile so a value written on
     // the asset-load thread is visible on the world threads that read it per spawn.
     private volatile boolean enabled;
-    // Group-power delta may only raise a region's difficulty over the floor, never soften it. Spawn-path read.
-    private volatile boolean onlyRaiseDifficulty = true;
-    // Whether player/group-based scaling applies at all (default on). Spawn-path read (volatile);
-    // a world with PlayerScalingEnabled=false pins difficulty to the escalated floor.
-    private volatile boolean playerScalingEnabled = true;
-    // Protected radius around world spawn inside which the group delta never applies (its OWN knob, NOT the
-    // distance-escalation start radius). Spawn-path read, so volatile. 0 = no protected ring.
-    private volatile double playerScalingStartRingBlocks;
     private volatile double raritySpawnChance;
-    @Nonnull private String openWorldAggregationMode = "";
-    private int regionSizeChunks;
-    // Spawn-path reads (the group-delta resolve runs per spawn), so volatile like raritySpawnChance.
-    private volatile double groupDeltaBandWidth;
-    // The share of the group delta that also reaches health and damage (SpawnDifficulty.stat), held to [0, 1].
-    private volatile double groupDeltaStatShare;
-    // How much more often a spawn is special for the strongest group, as a share of the base chance, held to [0, 1].
-    private volatile double groupRarityChanceBoost;
     private volatile double difficultyMinCap;
     private volatile double difficultyMaxCap;
     // The world-baseline difficulty floor: the lowest-precedence floor under the zone/biome
     // Difficulty/*.json mappings. Spawn-path.
     private volatile double difficultyFloor;
-    // Distance escalation (spawn-path + presence reads, so volatile).
+    // Distance escalation (spawn-path reads, so volatile).
     private volatile boolean distanceEscalationEnabled;
     // The authored escalation origin, per axis; null = unset at every layer, and the resolver then reads
     // the world's own spawn point on that axis. There is no fail-safe number here on purpose: no number
@@ -384,25 +366,6 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         this.enabled = or(fold3(owner, store, jar, MobScalingSettingsAsset::getEnabled), false);
         double chance = or(fold3(owner, store, jar, MobScalingSettingsAsset::getRaritySpawnChance), 0.0);
         this.raritySpawnChance = Math.max(0.0, Math.min(1.0, chance)); // clamp: an unclamped chance is a footgun
-
-        // OpenWorld group (nested).
-        this.openWorldAggregationMode = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getAggregationMode), "");
-        this.regionSizeChunks = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getRegionSizeChunks), 0);
-        double band = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getGroupDeltaBandWidth), 0.0);
-        this.groupDeltaBandWidth = Math.max(0.0, band); // the engine expects a non-negative band
-        this.groupDeltaStatShare = SpawnDifficulty.share(or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getGroupDeltaStatShare), 0.0));
-        this.groupRarityChanceBoost = SpawnDifficulty.clampChanceBoost(or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getGroupRarityChanceBoost), 0.0));
-        this.onlyRaiseDifficulty = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getOnlyRaiseDifficulty), true);
-        this.playerScalingEnabled = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getOpenWorld, OpenWorld::getPlayerScalingEnabled), true);
-        this.playerScalingStartRingBlocks = Math.max(0.0, or(fold3(owner, store, jar,
-                MobScalingSettingsAsset::getOpenWorld, OpenWorld::getPlayerScalingStartRingBlocks), 0.0));
 
         // Difficulty group (nested; world-baseline floor + caps + the doubly-nested distance escalation).
         this.difficultyFloor = Math.max(0.0, or(
@@ -736,15 +699,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     // ---------------------------------------------------------------------
 
     public boolean isEnabled() { return enabled; }
-    @Override public boolean isOnlyRaiseDifficulty() { return onlyRaiseDifficulty; }
-    @Override public boolean isPlayerScalingEnabled() { return playerScalingEnabled; }
-    @Override public double getPlayerScalingStartRingBlocks() { return playerScalingStartRingBlocks; }
     @Override public double getRaritySpawnChance() { return raritySpawnChance; }
-    @Nonnull public String getOpenWorldAggregationMode() { return openWorldAggregationMode; }
-    public int getRegionSizeChunks() { return regionSizeChunks; }
-    public double getGroupDeltaBandWidth() { return groupDeltaBandWidth; }
-    @Override public double getGroupDeltaStatShare() { return groupDeltaStatShare; }
-    @Override public double getGroupRarityChanceBoost() { return groupRarityChanceBoost; }
     /** GLOBAL view of the per-world kill-switch: the folded {@code Enabled} (systems gate at setup). */
     @Override public boolean isWorldScalingEnabled() { return enabled; }
     /** The GLOBAL world-baseline difficulty floor ({@code Difficulty.Floor}). */
