@@ -35,12 +35,28 @@
       "Heading": "mmomobscaling.form.rarity.heading.strength",
       "Fields": [
         {
-          "Path": "DifficultyMultiplier",
+          "Path": "Rank",
+          "Kind": "Whole",
+          "Label": "mmomobscaling.form.rarity.rank",
+          "Hint": "mmomobscaling.form.rarity.rank.hint",
+          "Min": 0,
+          "Max": 1000
+        },
+        {
+          "Path": "Step.Health",
           "Kind": "Number",
-          "Label": "mmomobscaling.form.rarity.difficulty_mult",
-          "Hint": "mmomobscaling.form.rarity.difficulty_mult.hint",
-          "Min": 0.01,
-          "Max": 100
+          "Label": "mmomobscaling.form.rarity.step_health",
+          "Hint": "mmomobscaling.form.rarity.step_health.hint",
+          "Min": 0.25,
+          "Max": 10
+        },
+        {
+          "Path": "Step.Hits",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.rarity.step_hits",
+          "Hint": "mmomobscaling.form.rarity.step_hits.hint",
+          "Min": 0.25,
+          "Max": 10
         },
         {
           "Path": "Multipliers.Loot",

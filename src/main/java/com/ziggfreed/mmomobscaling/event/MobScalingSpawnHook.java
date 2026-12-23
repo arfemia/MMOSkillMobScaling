@@ -59,8 +59,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *
  * <p><b>Difficulty scope:</b> one number, the PLACE's: the LAYERED floor (native zone &gt; biome &gt; the
  * per-world/global {@code Difficulty.Floor} baseline, via {@link ZoneDifficultyResolver}) plus the
- * distance-from-spawn escalation. What a mob rolls and what its health and damage read are the same number,
- * whoever stands nearby (see {@link #resolveSpawnScaling}), resolved by the roll system on its tick.
+ * distance-from-spawn escalation. It decides what a mob may roll, whoever stands nearby (see
+ * {@link #resolveSpawnScaling}), resolved by the roll system on its tick; its health and damage read none of it.
  * The whole body is one defensive try/catch so a throw never breaks chunk loading.
  */
 public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
@@ -179,8 +179,7 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
 
     /**
      * One fully-resolved spawn-scaling read: the spot's difficulty (the escalated, cap-clamped floor: what a
-     * mob's rarity, variant, affixes and casters roll at, and what its health and damage read), the
-     * escalation-boosted rarity spawn chance, and the diagnostic breakdown ({@code /mobscaling inspect} prints
+     * mob's rarity, variant, affixes and casters roll at), the escalation-boosted rarity spawn chance, and the diagnostic breakdown ({@code /mobscaling inspect} prints
      * every field so owners can see exactly which layer produced a number).
      */
     public record SpawnScaling(double difficulty, double raritySpawnChance, @Nonnull String zoneName,

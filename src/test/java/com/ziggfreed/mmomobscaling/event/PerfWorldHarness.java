@@ -31,15 +31,16 @@ import com.ziggfreed.mmomobscaling.asset.VariantAsset;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
+import com.ziggfreed.mmomobscaling.scaling.MobStrength;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.variant.VariantRoster;
 
 /**
  * The W slice's timing harness for a mob's spawn roll (perf round 2, Dec 13): the pure half of
  * {@link MobScalingRollSystem}'s roll on the shipped rarities, variant and affixes (the seeded draw, the forced
- * tier, the rarity, variant and affix picks, the fold and the decorated name), with the family gate read on the
+ * tier, the rarity, variant and affix picks, the strength and the decorated name), with the family gate read on the
  * role name alone (the native NPCGroup half needs the engine). The ECS half (the stamp, the health modifier, the
  * effects) is not measured here.
  *
@@ -58,10 +59,8 @@ class PerfWorldHarness {
             "Ward_Void", "Ward_Water"};
     private static final String[] ROLES = {"Spider_Cave", "Skeleton_Fighter", "Trork_Warrior", "Wolf_Black",
             "Goblin_Scrapper", "Spider_Broodmother", "Zombie", "Bear_Grizzly"};
-    /** A test curve and rails, never the shipped numbers: the fold's cost does not depend on them. */
-    private static final MobScaleFold.DifficultyStatCurve CURVE =
-            new MobScaleFold.DifficultyStatCurve(0.05, 0.85, 0.2, 1.3, 20.0, 60.0);
-    private static final MobScaleFold.Clamps CLAMPS = new MobScaleFold.Clamps(0.1, 0.5, 0.5, 4.0);
+    /** A test pace, never the shipped numbers: the product's cost does not depend on it. */
+    private static final Pace PACE = new Pace(1.5, 1.25);
 
     @Test
     void spawnRollOnTheShippedRosters() throws Exception {
@@ -99,7 +98,7 @@ class PerfWorldHarness {
         out.append("Mob Scaling spawn roll, pure half (shipped rosters: ").append(rarities.size()).append(" rarities, ")
                 .append(variants.size()).append(" variant, ").append(affixes.size()).append(" affixes)\n");
         out.append(String.format(Locale.ROOT, "%-34s %12s%n", "step", "per spawn us"));
-        out.append(String.format(Locale.ROOT, "%-34s %12.3f%n", "seed+forced+pick x3+fold+name", perRollNs / 1000.0));
+        out.append(String.format(Locale.ROOT, "%-34s %12.3f%n", "seed+forced+pick x3+strength+name", perRollNs / 1000.0));
         out.append(String.format(Locale.ROOT, "%-34s %12d%n", "rolls timed", runs));
         report(out.toString());
     }
@@ -117,8 +116,7 @@ class PerfWorldHarness {
         Rarity rarity = RarityRoster.strongerOf(rolled, forced);
         Variant variant = variantRoster.pick(difficulty, rarity != null ? rarity.id() : "", 1.0, rng, variantEligible);
         List<Affix> picked = affixRoster.pick(difficulty, rarity, variant, 0, a -> true, rng);
-        MobScaleResult result = MobScaleFold.fold(rarity, variant, picked, difficulty, MobScaleResult.SCOPE_HOSTILE, CURVE,
-                CLAMPS);
+        MobScaleResult result = MobStrength.of(PACE, rarity, variant, picked, difficulty, MobScaleResult.SCOPE_HOSTILE);
         Message name = (rarity != null || variant != null) ? MobScalingRollSystem.decoratedName(base, rarity, variant)
                 : base;
         return 1L + picked.size() + (long) result.hpMult() + (name == base ? 0 : 1);

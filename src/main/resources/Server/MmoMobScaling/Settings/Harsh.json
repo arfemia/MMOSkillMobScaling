@@ -1,0 +1,8 @@
+{
+  "$Comment": "HARSH preset: every monster has a quarter more health than the base game's and hits a fifth harder. It sets Pace alone; every other setting comes from Default.json beside it, and rarities and variants add their own steps on top. Pick it on the /mobscaling ui page, with /mobscaling preset, or by setting ActivePreset to Harsh in mods/MmoMobScaling/mob-scaling.json. A Pace number in that file wins over a preset's; picking a preset in game takes it out.",
+  "Name": "Harsh",
+  "Pace": {
+    "Health": 1.25,
+    "Damage": 1.2
+  }
+}

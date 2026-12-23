@@ -47,6 +47,8 @@ import com.ziggfreed.mmomobscaling.config.ScalingContentValidator;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
+import com.ziggfreed.mmomobscaling.scaling.Step;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 import com.ziggfreed.common.icon.IconSpec;
@@ -146,8 +148,6 @@ class MobScalingAssetCodecTest {
     void decodesShippedEpicRarity() throws Exception {
         RarityAsset asset = decode("/Server/MmoMobScaling/Rarities/Epic.json", RarityAsset.CODEC);
         Rarity r = asset.toRarity();
-        assertTrue(r.difficultyMultiplier() > 1.0,
-                "DifficultyMultiplier decodes and a rollable tier reads the curve further along than a plain mob");
         assertEquals(25.0, r.weight(), 1e-9, "Weight");
         assertEquals(25.0, r.minDifficulty(), 1e-9, "MinDifficulty");
         assertEquals(2, r.affixSlots(), "AffixSlots");
@@ -166,7 +166,6 @@ class MobScalingAssetCodecTest {
         Variant v = decode("/Server/MmoMobScaling/Variants/Horrific.json", VariantAsset.CODEC).toVariant();
         assertEquals(0.15, v.chance(), 1e-9, "Roll.Chance");
         assertEquals(20.0, v.minDifficulty(), 1e-9, "Roll.MinDifficulty");
-        assertTrue(v.difficultyMultiplier() >= 1.0, "DifficultyMultiplier decodes; an overlay never softens its base");
         assertTrue(v.allowsAffix("venomous"), "the variant grants its unique affix");
         assertTrue(!v.familyFilter().isUnrestricted(), "the Families block makes it restricted");
         assertTrue(v.familyFilter().allowGroups().contains("Spiders"), "AllowGroups decoded");
@@ -210,8 +209,6 @@ class MobScalingAssetCodecTest {
         RarityAsset asset = decodeJson("{ \"Name\": \"fixture_plain\", \"Roll\": { \"Weight\": 1 } }",
                 RarityAsset.CODEC);
         assertTrue(!asset.toRarity().familyFilter().hasForce(), "no Families block -> nothing forced");
-        assertEquals(1.0, asset.toRarity().difficultyMultiplier(), 1e-9,
-                "an absent DifficultyMultiplier is the plain 1.0 (the tier reads the curve where a plain mob does)");
     }
 
     @Test
@@ -240,46 +237,21 @@ class MobScalingAssetCodecTest {
     }
 
     @Test
-    void theShippedLadderIncreasesInDifficultyMultiplier() throws Exception {
-        // A relative-ordering invariant, not a number: the roster orders tiers by DifficultyMultiplier
+    void theShippedLadderClimbsByRank() throws Exception {
+        // A relative-ordering invariant, not a number: the roster orders tiers by Rank
         // (forced-tier resolution, the ladder position other mods read), so the shipped ladder must climb.
         Rarity rare = decode("/Server/MmoMobScaling/Rarities/Rare.json", RarityAsset.CODEC).toRarity();
         Rarity epic = decode("/Server/MmoMobScaling/Rarities/Epic.json", RarityAsset.CODEC).toRarity();
         Rarity legendary = decode("/Server/MmoMobScaling/Rarities/Legendary.json", RarityAsset.CODEC).toRarity();
         Rarity boss = decode("/Server/MmoMobScaling/Rarities/Boss.json", RarityAsset.CODEC).toRarity();
-        assertTrue(rare.difficultyMultiplier() > 1.0, "rare reads the curve past a plain mob");
         assertTrue(epic.compareStrength(rare) > 0, "epic outranks rare");
         assertTrue(legendary.compareStrength(epic) > 0, "legendary outranks epic");
         assertTrue(boss.compareStrength(legendary) > 0, "the forced boss tier is the strongest, so it wins a force tie");
     }
 
     @Test
-    void perStatMultipliersAreNotLeavesAndAFileStillAuthoringThemFoldsOnItsDifficultyMultiplier() throws Exception {
-        // Hp / OutDamage / InDamage, and Xp (kill XP follows the mob's maximum health), are not declared under
-        // Multipliers: the codec skips them as unknown keys (the server's own "Unused key(s)" load warning names
-        // the file and the key), the reward leaf beside them still decodes, and the tier folds on whatever
-        // DifficultyMultiplier it authors.
-        RarityAsset legacy = decodeJson("""
-                { "Name": "fixture_legacy", "Roll": { "Weight": 1 },
-                  "DifficultyMultiplier": 1.5,
-                  "Multipliers": { "Hp": 2.2, "OutDamage": 1.9, "Loot": 1.5, "Xp": 1.3 } }
-                """, RarityAsset.CODEC);
-        Rarity r = legacy.toRarity();
-        assertEquals(1.5, r.difficultyMultiplier(), 1e-9, "the tier folds on its DifficultyMultiplier");
-        assertEquals(1.5, r.lootMult(), 1e-9, "the reward leaf beside the unknown keys still decodes");
-
-        VariantAsset legacyVariant = decodeJson("""
-                { "Name": "fixture_legacy_variant", "Roll": { "Chance": 0.1 },
-                  "Multipliers": { "InDamage": 0.9, "Loot": 1.3 } }
-                """, VariantAsset.CODEC);
-        assertEquals(1.0, legacyVariant.toVariant().difficultyMultiplier(), 1e-9,
-                "an unknown per-stat key never becomes a difficulty multiplier - there is no honest conversion");
-        assertEquals(1.3, legacyVariant.toVariant().lootMult(), 1e-9, "the reward leaf beside it still decodes");
-    }
-
-    @Test
     void rarityWithoutNameColorFallsBackToWhite() {
-        Rarity plain = new Rarity("test", "", 1, 0, 1, 1, 0, null, java.util.List.of("*"));
+        Rarity plain = new Rarity("test", "", 1, 0, 10, Step.NONE, 1, 0, null, java.util.List.of("*"));
         assertEquals("", plain.nameColor(), "convenience constructor leaves NameColor empty");
         assertEquals(Rarity.DEFAULT_NAME_COLOR, plain.displayColor(), "empty NameColor renders white");
     }
@@ -597,7 +569,7 @@ class MobScalingAssetCodecTest {
 
     @Test
     void affixWithoutIconHasNoIcon() {
-        Affix plain = new Affix("x", "", "", null, 1, 0, java.util.List.of("*"), 0, 0, 0,
+        Affix plain = new Affix("x", "", "", null, 1, 0, java.util.List.of("*"),
                 Affix.KIND_STAT, null, false);
         assertTrue(!plain.hasIcon(), "the pre-icon convenience constructor yields no icon");
         assertNull(plain.iconItemId(), "no item id");
@@ -680,13 +652,13 @@ class MobScalingAssetCodecTest {
     @Test
     void keyedConfigFoldIsCaseInsensitive() {
         RarityConfig cfg = RarityConfig.getInstance();
-        Rarity epic = new Rarity("Epic", "", 25, 25, 1.8, 1.5, 2, "aura", java.util.List.of("*"));
+        Rarity epic = new Rarity("Epic", "", 25, 25, 20, Step.NONE, 1.5, 2, "aura", java.util.List.of("*"));
         cfg.mergePackLayer(Map.of("Epic", epic));
         assertNotNull(cfg.resolve("epic"), "ids are lower-cased by the fold");
-        assertEquals(1.8, cfg.resolve("EPIC").difficultyMultiplier(), 1e-9, "resolve is case-insensitive");
+        assertEquals(1.5, cfg.resolve("EPIC").lootMult(), 1e-9, "resolve is case-insensitive");
 
         AffixConfig acfg = AffixConfig.getInstance();
-        Affix armored = new Affix("Armored", "", "", "eff", 3, 5, java.util.List.of("*"), 0, 0, 0, Affix.KIND_STAT, null, true);
+        Affix armored = new Affix("Armored", "", "", "eff", 3, 5, java.util.List.of("*"), Affix.KIND_STAT, null, true);
         acfg.mergePackLayer(Map.of("Armored", armored));
         assertNotNull(acfg.resolve("armored"), "affix fold lower-cases too");
     }
@@ -706,6 +678,37 @@ class MobScalingAssetCodecTest {
     private static <T extends JsonAsset<String>> T decodeJson(String json, AssetBuilderCodec<String, T> codec)
             throws Exception {
         return codec.decodeJson(RawJsonReader.fromJsonString(json), new ExtraInfo());
+    }
+
+    @Test
+    void thePaceStepAndRankGroupsDecodeAndTheirAbsentLeavesReadAsTheSchemaSays() throws Exception {
+        // FIXTURE assets, never the shipped numbers.
+        MobScalingSettingsAsset settings = decodeJson("{ \"Pace\": { \"Health\": 1.5 } }", MobScalingSettingsAsset.CODEC);
+        assertEquals(1.5, settings.getPace().getHealth(), 1e-9, "Pace.Health");
+        assertNull(settings.getPace().getDamage(), "an unwritten leaf stays absent, so the fold reads the layer under it");
+        WorldSettings world = WorldSettings.CODEC.decodeJson(
+                RawJsonReader.fromJsonString("{ \"Pace\": { \"Damage\": 1.25 } }"), new ExtraInfo());
+        assertEquals(new Pace(1.5, 1.25), MobScalingConfig.overlayPace(world.getPace(),
+                MobScalingConfig.overlayPace(settings.getPace(), Pace.BASE_GAME)), "a world file lays its own leaf over the server's");
+
+        Rarity tier = decodeJson("{ \"Rank\": 7, \"Step\": { \"Health\": 2.5 } }", RarityAsset.CODEC).toRarity("fixture");
+        assertEquals(7, tier.rank(), "Rank");
+        assertEquals(new Step(2.5, 1.0), tier.step(), "a step's missing leaf adds nothing");
+        Rarity bare = decodeJson("{ \"Roll\": { \"Weight\": 1 } }", RarityAsset.CODEC).toRarity("fixture_bare");
+        assertEquals(Step.NONE, bare.step(), "no Step group is a plain monster's strength");
+        assertTrue(bare.compareStrength(tier) < 0, "a tier with no Rank sorts under a ranked one");
+        assertEquals(new Step(1.0, 1.5),
+                decodeJson("{ \"Step\": { \"Hits\": 1.5 } }", VariantAsset.CODEC).toVariant("fixture").step(), "a variant's Step");
+
+        assertNeutralDefaults(MobScalingSettingsAsset.Pace.CODEC.toSchema(new SchemaContext()), "Health", "Damage");
+        assertNeutralDefaults(StepLeaves.CODEC.toSchema(new SchemaContext()), "Health", "Hits");
+    }
+
+    private static void assertNeutralDefaults(@Nonnull ObjectSchema group, @Nonnull String... leaves) {
+        for (String leaf : leaves) {
+            assertEquals(Double.valueOf(1.0), ((NumberSchema) group.getProperties().get(leaf)).getDefault(),
+                    leaf + " declares the 1 an unwritten one plays as");
+        }
     }
 
     @Test

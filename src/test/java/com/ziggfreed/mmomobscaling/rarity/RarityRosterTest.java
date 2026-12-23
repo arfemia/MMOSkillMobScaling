@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
 
 import com.ziggfreed.common.util.SplitMix64;
+import com.ziggfreed.mmomobscaling.scaling.Step;
 
 /**
  * Determinism + band-gating tests for {@link RarityRoster}. Uses hand-built {@link Rarity} tiers (no codec)
@@ -21,7 +22,7 @@ class RarityRosterTest {
     private static final Predicate<Rarity> ANY = r -> true;
 
     private static Rarity rarity(String id, double weight, double minDiff) {
-        return new Rarity(id, "", weight, minDiff, 1, 1, 0, null, List.of("*"));
+        return new Rarity(id, "", weight, minDiff, 10, Step.NONE, 1, 0, null, List.of("*"));
     }
 
     /** The shipped starter ladder shape (boss has weight 0 -> not rollable). */
@@ -116,17 +117,17 @@ class RarityRosterTest {
     // Forced-tier targeting (Families.ForceGroups / Families.ForceRoles)
     // ---------------------------------------------------------------------
 
-    /** Fixture tiers whose difficulty multipliers are authored HERE purely to order them weakest -> strongest. */
-    private static Rarity tier(String id, double weight, double minDiff, double difficultyMultiplier) {
-        return new Rarity(id, "", weight, minDiff, difficultyMultiplier, 1, 0, null, List.of("*"));
+    /** Fixture tiers whose ranks are authored HERE purely to order them weakest -> strongest. */
+    private static Rarity tier(String id, double weight, double minDiff, int rank) {
+        return new Rarity(id, "", weight, minDiff, rank, Step.NONE, 1, 0, null, List.of("*"));
     }
 
     private static RarityRoster strengthLadder() {
         return RarityRoster.build(List.of(
-                tier("weak", 70, 0, 1.5),
-                tier("mid", 25, 0, 2.0),
-                tier("strong", 5, 0, 3.0),
-                tier("offladder", 0, 0, 4.0)));
+                tier("weak", 70, 0, 10),
+                tier("mid", 25, 0, 20),
+                tier("strong", 5, 0, 30),
+                tier("offladder", 0, 0, 40)));
     }
 
     // ---------------------------------------------------------------------
@@ -158,11 +159,11 @@ class RarityRosterTest {
         // middle must not silently redefine what every number above it meant.
         RarityRoster before = strengthLadder();
         RarityRoster after = RarityRoster.build(List.of(
-                tier("weak", 70, 0, 1.5),
-                tier("mid", 25, 0, 2.0),
-                tier("inserted", 10, 0, 2.5),
-                tier("strong", 5, 0, 3.0),
-                tier("offladder", 0, 0, 4.0)));
+                tier("weak", 70, 0, 10),
+                tier("mid", 25, 0, 20),
+                tier("inserted", 10, 0, 25),
+                tier("strong", 5, 0, 30),
+                tier("offladder", 0, 0, 40)));
         assertEquals(2, before.tierOf("mid"));
         assertEquals(2, after.tierOf("mid"), "everything below the insert keeps its place");
         assertEquals(3, after.tierOf("inserted"));

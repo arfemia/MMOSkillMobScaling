@@ -8,18 +8,17 @@ import javax.annotation.Nullable;
 
 import com.ziggfreed.common.loot.LootRef;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
+import com.ziggfreed.mmomobscaling.scaling.Step;
 
 /**
  * A resolved mob RARITY tier (the runtime model decoded from a {@code Server/MmoMobScaling/Rarities/*.json}
  * {@link com.ziggfreed.mmomobscaling.asset.RarityAsset}). Immutable, pure data - no engine coupling - so it
  * is unit-testable and safe to read off the frozen spawn path.
  *
- * <p>{@link #difficultyMultiplier} is what the tier IS in the fold: the difficulty curve is evaluated at
- * {@code zoneDifficulty * difficultyMultiplier} ({@code com.ziggfreed.mmomobscaling.scaling.MobScaleFold}),
- * so a tier's premium over a plain mob is a near-constant ratio across the whole band rather than a stat
- * multiplier that every clamp erodes. The tier carries no per-stat multipliers of its own; {@link #lootMult}
- * (the loot pass count) is the reward half, and kill XP follows the mob's maximum health, which the tier
- * already raises. {@link #auraEffectId} is a native {@code EntityEffect} (e.g. {@code Mmoscaling_Aura_Epic}) applied via {@code addInfiniteEffect} - the
+ * <p>{@link #step} is what the tier adds to a mob's health and hits, the same wherever it spawns
+ * ({@code com.ziggfreed.mmomobscaling.scaling.MobStrength} multiplies it onto the owner's pace). {@link #rank} is its
+ * place on the ladder ({@link #compareStrength}). {@link #lootMult} (the loot pass count) is the reward half, and kill
+ * XP follows the mob's maximum health, which the tier already raises. {@link #auraEffectId} is a native {@code EntityEffect} (e.g. {@code Mmoscaling_Aura_Epic}) applied via {@code addInfiniteEffect} - the
  * native-asset-first visual channel, zero Java.
  *
  * <p>{@link #loot} is everything this tier hands over when a mob wearing it dies: the shared
@@ -44,7 +43,8 @@ public record Rarity(
         @Nonnull String displayNameKey,
         double weight,
         double minDifficulty,
-        double difficultyMultiplier,
+        @Nullable Integer rank,
+        @Nonnull Step step,
         double lootMult,
         int affixSlots,
         @Nullable String auraEffectId,
@@ -63,10 +63,10 @@ public record Rarity(
 
     /** Convenience constructor for a tier that decorates the mob's display name (the default). */
     public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes,
             @Nonnull String nameColor, @Nonnull FamilyFilter familyFilter, @Nullable LootRef loot) {
-        this(id, displayNameKey, weight, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, nameColor, familyFilter, loot, true);
     }
 
@@ -76,9 +76,9 @@ public record Rarity(
      * eligible; {@link #loot} = none).
      */
     public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes) {
-        this(id, displayNameKey, weight, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, "", FamilyFilter.ALLOW_ALL, null);
     }
 
@@ -87,19 +87,19 @@ public record Rarity(
      * ({@link FamilyFilter#ALLOW_ALL}; {@link #loot} = none).
      */
     public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes,
             @Nonnull String nameColor) {
-        this(id, displayNameKey, weight, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, nameColor, FamilyFilter.ALLOW_ALL, null);
     }
 
     /** Convenience constructor with a display colour + family filter but no death loot. */
     public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes,
             @Nonnull String nameColor, @Nonnull FamilyFilter familyFilter) {
-        this(id, displayNameKey, weight, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, nameColor, familyFilter, null);
     }
 
@@ -107,14 +107,19 @@ public record Rarity(
      * Ordering scalar for "which tier is stronger", used wherever two tiers must be compared outside the
      * weighted roll (the {@code ForceGroups}/{@code ForceRoles} resolution: highest forced tier wins, and a
      * normal roll only replaces a forced tier when it is stronger still) and for the ladder position
-     * {@code RarityRoster.tierOf} publishes. Derived from the authored {@link #difficultyMultiplier} rather
-     * than {@code minDifficulty}, because an off-ladder tier (weight 0, e.g. a boss tier) carries no
-     * meaningful band. Ties break on id - a total, content-determined order that never depends on map
+     * {@code RarityRoster.tierOf} publishes. It is the authored {@code Rank}, never the {@link #step} or the
+     * {@code minDifficulty}: a boss tier outranks every rolled tier whatever its step, and an off-ladder tier
+     * (weight 0) carries no meaningful band. A tier with no {@code Rank} reads 0, under every ranked one (the
+     * content audit names it). Ties break on id - a total, content-determined order that never depends on map
      * iteration.
      */
     public int compareStrength(@Nonnull Rarity other) {
-        int cmp = Double.compare(this.difficultyMultiplier, other.difficultyMultiplier);
+        int cmp = Integer.compare(rankOrZero(this), rankOrZero(other));
         return cmp != 0 ? cmp : this.id.compareTo(other.id);
+    }
+
+    private static int rankOrZero(@Nonnull Rarity rarity) {
+        return rarity.rank == null ? 0 : rarity.rank;
     }
 
     /** The authored HUD/name display colour ({@code #rrggbb}); {@link #DEFAULT_NAME_COLOR} when unset. */

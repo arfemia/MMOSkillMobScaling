@@ -12,8 +12,6 @@ $ZT = "../Common/ZigType.ui";
 
 @InspectRarityStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #ffffff, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
 
-@InspectLevelStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #b7b8b9, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
-
 @InspectHpTextStyle = (FontSize: $ZT.@ZigFontMicro, TextColor: #eceff1, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Center, VerticalAlignment: Center);
 
 @InspectAffixStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #b7b8b9, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
@@ -80,7 +78,7 @@ Group {
 
       Group #MmoscalingInspectPortraitGap { Anchor: (Width: 6); }
 
-      // RIGHT column: name / rarity+difficulty / HP bar.
+      // RIGHT column: name / variant and rarity tags / HP bar.
       Group #MmoscalingInspectInfo {
         FlexWeight: 1;
         LayoutMode: Top;
@@ -109,12 +107,6 @@ Group {
             Anchor: (Height: 16);
             Padding: (Right: 8);
             Style: @InspectRarityStyle;
-          }
-
-          Label #MmoscalingInspectLevel {
-            Text: "";
-            Anchor: (Height: 16);
-            Style: @InspectLevelStyle;
           }
         }
 

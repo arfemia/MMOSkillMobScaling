@@ -106,7 +106,7 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
     }
 
     // ---------------------------------------------------------------------
-    // Zone difficulty overlay
+    // Zone overlay
     // ---------------------------------------------------------------------
 
     private void tickZoneHud(@Nonnull Player player, @Nonnull PlayerRef playerRef,
@@ -148,15 +148,15 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         boolean visible = playerWantsVisible && cfg.isEnabled()
                 && spawn.isWorldScalingEnabled() && spawn.isZoneHudEnabled();
         if (!visible) {
-            hud.pushUpdate(spawn, 0.0, false, "", "");
+            hud.pushUpdate(spawn, false, "", "");
             return;
         }
         int chunkX = ChunkUtil.chunkCoordinate(transform.getPosition().x);
         int chunkZ = ChunkUtil.chunkCoordinate(transform.getPosition().z);
         MobScalingSpawnHook.SpawnScaling scaling = MobScalingSpawnHook.resolveSpawnScaling(
                 world, chunkX, chunkZ, spawn);
-        // The difficulty of the spot, and the location line and name-key prefixes of the world's own view.
-        hud.pushUpdate(spawn, scaling.difficulty(), true, scaling.zoneName(), scaling.biomeName());
+        // The zone and biome of the spot, under the location switch and name-key prefixes of the world's own view.
+        hud.pushUpdate(spawn, true, scaling.zoneName(), scaling.biomeName());
     }
 
     // ---------------------------------------------------------------------
@@ -240,13 +240,9 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         Rarity rarity = null;
         Variant variant = null;
         List<Affix> affixes = List.of();
-        double difficulty = 0.0;
-        boolean scaled = false;
         MobScaleResult result = ScaledMobComponent.scaleOf(
                 store.getComponent(target, ScaledMobComponent.getComponentType()));
         if (result != null) {
-            scaled = true;
-            difficulty = result.difficulty();
             if (result.hasRarity()) {
                 rarity = RarityConfig.getInstance().resolve(result.rarityId());
             }
@@ -266,7 +262,7 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         }
 
         return new MobInspectorHud.TargetSnapshot(
-                targetKey(store, target), name, rarity, variant, affixes, difficulty, scaled,
+                targetKey(store, target), name, rarity, variant, affixes,
                 health.get(), health.getMax(), modelRole);
     }
 

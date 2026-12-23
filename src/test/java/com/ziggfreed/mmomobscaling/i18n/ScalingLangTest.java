@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import com.ziggfreed.common.i18n.ShippedLocales;
 import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
+import com.ziggfreed.mmomobscaling.scaling.Step;
 
 /**
  * Enforces the two lang invariants for this mod's {@code mmomobscaling.lang}: affix {@code .desc} values are
@@ -102,13 +103,13 @@ class ScalingLangTest {
         Rarity explicit = rarity("rare", "custom.rarity.key");
         assertEquals("custom.rarity.key", MobScalingTextUtil.rarityNameKey(explicit), "explicit key wins");
 
-        Affix affix = new Affix("armored", "", "", null, 1, 1, List.of("*"), 0, 0, 0, Affix.KIND_STAT, null, true);
+        Affix affix = new Affix("armored", "", "", null, 1, 1, List.of("*"), Affix.KIND_STAT, null, true);
         assertEquals("mmomobscaling.affix.armored.name", MobScalingTextUtil.affixNameKey(affix));
         assertEquals("mmomobscaling.affix.armored.desc", MobScalingTextUtil.affixDescKey(affix));
     }
 
     private static Rarity rarity(String id, String nameKey) {
-        return new Rarity(id, nameKey, 1, 1, 1, 1, 0, null, List.of("*"));
+        return new Rarity(id, nameKey, 1, 1, 10, Step.NONE, 1, 0, null, List.of("*"));
     }
 
     private static Map<String, String> loadLang() throws Exception {

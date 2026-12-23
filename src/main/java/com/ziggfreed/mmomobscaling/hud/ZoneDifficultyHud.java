@@ -12,11 +12,9 @@ import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.i18n.LocationNameResolver;
 
 /**
- * The ZONE DIFFICULTY overlay: a small always-on card naming the zone and the difficulty of the place a spawn
- * there resolves to (the same {@code MobScalingSpawnHook.resolveSpawnScaling} number {@code /mobscaling
- * inspect} reports, before any rarity multiplies it).
- * Driven by {@code MobScalingHudSystem} on a coarse throttle; hidden whenever mob scaling is off
- * for the world (the numbers would be meaningless). Its corner, its location line and the two
+ * The ZONE card: a small overlay naming the zone the player stands in, and the biome under an owner's own biome names.
+ * Driven by {@code MobScalingHudSystem} on a coarse throttle; hidden where there is no zone to name and whenever mob
+ * scaling is off for the world. Its corner, its location line and the two
  * name-key prefixes are read off the PER-WORLD settings view the system hands it, so an instance may
  * author its own.
  *
@@ -34,9 +32,14 @@ public final class ZoneDifficultyHud extends ScalingHud {
      */
     public static final String SURFACE = "Mmoscaling_Zone_Difficulty";
 
-    /** Panel size in pixels - must match {@code #MmoscalingZonePanel} in the {@code .ui} (native frame). */
+    /** Panel width in pixels - must match {@code #MmoscalingZonePanel} in the {@code .ui} (native frame). */
     private static final int PANEL_WIDTH_PX = 320;
-    private static final int PANEL_HEIGHT_PX = 92;
+
+    /** The card's height with the zone's name alone: 2x10 vertical frame padding + the 20 title line. */
+    private static final int PANEL_BASE_HEIGHT_PX = 40;
+
+    /** The biome line under it ({@code #MmoscalingZoneName}), counted only when it shows. */
+    private static final int BIOME_LINE_PX = 16;
 
     /** Zone data moves slowly (a zone or chunk crossed), so a coarse cadence is plenty. */
     private static final long UPDATE_INTERVAL_MS = 1000L;
@@ -44,6 +47,9 @@ public final class ZoneDifficultyHud extends ScalingHud {
     /** Last pushed render state; an identical recompute skips the packet. */
     @Nullable
     private volatile String lastState;
+
+    /** The card's height as last anchored, so every anchor push keeps the frame fitting its lines. */
+    private volatile int panelHeightPx = PANEL_BASE_HEIGHT_PX;
 
     public ZoneDifficultyHud(@Nonnull PlayerRef playerRef) {
         super(playerRef, HUD_KEY);
@@ -77,7 +83,7 @@ public final class ZoneDifficultyHud extends ScalingHud {
 
     @Override
     protected int panelHeight() {
-        return PANEL_HEIGHT_PX;
+        return panelHeightPx;
     }
 
     @Override
@@ -89,59 +95,52 @@ public final class ZoneDifficultyHud extends ScalingHud {
     protected void build(@Nonnull UICommandBuilder cmd) {
         cmd.append("Hud/MmoscalingZoneHud.ui");
         applyConfiguredPosition(cmd);
-        // The title (the zone name) + all data rows are set on the first data push; start hidden so the
+        // The title (the zone name) + the biome line are set on the first data push; start hidden so the
         // authored placeholder text never flashes.
         cmd.set("#MmoscalingZonePanel.Visible", false);
     }
 
     /**
      * Push the zone readout. {@code settings} is the view of the world the player stands in: its
-     * {@code ZoneHud.ShowLocationName} decides whether the card names the location at all and its two
-     * name-key prefixes decide how the zone and biome names resolve. {@code visible} false (mob
-     * scaling off for this world, or the HUD admin-disabled) hides the whole card. The zone name is the card's title (the generic title
-     * when the location is off or there is no zone); the biome sub-line shows only under an authored
-     * biome key family ({@link LocationNameResolver#biomeName}), so the shipped blank prefix shows the
-     * zone alone rather than a raw biome id. Skips the packet when nothing changed since the last push.
+     * {@code ZoneHud.ShowLocationName} decides whether the card may name the location at all and its two name-key
+     * prefixes decide how the zone and biome names resolve. The zone's name is all the card has to say, so it hides
+     * where there is no zone or the names are switched off, as it does for {@code visible} false (mob scaling off for
+     * this world, or the HUD admin-disabled). The biome sub-line shows only under an authored biome key family
+     * ({@link LocationNameResolver#biomeName}), so the shipped blank prefix shows the zone alone rather than a raw
+     * biome id. Skips the packet when nothing changed since the last push.
      */
-    public void pushUpdate(@Nonnull SpawnScalingSettings settings, double difficulty, boolean visible,
+    public void pushUpdate(@Nonnull SpawnScalingSettings settings, boolean visible,
             @Nonnull String zoneName, @Nonnull String biomeName) {
         markPushed();
 
-        long difficultyRounded = Math.round(difficulty);
-        boolean showLocation = settings.isZoneShowLocationName();
-        boolean hasLocation = showLocation && (!zoneName.isBlank() || !biomeName.isBlank());
-        // The friendly-name lang-key prefixes are config, so a reload (or a world-file edit) could change
-        // the rendered location under unchanged ids; fold them into the skip-cache key so the next tick
-        // repaints after one.
+        // Both names are CLIENT-resolved (nested Messages, never pre-resolved Strings): the zone through the base
+        // game's own "server.map.region.<id>" keys, the biome only through an owner's own key family.
         String zonePrefix = settings.getZoneNameKeyPrefix();
         String biomePrefix = settings.getBiomeNameKeyPrefix();
-        String state = visible + "|" + difficultyRounded + "|" + hasLocation + "|" + zoneName + "|" + biomeName + "|"
-                + zonePrefix + "|" + biomePrefix;
+        Message zone = visible && settings.isZoneShowLocationName()
+                ? LocationNameResolver.zoneName(zoneName, zonePrefix) : null;
+        Message biome = zone != null ? LocationNameResolver.biomeName(biomeName, biomePrefix) : null;
+        // The prefixes are config, so a reload (or a world-file edit) could change the rendered names under unchanged
+        // ids; they are part of the skip-cache key so the next tick repaints after one.
+        String state = zone == null ? "hidden" : zoneName + "|" + biomeName + "|" + zonePrefix + "|" + biomePrefix;
         if (state.equals(lastState)) {
             return; // identical readout: save the packet
         }
         lastState = state;
 
         UICommandBuilder cmd = new UICommandBuilder();
-        cmd.set("#MmoscalingZonePanel.Visible", visible);
-        if (visible) {
-            cmd.set("#MmoscalingZoneValue.TextSpans",
-                    Message.translation("mmomobscaling.hud.zone.difficulty").param("value", difficultyRounded));
-            // The ZONE name is the panel TITLE (the redundant static "ZONE DIFFICULTY" header is gone); the
-            // BIOME is the sub-line below it. Both are CLIENT-resolved names (nested Messages, never
-            // pre-resolved Strings): the zone via the base game's own "server.map.region.<id>" keys, the biome
-            // only through an owner's own key family, since vanilla names no biome and a raw worldgen id is no
-            // name to show a player. When the zone name is unavailable (a zoneless world, or the location
-            // toggle is off) the title falls back to the generic label.
-            boolean hasZone = showLocation && !zoneName.isBlank();
-            Message biome = showLocation ? LocationNameResolver.biomeName(biomeName, biomePrefix) : null;
-            Message zoneTitle = hasZone
-                    ? LocationNameResolver.displayName(zoneName, zonePrefix, Message.translation("mmomobscaling.hud.zone.title"))
-                    : Message.translation("mmomobscaling.hud.zone.title");
-            cmd.set("#MmoscalingZoneTitle.TextSpans", zoneTitle);
+        cmd.set("#MmoscalingZonePanel.Visible", zone != null);
+        if (zone != null) {
+            cmd.set("#MmoscalingZoneTitle.TextSpans", zone);
             cmd.set("#MmoscalingZoneName.Visible", biome != null);
             if (biome != null) {
                 cmd.set("#MmoscalingZoneName.TextSpans", biome);
+            }
+            // The frame follows its lines: a new height re-sends the anchor at the configured corner.
+            int height = PANEL_BASE_HEIGHT_PX + (biome != null ? BIOME_LINE_PX : 0);
+            if (height != panelHeightPx) {
+                panelHeightPx = height;
+                applyConfiguredPosition(cmd);
             }
         }
         update(false, cmd);

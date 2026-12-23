@@ -35,12 +35,10 @@ class LocationNameResolverTest {
 
     @Test
     void theZoneStillResolvesThroughItsPrefixOrPrettifiesUnderABlankOne() {
-        Message fallback = Message.translation("fixture.title");
         assertEquals("server.map.region.Zone1_Tier1",
-                LocationNameResolver.displayName("Zone1_Tier1", "server.map.region.", fallback).getMessageId());
+                LocationNameResolver.zoneName("Zone1_Tier1", "server.map.region.").getMessageId());
         assertEquals("Zone1 Tier1",
-                LocationNameResolver.displayName("Zone1_Tier1", "", fallback).getRawText());
-        assertEquals("fixture.title", LocationNameResolver.displayName("", "server.map.region.", fallback)
-                .getMessageId(), "a blank zone id falls back to the caller's title");
+                LocationNameResolver.zoneName("Zone1_Tier1", "").getRawText());
+        assertNull(LocationNameResolver.zoneName("", "server.map.region."), "no zone here, so the card has no name");
     }
 }

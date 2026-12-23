@@ -148,7 +148,7 @@ public final class MobScalingHitStep extends DamageEventSystem {
      * <p>This is a floor on what this step's multiply may do, for a factor under 1. The victim's armor and
      * resistances are subtracted afterwards and can still take a hit to zero, which is ordinary armor
      * behaviour. The single point is the engine's rounding granularity rather than a balance figure, which is
-     * why it is not a setting. How low a mob's hits may scale is {@code Difficulty.Clamps.MinOutDamageMult}.
+     * why it is not a setting. How low a mob's hits may scale is {@code Pace.Damage}'s own range.
      */
     private static void keepLandingHitLanding(@Nonnull Damage damage, float before) {
         if (before >= 1f && damage.getAmount() < 1f) {

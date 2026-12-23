@@ -3,7 +3,7 @@ package com.ziggfreed.mmomobscaling.config;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
@@ -18,7 +18,7 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
  * <p>This is the ONLY seam the per-world overlay flows through: the resolver + hook take a
  * {@code SpawnScalingSettings} rather than the {@code MobScalingConfig} singleton, so an authored
  * world file tunes a dungeon's kill-switch / baseline floor / rarity chance / difficulty caps /
- * stat curve and clamps / HUD placement and visibility /
+ * pace / HUD placement and visibility /
  * rarity-variant-affix pool without touching the global config.
  */
 public interface SpawnScalingSettings {
@@ -34,8 +34,8 @@ public interface SpawnScalingSettings {
      * The WORLD-BASELINE difficulty floor (1.0.2; absorbs the removed hyMMO
      * {@code WorldRules.MobScaling.DifficultyFloor}): the LOWEST-precedence floor under the authored
      * zone/biome {@code Difficulty/*.json} mappings - used only when no mapping matches, and never added to
-     * one. Ships at the lowest difficulty, where a plain mob keeps its authored health and damage, so a
-     * dungeon or instance world nobody wrote a {@code Worlds/*.json} for plays as its author made it.
+     * one. It only decides which specials may roll; ships at the lowest difficulty, so a dungeon or instance
+     * world nobody wrote a {@code Worlds/*.json} for rolls the lowest ones alone.
      */
     double getDifficultyFloor();
 
@@ -77,7 +77,7 @@ public interface SpawnScalingSettings {
     double getDifficultyMaxCap();
 
     /**
-     * Whether the zone-difficulty HUD shows in this world (1.0.2). A per-world {@code false} HIDES the
+     * Whether the zone card shows in this world (1.0.2). A per-world {@code false} HIDES the
      * HUD where the global is on; a per-world {@code true} cannot re-enable a globally-off HUD (the
      * global early-out is kept as the cheap fast path - documented limitation).
      */
@@ -87,19 +87,19 @@ public interface SpawnScalingSettings {
     boolean isInspectorHudEnabled();
 
     /**
-     * The zone-difficulty HUD's corner preset name in this world ({@code HudPosition.parse} vocabulary;
+     * The zone card's corner preset name in this world ({@code HudPosition.parse} vocabulary;
      * a blank or unknown name falls back to the HUD's own default corner).
      */
     @Nonnull
     String getZoneHudPosition();
 
-    /** Pixel offset of the zone-difficulty HUD from its anchored horizontal edge in this world. */
+    /** Pixel offset of the zone card from its anchored horizontal edge in this world. */
     int getZoneHudOffsetX();
 
-    /** Pixel offset of the zone-difficulty HUD from its anchored vertical edge in this world. */
+    /** Pixel offset of the zone card from its anchored vertical edge in this world. */
     int getZoneHudOffsetY();
 
-    /** Whether the zone-difficulty HUD names the current zone (and biome, when keyed) in this world. */
+    /** Whether the zone card may name the zone (and biome, when keyed) here; without a name it hides. */
     boolean isZoneShowLocationName();
 
     /** Lang-key prefix the zone name is looked up under in this world (blank = prettify the raw id). */
@@ -142,19 +142,11 @@ public interface SpawnScalingSettings {
     int getExtraAffixSlots();
 
     /**
-     * The difficulty -> stat curve for this world ({@code Difficulty.StatCurve}, every leaf per world).
-     * The single production {@code MobScaleFold.fold} + the inspect preview read this, so a per-world
-     * stat-curve override flows through here.
+     * How strong a mob of this world is ({@code Pace}, each number per world): the multipliers on the base game's
+     * health and hits, before a rarity's or a variant's step. The spawn's one strength input besides those two.
      */
     @Nonnull
-    MobScaleFold.DifficultyStatCurve statCurveModel();
-
-    /**
-     * The safety rails for this world ({@code Difficulty.Clamps}, every leaf per world): the per-axis
-     * floors and ceilings {@code MobScaleFold.fold} applies after the affix deltas.
-     */
-    @Nonnull
-    MobScaleFold.Clamps clampsModel();
+    Pace pace();
 
     /**
      * The party rule for this world ({@code Party}, every leaf per world): how a mob's health grows with the players

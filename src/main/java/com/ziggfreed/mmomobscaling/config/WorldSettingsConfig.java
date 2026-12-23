@@ -99,9 +99,14 @@ public final class WorldSettingsConfig {
                 the file a pool-only base that other files inherit from but that never matches a
                 world on its own.
               - "Difficulty": { "Floor" } is the difficulty of a place no zone or biome floor covers,
-                which is every spot in most dungeons and instance worlds. As shipped it is 1, so mobs
-                there keep the health and damage they were made with; a number here raises it for the
-                worlds this file matches, and the same key in ../mob-scaling.json raises it for all.
+                which is every spot in most dungeons and instance worlds. It decides which special mobs
+                may appear there and changes no mob's health or damage. As shipped it is 1, the lowest;
+                a number here sets it for the worlds this file matches, and the same key in
+                ../mob-scaling.json sets it for all.
+              - "Pace": { "Health", "Damage" } is how strong the mobs of these worlds are, against the
+                base game's own: 1 is the base game's mob, 1.25 is a quarter more. A number here
+                replaces the server's own for the worlds this file matches, and one you leave out keeps
+                the server's. Each is held to 0.25 through 4.
               - "Parent": "<other-file-id>" inherits every key that file sets; anything still unset
                 falls back to the global settings in ../mob-scaling.json.
               - A file here REPLACES a shipped rule of the same name outright. Delete yours to get

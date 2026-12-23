@@ -39,8 +39,7 @@ import com.ziggfreed.common.ui.hud.HudPosition;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
 /**
@@ -60,10 +59,10 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *       run it near the areas that matter (unloaded residue self-heals if the mod is re-enabled).</li>
  *   <li>{@code inspect} - report the difficulty inputs at the caller's position: the world floor +
  *       kill-switch, the zone's own floor and the distance bonus on it, how far from the world's spawn
- *       point they stand, the difficulty a spawn HERE would resolve (the same
- *       {@code MobScalingSpawnHook.resolveSpawnScaling} read a spawn takes; a rarity then multiplies it
- *       before the curve is read), the plain-mob HP and outgoing-damage curves it resolves to (so an
- *       admin can confirm plain mobs scale), then the rarity spawn chance.</li>
+ *       point they stand, the difficulty a spawn HERE would roll at (the same
+ *       {@code MobScalingSpawnHook.resolveSpawnScaling} read a spawn takes), the world's {@code Pace} (the
+ *       multipliers on the base game's health and hits a plain mob here takes), then the rarity spawn
+ *       chance.</li>
  *   <li>{@code hud --hudTarget=<zone|inspector> --hudValue=<on|off|POSITION> [--hudOffsetX=<n>] [--hudOffsetY=<n>]} - LIVE-tune the two
  *       player-facing overlays: flip one on/off for everyone, or re-anchor it to a named corner
  *       preset with optional pixel offsets, applied to all online players without a reconnect.
@@ -75,7 +74,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *       that preset asset over the jar {@code Default}), clears the memoized zone-difficulty floors
  *       so new spawns pick up the new numbers immediately, and refreshes both HUDs for all online
  *       players. The swap is saved to the {@code ActivePreset} key of
- *       {@code mods/MmoMobScaling/mob-scaling.json}, so it survives a restart (the command says so).</li>
+ *       {@code mods/MmoMobScaling/mob-scaling.json}, so it survives a restart (the command says so), and the
+ *       same write takes the file's own {@code Pace} numbers out, which would win over the preset's.</li>
  *   <li>{@code worlds} - list the folded per-world settings rules ({@code Worlds/*.json} across jar +
  *       pack + owner dir, 1.0.2): id, Match (or a pool-only base), Parent, owner-vs-shipped origin, and
  *       the per-world kill-switch. Read-only; authoring happens in the files or {@code /mobscaling ui}.</li>
@@ -394,17 +394,11 @@ public final class MobScalingCommand extends CommandBase {
                         .param("floor", scaling.difficulty()));
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.distance")
                         .param("distance", scaling.distanceFromSpawn()));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.place")
-                        .param("place", scaling.difficulty()));
-                // What a PLAIN (non-rarity, non-affix) hostile mob's HP and damage curves resolve to here (a
-                // rarity multiplies the difficulty the curve is read at; the inspector HUD shows a rolled
-                // mob's own numbers). The line's "damage taken" is always 1: scaling changes no hit on a mob.
-                MobScaleResult plainCurve =
-                        MobScaleFold.plain(scaling.difficulty(), MobScaleResult.SCOPE_HOSTILE, spawn.statCurveModel());
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.curve")
-                        .param("hp", plainCurve.hpMult())
-                        .param("out", plainCurve.outDmgMult())
-                        .param("in", 1.0));
+                // How strong a plain mob of this world is; a rarity's and a variant's Step multiply on top.
+                Pace pace = spawn.pace();
+                player.sendMessage(Message.translation("mmomobscaling.command.inspect.pace")
+                        .param("health", pace.health())
+                        .param("damage", pace.damage()));
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance")
                         .param("chance", scaling.raritySpawnChance()));
             } catch (Throwable t) {
