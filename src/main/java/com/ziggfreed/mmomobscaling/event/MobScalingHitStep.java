@@ -70,7 +70,7 @@ import com.ziggfreed.mmomobscaling.scaling.MobStrength;
  * guarded registration logs SEVERE and boots without it (scaled mobs then hit for ordinary damage for the
  * session; their health still scales).
  *
- * <p><b>Behavioral affixes are NOT here.</b> Vampiric lifesteal and the Freezing on-hit slow live in
+ * <p><b>On-hit affixes are NOT here.</b> Vampiric lifesteal, the Freezing slow and Venomous's poison live in
  * {@link MobScalingOnHitSystem} (the INSPECT group), where {@code damage.getAmount()} is the FINAL applied value
  * (post-armor, post-every-fold, post-rounding, dead-victim already cancelled). Whole body try-guarded; never
  * initiates damage.

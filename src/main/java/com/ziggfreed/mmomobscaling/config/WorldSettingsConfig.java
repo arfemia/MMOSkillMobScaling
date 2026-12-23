@@ -113,17 +113,28 @@ public final class WorldSettingsConfig {
                 is how the special ones split between the rarity tiers: at 60 and 40, six in ten are
                 the first and four in ten the second, and a tier you leave out never rolls. Each wins
                 over the land's own.
+              - "Enabled": false leaves these worlds' mobs as the base game made them.
               - "Specials": false turns special mobs off in these worlds.
               - "Pace": { "Health", "Damage" } is how strong the mobs of these worlds are, against the
                 base game's own: 1 is the base game's mob, 1.25 is a quarter more. A number here
                 replaces the server's own for the worlds this file matches, and one you leave out keeps
                 the server's. Each is held to 0.25 through 4.
+              - "Pool" says which tiers, variants and affixes may roll in these worlds, by id. Each of its
+                three groups takes an "Allow" list and a "Deny" list: leave "Allow" out and all of them
+                may, and "Deny" wins where both name one:
+                  "Rarities": { "Allow", "Deny" }
+                  "Variants": { "Allow", "Deny", "ChanceMultiplier" } - the last multiplies every
+                              variant's own chance: 1 leaves it as it is, and 0 rolls none
+                  "Affixes":  { "Allow", "Deny", "ExtraSlots" } - the last is how many more affixes a
+                              special mob here may carry, on top of its tier's and its variant's
               - "Parent": "<other-file-id>" inherits every key that file sets; anything still unset
                 falls back to the global settings in ../mob-scaling.json.
               - A file here REPLACES a shipped rule of the same name outright. Delete yours to get
                 the shipped one back.
-              - The full schema, with every key filled in, is in ../_reference/defaults-mob-scaling.json
-                and in the shipped rules inside the mod jar under Server/MmoMobScaling/Worlds/.
+              - The settings a world file may also set ("Party", "ZoneHud", "InspectorHud", "Pace" and
+                "Specials") are listed with their defaults in ../_reference/defaults-mob-scaling.json.
+                For whole example files, see the shipped rules inside the mod jar under
+                Server/MmoMobScaling/Worlds/.
               - Changes are picked up on server restart, or immediately when saved from
                 /mobscaling ui.
 
@@ -172,14 +183,6 @@ public final class WorldSettingsConfig {
      * materialize every inherited leaf into the child file and silently break inheritance.
      */
     @Nonnull private volatile Map<String, JsonObject> rawBodies = Map.of();
-
-    /**
-     * The {@code Parent}-MERGED raw body per id key (every layer, chain walked, {@code Parent}
-     * stripped): the JSON {@link #byId} was decoded from. Backs {@link #mergedRawJsonById}, the read for a
-     * caller that must see a leaf the codec no longer declares as the fold once saw it, inherited leaves
-     * included.
-     */
-    @Nonnull private volatile Map<String, JsonObject> mergedBodies = Map.of();
 
     /** The AUTHORED (pre-strip) {@code Parent} reference per id, for display/editing. */
     @Nonnull private volatile Map<String, String> parentById = Map.of();
@@ -308,7 +311,6 @@ public final class WorldSettingsConfig {
         this.byId = Collections.unmodifiableMap(newById);
         this.rules = List.copyOf(newRules);
         this.rawBodies = Collections.unmodifiableMap(pool);
-        this.mergedBodies = Collections.unmodifiableMap(new LinkedHashMap<>(resolved));
         MobScalingConfig.getInstance().invalidateWorldViews();
     }
 
@@ -393,12 +395,7 @@ public final class WorldSettingsConfig {
             return null;
         }
         JsonObject raw = rawBodies.get(OwnerFiles.idKey(id));
-        if (raw == null) {
-            return null;
-        }
-        JsonObject body = JsonTreeUtil.deepClone(raw);
-        body.remove(PARENT_KEY); // WorldSettings.CODEC has no Parent field; strip it like the resolver does
-        return decode(id, body);
+        return raw == null ? null : decodeAuthored(id, raw);
     }
 
     /**
@@ -418,38 +415,6 @@ public final class WorldSettingsConfig {
         }
         JsonObject raw = rawBodies.get(OwnerFiles.idKey(id));
         return raw == null ? null : JsonTreeUtil.deepClone(raw);
-    }
-
-    /**
-     * The {@code Parent}-MERGED raw JSON body for a file id, a deep clone: the child's own leaves over
-     * every ancestor's, across layers, exactly what the fold decoded. Unlike {@link #effectiveById} it
-     * still carries a key the codec does not declare, so a retired leaf an ancestor authored is visible
-     * here. {@code null} when the id has no body at all.
-     */
-    @Nullable
-    public JsonObject mergedRawJsonById(@Nullable String id) {
-        if (id == null || id.isBlank()) {
-            return null;
-        }
-        JsonObject merged = mergedBodies.get(OwnerFiles.idKey(id));
-        return merged == null ? null : JsonTreeUtil.deepClone(merged);
-    }
-
-    /**
-     * The lower-cased ids whose body the jar/pack layer contributes AND no owner file replaces (an owner
-     * file of the same id shadows the pack body wholesale, so the pack's is inert). These are the bodies
-     * nothing can write back into.
-     */
-    @Nonnull
-    public Set<String> packOnlyIds() {
-        Set<String> owners = this.ownerIds;
-        LinkedHashSet<String> out = new LinkedHashSet<>();
-        for (String id : this.packBodies.keySet()) {
-            if (!owners.contains(id)) {
-                out.add(id);
-            }
-        }
-        return Collections.unmodifiableSet(out);
     }
 
     /** The AUTHORED {@code Parent} reference of a file id (pre-strip), or {@code null} when none. */
@@ -590,6 +555,16 @@ public final class WorldSettingsConfig {
         return writeWorldFile(file, respelled);
     }
 
+    /**
+     * An owner world file as a save has to know it ({@link OwnerFiles#readBody}); {@code null} and a warning when it does
+     * not read, or reads and is no world file, since the fold skips it and a save into it would change nothing.
+     */
+    @Nullable
+    static OwnerFiles.Body readBody(@Nonnull String id, @Nonnull Path file) {
+        OwnerFiles.Body body = OwnerFiles.readBody(file, WorldSettingsConfig::warn);
+        return body == null || decodeAuthored(id, respell(body.json())) == null ? null : body;
+    }
+
     /** Scan the owner dir into the pool (bare body canonical; a {@code Payload} wrapper is peeled). */
     private void scanOwnerDirInto(@Nonnull Map<String, JsonObject> pool, @Nonnull Set<String> idsOut) {
         Path dir = this.ownerDir;
@@ -599,6 +574,14 @@ public final class WorldSettingsConfig {
         Map<String, JsonObject> bodies = OwnerFiles.scanJsonBodies(dir, WorldSettingsConfig::warn);
         bodies.forEach((id, body) -> pool.put(id, respell(body)));
         idsOut.addAll(bodies.keySet());
+    }
+
+    /** Decode one body as its file has it, its {@code Parent} left out: {@link WorldSettings#CODEC} declares none. */
+    @Nullable
+    private static WorldSettings decodeAuthored(@Nonnull String id, @Nonnull JsonObject raw) {
+        JsonObject body = JsonTreeUtil.deepClone(raw);
+        body.remove(PARENT_KEY);
+        return decode(id, body);
     }
 
     /** Decode one resolved body through the schema authority; warn + null on a malformed body. */

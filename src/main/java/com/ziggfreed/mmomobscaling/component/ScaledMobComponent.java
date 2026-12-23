@@ -19,17 +19,17 @@ import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
- * The FROZEN per-mob scaling data, stamped once at spawn by {@code MobScalingSpawnHook} and read (never
- * recomputed) by the hit step + effect-apply + death path. A TRANSIENT component (registered with a
+ * The FROZEN per-mob scaling data, stamped once by {@code MobScalingRollSystem} on a tick after the spawn and read
+ * (never recomputed) by the hit step + effect-apply + death path. A TRANSIENT component (registered with a
  * {@code Supplier}, no codec). A role change, a section waking and a world change re-add the live holder with
  * this component still on it; only a load from disk drops it, and the mob is then rolled again from its stable
  * spawn seed to the same rarity/affixes, so nothing here needs saving.
  *
  * <p>Holds an immutable {@link MobScaleResult}; {@link #clone()} shares that reference (safe - it is
  * immutable). The no-arg constructor (used by the engine's default {@code Supplier}) yields a benign plain
- * result so an unpopulated instance is never harmful; the spawn hook stamps a populated instance via the
- * IDEMPOTENT {@code Holder.putComponent} (never {@code addComponent}, which throws when a re-added holder
- * already carries the type).
+ * result so an unpopulated instance is never harmful; the roll stamps a populated instance through its command
+ * buffer via the IDEMPOTENT {@code putComponent} (never {@code addComponent}, which throws when the mob already
+ * carries the type).
  *
  * <p>What does change over a life is the death-path latch ({@link #bonusLootDropped()}, so the bonus-loot ticking
  * system pays a corpse exactly once, as the vanilla {@code Role.hasDroppedDeathItems} latch does) and, on a roaming

@@ -265,7 +265,7 @@ public final class MobScalingCommand extends CommandBase {
             WorldSettings ws = e.getValue();
             String parent = worlds.parentOf(id);
             Message match = ws.isMatchable()
-                    ? Message.raw(ws.whereSummary())
+                    ? ws.whereSummary()
                     : Message.translation("mmomobscaling.command.worlds.base");
             Message origin = Message.translation(worlds.ownerAuthoredIds().contains(id)
                     ? "mmomobscaling.command.worlds.origin_owner"

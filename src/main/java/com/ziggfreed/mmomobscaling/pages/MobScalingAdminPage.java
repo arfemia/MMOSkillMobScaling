@@ -25,6 +25,7 @@ import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.ziggfreed.common.i18n.Msg;
 import com.ziggfreed.common.ui.SettingsUiUtil;
 import com.ziggfreed.common.ui.ZigPage;
 import com.ziggfreed.common.ui.ZigRichButton;
@@ -47,6 +48,7 @@ import com.ziggfreed.mmomobscaling.config.OwnerFiles;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
+import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
@@ -81,8 +83,8 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
  * {@link SettingsUiUtil#setToggle}); all display text is a client-resolved {@link Message} on
  * {@code .TextSpans}, and every display number is a TYPED param the player's own client formats.
  *
- * <p><b>Access:</b> gated by the {@code /mobscaling ui} command's {@code hytale:Admin} permission group
- * (the only way to open this page).
+ * <p><b>Access:</b> it opens from {@code /mobscaling ui}, gated by the command's {@code hytale:Admin} permission
+ * group, and from this mod's tile on {@code /zigadmin} ({@link MobScalingOwnerMenu}), which that menu gates.
  */
 public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.EventData> {
 
@@ -291,7 +293,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             String rowSel = WORLD_LIST + "[" + i++ + "]";
             cmd.append(WORLD_LIST, ROW);
             cmd.set(rowSel + " #Title.Text", id);
-            cmd.set(rowSel + " #Sub.Text", worldSummary(worlds, id, ws));
+            cmd.set(rowSel + " #Sub.TextSpans", worldSummary(worlds, id, ws));
             boolean isOwner = owned.contains(id);
             cmd.set(rowSel + " #Badge.Visible", true);
             cmd.set(rowSel + " #Badge.TextSpans", tr(isOwner ? "mmomobscaling.ui.world.badge_override"
@@ -510,11 +512,16 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         if (id == null || id.isBlank()) {
             return;
         }
-        MobScalingOwnerWriter.deleteWorldFile(id);
+        UICommandBuilder cmd = new UICommandBuilder();
+        if (!MobScalingOwnerWriter.deleteWorldFile(id) && MobScalingOwnerWriter.hasWorldFile(id)) {
+            err("mmomobscaling.ui.status.world_delete_failed"); // locked or read-only: the row and the editor stay
+            finish(cmd);
+            return;
+        }
         refreshHuds(); // the deleted file may have parked a HUD in its own corner
         seedWorldForm("", null, null); // never leave the editor pointing at a deleted file
-        UICommandBuilder cmd = new UICommandBuilder();
         worldForm.applyValues(cmd, WORLD_FORM_SEL);
+        refreshWorldHints(cmd, "");
         UIEventBuilder events = new UIEventBuilder();
         buildWorldList(cmd, events);
         ok("mmomobscaling.ui.status.world_deleted");
@@ -1060,29 +1067,40 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         cmd.set(sel + ".TextSpans", tr(key));
     }
 
-    /** DATA summary line for a world row (Match/Parent/knobs are literal values, not display text). */
+    /** A world row's second line: which worlds the file names, then a word for each thing it sets; ids and patterns raw. */
     @Nonnull
-    private String worldSummary(@Nonnull WorldSettingsConfig worlds, @Nonnull String id,
+    private static Message worldSummary(@Nonnull WorldSettingsConfig worlds, @Nonnull String id,
             @Nonnull WorldSettings ws) {
-        StringBuilder sb = new StringBuilder();
-        append(sb, ws.isMatchable() ? ws.whereSummary() : "(base)");
+        List<Message> parts = new ArrayList<>();
+        parts.add(ws.isMatchable() ? ws.whereSummary() : tr("mmomobscaling.ui.world.row.base"));
         String parent = worlds.parentOf(id);
-        if (parent != null) append(sb, "parent " + parent);
-        if (ws.getEnabled() != null && !ws.getEnabled()) append(sb, "OFF");
-        if (ws.getLand() != null && !ws.getLand().isBlank()) append(sb, "land " + ws.getLand());
-        if (ws.getSpecials() != null) append(sb, "specials " + (ws.getSpecials() ? "on" : "off"));
-        if (ws.getSpecialChance() != null) append(sb, "special " + num(ws.getSpecialChance()));
-        if (ws.getTiers() != null) append(sb, "tiers");
-        if (ws.getPool() != null) append(sb, "pool");
-        if (ws.getParty() != null && ws.getParty().getEnabled() != null) {
-            append(sb, "party " + (ws.getParty().getEnabled() ? "on" : "off"));
+        if (parent != null) {
+            parts.add(Msg.keyNamed("mmomobscaling.ui.world.row.parent", Map.of("parent", parent)));
         }
-        return sb.length() == 0 ? "-" : sb.toString();
-    }
-
-    private static void append(@Nonnull StringBuilder sb, @Nonnull String s) {
-        if (sb.length() > 0) sb.append("  |  ");
-        sb.append(s);
+        if (ws.getEnabled() != null && !ws.getEnabled()) {
+            parts.add(tr("mmomobscaling.ui.world.row.off"));
+        }
+        if (ws.getLand() != null && !ws.getLand().isBlank()) {
+            parts.add(Msg.keyNamed("mmomobscaling.ui.world.row.land", Map.of("land", ws.getLand())));
+        }
+        if (ws.getSpecials() != null) {
+            parts.add(tr(ws.getSpecials() ? "mmomobscaling.ui.world.row.specials_on"
+                    : "mmomobscaling.ui.world.row.specials_off"));
+        }
+        if (ws.getSpecialChance() != null) {
+            parts.add(Msg.keyNamed("mmomobscaling.ui.world.row.chance", Map.of("chance", ws.getSpecialChance())));
+        }
+        if (ws.getTiers() != null) {
+            parts.add(tr("mmomobscaling.ui.world.row.tiers"));
+        }
+        if (ws.getPool() != null) {
+            parts.add(tr("mmomobscaling.ui.world.row.pool"));
+        }
+        if (ws.getParty() != null && ws.getParty().getEnabled() != null) {
+            parts.add(tr(ws.getParty().getEnabled() ? "mmomobscaling.ui.world.row.party_on"
+                    : "mmomobscaling.ui.world.row.party_off"));
+        }
+        return MobScalingTextUtil.separated(parts, "  |  ");
     }
 
     // ---------------------------------------------------------------------
@@ -1174,9 +1192,9 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
      * dropdown's own {@code .Value} unset (see {@code SettingsUiUtil.populate}), so the client shows
      * its first entry while the cache still holds {@code ""} - a later Save would then read the blank
      * cache and REMOVE the leaf instead of persisting the value the admin sees selected. Only for the
-     * fixed-entry dropdowns with no "inherit" pseudo-value (aggregation/zonePos/inspPos); the per-world
-     * {@code wAggregation} dropdown already seeds an explicit "inherit" via
-     * {@link #dropdownOrInherit} and does not need this.
+     * fixed-entry dropdowns with no "inherit" pseudo-value ({@code zonePos}, {@code inspPos}); the per-world
+     * {@code wZonePos} and {@code wInspPos} seed an explicit "inherit" via {@link #dropdownOrInherit} and do
+     * not need this.
      */
     @Nonnull
     private static String blankToFirst(@Nullable String v, @Nonnull String[] values) {

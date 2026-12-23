@@ -65,14 +65,14 @@ import com.ziggfreed.mmomobscaling.world.LandResolver;
  * (applies + sweeps the native aura / affix effects), the
  * {@code MobScalingHitStep} (multiplies the hits a scaled mob deals, pinned before armor and ziggfreed-common's
  * route step, which every consumer's damage fold follows), and the
- * {@code MobScalingOnHitSystem} (lifesteal + the Freezing on-hit slow, in the inspect group), the
+ * {@code MobScalingOnHitSystem} (lifesteal, the Freezing slow and Venomous's poison, in the inspect group), the
  * {@code MobScalingBossPartySystem} beside it (a roaming boss's extra health for each further player who hurts it), and
  * (1.1.0) the NPC caster roster - {@code MobScalingCasterArmSystem} (arms a matching, gate-eligible
- * mob's {@code Server/MmoMobScaling/CasterRosters/*.json} abilities at spawn) +
+ * mob's {@code Server/MmoMobScaling/CasterRosters/*.json} abilities at the roll and when a live mob is added
+ * again, a {@code NATIVE_CHAIN} entry's native attack override never on a cadence) +
  * {@code MobScalingCasterTickSystem} (casts an {@code ABILITY} entry through ziggfreed-common's
- * {@code NpcAbilityCasts} or re-arms a {@code NATIVE_CHAIN} entry's native attack override, both on the
- * roster's own cadence) - plus the kill qualifier contributed to ziggfreed-common's
- * progression runtime.
+ * {@code NpcAbilityCasts} on the roster's own cadence) - plus the kill qualifier contributed to
+ * ziggfreed-common's progression runtime.
  *
  * <p>Version story: the compile pin in {@code gradle.properties} follows ziggfreed-common's version in
  * lockstep, and the manifest floor is the oldest version this mod really needs, moving up only for

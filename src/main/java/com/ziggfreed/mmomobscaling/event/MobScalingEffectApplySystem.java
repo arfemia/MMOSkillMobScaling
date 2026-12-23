@@ -33,10 +33,15 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 
 /**
- * The post-add companion to {@link MobScalingSpawnHook}: a {@link RefSystem} (query = the
- * {@code ScaledMobComponent} archetype) that fires with a VALID ref the same add cycle and RECONCILES the
- * native aura + affix EFFECTS to the CURRENT roll via the asset-authoritative {@code EntityEffectService.apply}.
- * The mob's health and its damage are no effects: one is a stat modifier, the other {@link MobScalingHitStep}.
+ * RECONCILES a scaled mob's native aura + affix EFFECTS to the CURRENT roll via the asset-authoritative
+ * {@code EntityEffectService.apply}. The mob's health and its damage are no effects: one is a stat modifier, the
+ * other {@link MobScalingHitStep}.
+ *
+ * <p>{@link MobScalingRollSystem} calls {@link #reconcile} itself when it stamps a fresh roll. The {@link RefSystem}
+ * half (query = the {@code ScaledMobComponent} archetype) covers a mob that enters the store with a stamp already on
+ * it: a live one added again by a role change, a section waking or a world change, and one
+ * {@link MobScalingSpawnHook}'s cleanup has just stamped as stripped. A load from disk drops the transient stamp, so
+ * that mob is rolled again and reconciled by the roll.
  *
  * <p><b>Reconcile, not add-only.</b> It first RE-COMPUTES the desired {@code Mmoscaling_*} effect id set from
  * the fresh {@link MobScaleResult} (rarity aura + each {@code STAT} affix's own {@code EffectId}), then:
@@ -44,11 +49,11 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  *   <li>SWEEPS any active INFINITE effect whose id starts {@code Mmoscaling_} and is NOT desired
  *       (removeEffect) - so a rarity downgrade / retune / an excluded-mob cleanup never leaves a stale or
  *       double aura. Timed effects are left alone (a legit victim-applied Freezing slow must survive).</li>
- *   <li>APPLIES each desired effect (idempotent by index, so a chunk-reload re-add is a no-op).</li>
+ *   <li>APPLIES each desired effect (idempotent by index, so one the mob already wears is a no-op).</li>
  * </ol>
  *
- * <p>HYBRID affixes (Freezing) are skipped for self-apply - their {@code EffectId} is the on-hit VICTIM slow
- * applied by {@link MobScalingOnHitSystem}, not a self effect. Whole body try-guarded.
+ * <p>HYBRID affixes (Freezing, Venomous) are skipped for self-apply - their {@code EffectId} is what
+ * {@link MobScalingOnHitSystem} puts on the VICTIM of a hit, not a self effect. Whole body try-guarded.
  */
 public final class MobScalingEffectApplySystem extends RefSystem<EntityStore> {
 
@@ -117,7 +122,7 @@ public final class MobScalingEffectApplySystem extends RefSystem<EntityStore> {
     /**
      * The Mmoscaling_ effect ids this roll WANTS: the rarity aura (or, when the rarity has none, the VARIANT's
      * aura as a fallback - the rarity always wins the single body-tint channel, so the two never fight) + each
-     * STAT/BEHAVIORAL affix's self effect.
+     * STAT affix's self effect. No other kind has one.
      */
     @Nonnull
     private static Set<String> desiredEffectIds(@Nonnull MobScaleResult r) {
@@ -141,7 +146,7 @@ public final class MobScalingEffectApplySystem extends RefSystem<EntityStore> {
         for (String affixId : r.affixIds()) {
             Affix affix = AffixConfig.getInstance().resolve(affixId);
             // STAT affixes self-apply their native effect (Armored DamageResistance, Swift speed, Stalwart
-            // knockback immunity). BEHAVIORAL (Vampiric) has no self effect; HYBRID (Freezing) is victim-directed.
+            // knockback immunity). BEHAVIORAL (Vampiric) has no self effect; HYBRID (Freezing, Venomous) is victim-directed.
             if (affix != null && affix.effectId() != null && Affix.KIND_STAT.equals(affix.kind())) {
                 desired.add(affix.effectId());
             }

@@ -12,10 +12,11 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 
 /**
- * The TRANSIENT per-mob armed-caster state, stamped once at spawn by {@code MobScalingCasterArmSystem}
- * (mirrors {@code ScaledMobComponent}: a {@code Supplier}-registered component, no codec, re-derived
- * identically on every {@code onEntityAdd} from the same {@code CasterRosterMatcher} resolve - a chunk
- * reload re-arms the same entries without persistence). Holds ONLY the {@link CasterEntry}s that
+ * The TRANSIENT per-mob armed-caster state, stamped by {@code MobScalingCasterArmSystem.arm}: from
+ * {@code MobScalingRollSystem} at the mob's roll, and again when a live mob is added to the store again (a role
+ * change, a section waking, a world change). Like {@code ScaledMobComponent}, a {@code Supplier}-registered component
+ * with no codec: a load from disk drops it, and the roll that follows arms the mob again from the same
+ * {@code CasterRosterMatcher} resolve. Holds ONLY the {@link CasterEntry}s that
  * cleared {@link CasterEntry#isEligible} for this mob's roll, each paired with its OWN mutable
  * {@link Armed#nextCastAtMs()} due-timer ticked by {@code MobScalingCasterTickSystem}.
  *

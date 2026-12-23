@@ -16,7 +16,7 @@ import com.ziggfreed.mmomobscaling.roster.Rosters;
  * leaves that tier should read differently, read like the affix file ({@link OwnerAssetFile}):
  *
  * <pre>{@code
- * { "Epic": { "Roll": { "Weight": 10 }, "Affixes": { "Slots": 3 } } }
+ * { "Epic": { "Step": { "Health": 1.6 }, "Affixes": { "Slots": 3 } } }
  * }</pre>
  *
  * <p>Registered as the owner file {@code MmoMobScaling/rarities.json}, so the owner form {@code Mmoscaling_Rarities}

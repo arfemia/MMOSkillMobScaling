@@ -163,6 +163,32 @@ class MobScalingOwnerWriterTest {
         assertNull(cfg.spawnSettingsFor("arena_1").specialChance(), "the world has no chance of its own again");
     }
 
+    /** Every shipped world file is wrapped in {@code Payload}, so an owner's copy of one is, and only its inside is read. */
+    @Test
+    void saveWorldFileWritesInsideAPayloadWrapper(@TempDir Path tmp) throws Exception {
+        Path file = tmp.resolve("Arena.json");
+        Files.writeString(file, "{ \"Name\": \"Arena\", \"Payload\": { \"Where\": { \"Match\": [\"arena_*\"] }, "
+                + "\"Land\": \"Oceans\", \"RaritySpawnChance\": 0.3 } }", StandardCharsets.UTF_8);
+        WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
+        worlds.setOwnerDir(tmp);
+        worlds.refold();
+
+        Map<String, Object> leaves = new LinkedHashMap<>();
+        leaves.put("SpecialChance", 0.4);
+        leaves.put("Pace.Health", 2.0);
+        leaves.put("Land", null);
+        assertTrue(MobScalingOwnerWriter.saveWorldFile("arena", leaves));
+
+        WorldSettings read = worlds.effectiveById("arena");
+        assertEquals(0.4, read.getSpecialChance(), 1e-9, "the fold reads what was saved");
+        assertEquals(2.0, read.getPace().getHealth(), 1e-9);
+        assertNull(read.getLand(), "and the cleared leaf is gone");
+        assertEquals(JsonParser.parseString("{ \"Name\": \"Arena\", \"Payload\": { \"Where\": { \"Match\": [\"arena_*\"] }, "
+                        + "\"SpecialChance\": 0.4, \"Pace\": { \"Health\": 2.0 } } }"),
+                JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)),
+                "all of it inside Payload, nothing beside it");
+    }
+
     private static long jsonFilesIn(Path dir) throws Exception {
         try (var files = Files.list(dir)) {
             return files.filter(p -> p.getFileName().toString().endsWith(".json")).count();

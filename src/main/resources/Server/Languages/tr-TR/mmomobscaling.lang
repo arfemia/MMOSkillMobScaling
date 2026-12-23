@@ -306,7 +306,6 @@ form.ability.position.hint = Bu yeteneğin listesindeki yeri, ilk 1'dir.
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = Yaratık-ölçekleme sistemleri için ana şalter. Bunu kapatmak yeniden başlatmada tüm ölçekleme etkilerini kaldırır.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = Katmanın hangi ekran köşesine sabitleneceği.
@@ -334,5 +333,4 @@ ui.hint.pool_variant_chance = Uygun bir varyant katmanının bu dünyada ne kada
 ui.hint.pool_affixes_allow = Burada çıkmasına izin verilen affixler; her affixa izin vermek için boş bırakın.
 ui.hint.pool_affixes_deny = Burada çıkması yasak affixler; reddetme her zaman izine karşı kazanır.
 ui.hint.pool_extra_slots = Nadirlik ve varyantın zaten izin verdiği şeyin üzerine verilen ek affix yuvaları.
-ui.hint.w_inspector_hud = Yaratık inceleme katmanının bu dünyada gösterilmesine izin verilip verilmediği. Devral, önce üst dosyayı, sonra genel ayarı izler.
 ui.hint.w_insp_portrait = İnceleme kartının bu dünyada hedefin portresini gösterip göstermediği. Devral, önce üst dosyayı, sonra genel ayarı izler.

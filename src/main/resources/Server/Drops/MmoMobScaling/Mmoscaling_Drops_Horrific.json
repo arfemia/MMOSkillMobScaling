@@ -1,5 +1,5 @@
 {
-  "$Comment": "Bonus death drops for the 'horrific' VARIANT (venom/silk themed). Pulled IN ADDITION to the base rarity's BonusDropList, floor(lootMult)+chance times. Native ItemDropList shape (same as Mmoscaling_Drops_Epic); an owner/pack overrides it by id.",
+  "$Comment": "Bonus death drops for the 'horrific' VARIANT (venom/silk themed). Pulled IN ADDITION to the base rarity's own bonus drops (the drop lists its Loot block names, Loot.Rolls[].Grants.DropLists), floor(lootMult)+chance times. Native ItemDropList shape (same as Mmoscaling_Drops_Epic); an owner/pack overrides it by id.",
   "Container": {
     "Type": "Choice",
     "RollsMin": 1,
