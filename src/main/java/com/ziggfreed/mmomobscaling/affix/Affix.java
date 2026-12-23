@@ -25,7 +25,6 @@ public record Affix(
         @Nonnull String descriptionKey,
         @Nullable String effectId,
         double spawnWeight,
-        double minDifficulty,
         @Nonnull List<String> allowedRarities,
         @Nonnull List<String> allowedVariants,
         @Nonnull String kind,
@@ -50,11 +49,11 @@ public record Affix(
      * pre-cry call site (tests and the roll paths) builds.
      */
     public Affix(@Nonnull String id, @Nonnull String displayNameKey, @Nonnull String descriptionKey,
-            @Nullable String effectId, double spawnWeight, double minDifficulty,
+            @Nullable String effectId, double spawnWeight,
             @Nonnull List<String> allowedRarities, @Nonnull List<String> allowedVariants, @Nonnull String kind,
             @Nullable String behaviorId, boolean resistanceBearing, @Nullable String iconItemId,
             @Nullable String iconTexturePath) {
-        this(id, displayNameKey, descriptionKey, effectId, spawnWeight, minDifficulty, allowedRarities,
+        this(id, displayNameKey, descriptionKey, effectId, spawnWeight, allowedRarities,
                 allowedVariants, kind, behaviorId, resistanceBearing, iconItemId, iconTexturePath, null);
     }
 
@@ -69,19 +68,19 @@ public record Affix(
      * {@link com.ziggfreed.mmomobscaling.asset.AffixAsset#toAffix()} uses the full constructor.
      */
     public Affix(@Nonnull String id, @Nonnull String displayNameKey, @Nonnull String descriptionKey,
-            @Nullable String effectId, double spawnWeight, double minDifficulty,
+            @Nullable String effectId, double spawnWeight,
             @Nonnull List<String> allowedRarities, @Nonnull String kind, @Nullable String behaviorId,
             boolean resistanceBearing) {
-        this(id, displayNameKey, descriptionKey, effectId, spawnWeight, minDifficulty, allowedRarities,
+        this(id, displayNameKey, descriptionKey, effectId, spawnWeight, allowedRarities,
                 List.of(), kind, behaviorId, resistanceBearing, null, null, null);
     }
 
     /** Convenience constructor with an icon but the pre-variant gate list order (adds {@code allowedVariants}). */
     public Affix(@Nonnull String id, @Nonnull String displayNameKey, @Nonnull String descriptionKey,
-            @Nullable String effectId, double spawnWeight, double minDifficulty,
+            @Nullable String effectId, double spawnWeight,
             @Nonnull List<String> allowedRarities, @Nonnull String kind, @Nullable String behaviorId,
             boolean resistanceBearing, @Nullable String iconItemId, @Nullable String iconTexturePath) {
-        this(id, displayNameKey, descriptionKey, effectId, spawnWeight, minDifficulty, allowedRarities,
+        this(id, displayNameKey, descriptionKey, effectId, spawnWeight, allowedRarities,
                 List.of(), kind, behaviorId, resistanceBearing, iconItemId, iconTexturePath, null);
     }
 

@@ -18,29 +18,21 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  */
 class CasterEntryTest {
 
-    private static CasterEntry entry(double minDifficulty, List<String> rarities, CasterEntry.Scope scope) {
-        return new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, minDifficulty, rarities,
+    private static CasterEntry entry(List<String> rarities, CasterEntry.Scope scope) {
+        return new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, rarities,
                 scope, false, 10_000L, 0L, null);
     }
 
     @Test
-    void difficultyGate() {
-        CasterEntry e = entry(20.0, List.of(), CasterEntry.Scope.ANY);
-        assertFalse(e.isEligible(19.9f, "", MobScaleResult.SCOPE_HOSTILE), "just below MinDifficulty fails");
-        assertTrue(e.isEligible(20.0f, "", MobScaleResult.SCOPE_HOSTILE), "exactly at MinDifficulty passes");
-        assertTrue(e.isEligible(50.0f, "", MobScaleResult.SCOPE_HOSTILE), "above MinDifficulty passes");
-    }
-
-    @Test
     void emptyRaritiesAllowsAny() {
-        CasterEntry e = entry(0.0, List.of(), CasterEntry.Scope.ANY);
+        CasterEntry e = entry(List.of(), CasterEntry.Scope.ANY);
         assertTrue(e.allowsRarity(""), "empty Rarities allows a plain mob");
         assertTrue(e.allowsRarity("epic"), "empty Rarities allows any rarity");
     }
 
     @Test
     void explicitRaritiesAllowListNarrows() {
-        CasterEntry e = entry(0.0, List.of("epic", "legendary"), CasterEntry.Scope.ANY);
+        CasterEntry e = entry(List.of("epic", "legendary"), CasterEntry.Scope.ANY);
         assertTrue(e.allowsRarity("epic"), "listed rarity allowed");
         assertTrue(e.allowsRarity("Epic"), "case-insensitive");
         assertFalse(e.allowsRarity(""), "a plain mob is excluded by an explicit allow-list");
@@ -49,31 +41,31 @@ class CasterEntryTest {
 
     @Test
     void wildcardRarityAllowsAny() {
-        CasterEntry e = entry(0.0, List.of("*"), CasterEntry.Scope.ANY);
+        CasterEntry e = entry(List.of("*"), CasterEntry.Scope.ANY);
         assertTrue(e.allowsRarity(""), "wildcard allows a plain mob too");
         assertTrue(e.allowsRarity("legendary"));
     }
 
     @Test
     void scopeGate() {
-        CasterEntry any = entry(0.0, List.of(), CasterEntry.Scope.ANY);
-        assertTrue(any.isEligible(0f, "", MobScaleResult.SCOPE_HOSTILE));
-        assertTrue(any.isEligible(0f, "", MobScaleResult.SCOPE_BOSS));
+        CasterEntry any = entry(List.of(), CasterEntry.Scope.ANY);
+        assertTrue(any.isEligible("", MobScaleResult.SCOPE_HOSTILE));
+        assertTrue(any.isEligible("", MobScaleResult.SCOPE_BOSS));
 
-        CasterEntry bossOnly = entry(0.0, List.of(), CasterEntry.Scope.BOSS);
-        assertFalse(bossOnly.isEligible(0f, "", MobScaleResult.SCOPE_HOSTILE), "BOSS scope excludes a plain hostile");
-        assertTrue(bossOnly.isEligible(0f, "", MobScaleResult.SCOPE_BOSS), "BOSS scope allows a boss");
+        CasterEntry bossOnly = entry(List.of(), CasterEntry.Scope.BOSS);
+        assertFalse(bossOnly.isEligible("", MobScaleResult.SCOPE_HOSTILE), "BOSS scope excludes a plain hostile");
+        assertTrue(bossOnly.isEligible("", MobScaleResult.SCOPE_BOSS), "BOSS scope allows a boss");
 
-        CasterEntry hostileOnly = entry(0.0, List.of(), CasterEntry.Scope.HOSTILE);
-        assertTrue(hostileOnly.isEligible(0f, "", MobScaleResult.SCOPE_HOSTILE));
-        assertFalse(hostileOnly.isEligible(0f, "", MobScaleResult.SCOPE_BOSS));
+        CasterEntry hostileOnly = entry(List.of(), CasterEntry.Scope.HOSTILE);
+        assertTrue(hostileOnly.isEligible("", MobScaleResult.SCOPE_HOSTILE));
+        assertFalse(hostileOnly.isEligible("", MobScaleResult.SCOPE_BOSS));
     }
 
     @Test
     void invalidKindNeverEligible() {
-        CasterEntry invalid = new CasterEntry(CasterEntry.Kind.INVALID, null, null, 0.0, List.of(),
+        CasterEntry invalid = new CasterEntry(CasterEntry.Kind.INVALID, null, null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, null);
-        assertFalse(invalid.isEligible(9999f, "legendary", MobScaleResult.SCOPE_BOSS),
+        assertFalse(invalid.isEligible("legendary", MobScaleResult.SCOPE_BOSS),
                 "an INVALID (neither/both AbilityId+NativeChain) entry is never eligible regardless of gates");
     }
 

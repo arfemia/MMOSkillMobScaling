@@ -19,7 +19,6 @@ import com.hypixel.hytale.component.dependency.Order;
 import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
@@ -39,6 +38,7 @@ import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.component.EngageWatchComponent;
 import com.ziggfreed.mmomobscaling.component.PendingRollComponent;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
+import com.ziggfreed.mmomobscaling.config.LandConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.family.MobFamilyMatcher;
@@ -49,7 +49,8 @@ import com.ziggfreed.mmomobscaling.roster.Rosters;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.variant.Variant;
-import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
+import com.ziggfreed.mmomobscaling.world.LandResolver;
+import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
  * The ROLL, one tick after the spawn: the second half of the spawn lock, over the entities
@@ -73,8 +74,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * back the scale his fight's engage gave him instead of being stripped.
  *
  * <p>What the roll decides: the same {@code SplitMix64} seed off the entity's uuid and the world seed, the
- * same rosters, the same family and pool gates; a given mob at a given difficulty gets the same result. The picks
- * read the place's difficulty; the strength is the world's pace times the steps of what was picked
+ * same rosters, the same family and pool gates; a given mob in a given land gets the same result. The picks
+ * read the land's table ({@link LandTable}); the strength is the world's pace times the steps of what was picked
  * ({@link MobStrength}). What moves against the spawn hook is WHEN: the {@link ScaledMobComponent} stamp, the display-name decoration, the HP reconcile, the aura and affix
  * effects and the caster kit all land on the first tick after the add rather than inside it. The one
  * visible artefact is that a freshly spawned mob enters the world at its base maximum health and is
@@ -211,16 +212,15 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     }
 
     /**
-     * The roll itself. The place's one difficulty picks the rarity, the variant and the affixes and gates their
-     * bands, and the stamp carries it (the caster arm gates on it); it never moves the mob's health or damage, which
-     * are the world's pace times the steps of what was picked.
+     * The roll itself. The land's table (the world file's own chance and shares over it) says how often a mob is
+     * special and which tiers the special ones are; it never moves the mob's health or damage, which are the world's
+     * pace times the steps of what was picked. Where special monsters are off, only a forced tier stands, with no
+     * variant and no trait.
      */
     private void roll(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nonnull CommandBuffer<EntityStore> cb, @Nonnull NPCComponent npc, @Nonnull World world, byte scope) {
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         SpawnScalingSettings spawn = cfg.spawnSettingsFor(world);
-        MobScalingSpawnHook.SpawnScaling scaling = resolveSpawnScaling(world, store, ref, spawn);
-        double difficulty = scaling.difficulty();
 
         SplitMix64 rng = new SplitMix64(seedFor(npc, world, store, ref));
 
@@ -234,29 +234,30 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
                 && MobFamilyMatcher.get().eligible(v.familyFilter(), npc);
 
         // FORCED tier resolution (config-driven, no Java-side special case): a rarity whose authored
-        // Families.ForceGroups / Families.ForceRoles match this mob is granted regardless of weight,
-        // difficulty band, or spawn chance - the mechanism the shipped Rarities/Boss.json uses to claim
-        // the Mmoscaling_Bosses NPCGroup. It consumes no RNG, and it is a FLOOR: a normal roll landing on
-        // a stronger tier still wins.
+        // Families.ForceGroups / Families.ForceRoles match this mob is granted whatever its land gives it,
+        // the mechanism the shipped Rarities/Boss.json uses to claim the Mmoscaling_Bosses NPCGroup. It
+        // consumes no RNG, and it is a FLOOR: a normal roll landing on a stronger tier still wins.
         Rarity forced = Rosters.rarity().forced(r -> MobFamilyMatcher.get().forces(r.familyFilter(), npc)
                 && spawn.isRarityAllowed(r.id()));
-        Rarity rolled = Rosters.rarity()
-                .pick(difficulty, scaling.raritySpawnChance(), rng, rarityFamilyEligible);
-        Rarity rarity = RarityRoster.strongerOf(rolled, forced);
-        // The SECOND axis: an independent family-gated variant OVERLAY (at most one), rolled after the base
-        // rarity. Draws exactly once so the seed->result mapping stays stable.
-        String baseRarityId = rarity != null ? rarity.id() : "";
-        Variant variant = Rosters.variant().pick(difficulty, baseRarityId,
-                spawn.getVariantChanceMultiplier(), rng, variantFamilyEligible);
+        Rarity rarity = forced;
+        Variant variant = null;
+        List<Affix> affixes = List.of();
+        if (spawn.specials()) {
+            LandTable table = LandConfig.getInstance().tableFor(LandResolver.get().landFor(world,
+                    store.getComponent(ref, TransformComponent.getComponentType()), spawn), spawn);
+            rarity = RarityRoster.strongerOf(Rosters.rarity().pick(table, rng, rarityFamilyEligible), forced);
+            // The SECOND axis: an independent family-gated variant OVERLAY (at most one), rolled after the base
+            // rarity. Draws exactly once so the seed->result mapping stays stable.
+            variant = Rosters.variant().pick(rarity != null ? rarity.id() : "",
+                    spawn.getVariantChanceMultiplier(), rng, variantFamilyEligible);
+            // Affixes come from BOTH hosts (rarity slots + variant slots) plus the per-world extra slots, one
+            // combined distinct roll sharing the used-set + single-resistance cap; the per-world Pool.Affixes
+            // allow/deny gates every draw.
+            affixes = Rosters.affix().pick(rarity, variant,
+                    spawn.getExtraAffixSlots(), a -> spawn.isAffixAllowed(a.id()), rng);
+        }
 
-        // Affixes come from BOTH hosts (rarity slots + variant slots) plus the per-world extra slots, one
-        // combined distinct roll sharing the used-set + single-resistance cap; the per-world Pool.Affixes
-        // allow/deny gates every draw.
-        List<Affix> affixes = Rosters.affix().pick(difficulty, rarity, variant,
-                spawn.getExtraAffixSlots(), a -> spawn.isAffixAllowed(a.id()), rng);
-
-        // The place's difficulty only rides along on the result (the mob_difficulty factor and the caster arm read it).
-        MobScaleResult result = MobStrength.of(spawn.pace(), rarity, variant, affixes, difficulty, scope);
+        MobScaleResult result = MobStrength.of(spawn.pace(), rarity, variant, affixes, scope);
         // IDEMPOTENT stamp (putComponent, never addComponent), deferred through the command buffer so the
         // archetype move lands after this tick's iteration.
         cb.putComponent(ref, scaledType, new ScaledMobComponent(result));
@@ -282,26 +283,6 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         // shared bodies run from here, on the same command buffer.
         MobScalingEffectApplySystem.reconcile(ref, result, cb);
         MobScalingCasterArmSystem.arm(ref, result, cb);
-    }
-
-    /**
-     * The {@code Ref} form of the spawn-scaling resolve. A missing {@code TransformComponent} degrades
-     * to the world baseline floor + the un-boosted chance (no position = no zone, no escalation).
-     * Shared with {@link EncounterSubjectScaling}, so an encounter's boss reads exactly the
-     * level his adds read where he stands.
-     */
-    @Nonnull
-    static MobScalingSpawnHook.SpawnScaling resolveSpawnScaling(@Nonnull World world,
-            @Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref, @Nonnull SpawnScalingSettings settings) {
-        TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
-        if (transform == null) {
-            double floor = settings.getDifficultyFloor();
-            return new MobScalingSpawnHook.SpawnScaling(floor, settings.getRaritySpawnChance(),
-                    ZoneDifficultyResolver.NO_ZONE, floor, 0.0, ZoneDifficultyResolver.NO_ZONE, 0.0);
-        }
-        return MobScalingSpawnHook.resolveSpawnScaling(world,
-                ChunkUtil.chunkCoordinate(transform.getPosition().x),
-                ChunkUtil.chunkCoordinate(transform.getPosition().z), settings);
     }
 
     /**

@@ -27,7 +27,7 @@ import com.ziggfreed.common.icon.IconSpec;
  * kind + behavior dispatch, a war cry), so an affix never adds to a mob's own health or base hits.
  *
  * <p><b>Cohesive field groups are NESTED sub-objects</b> (the schema-design rule): the roll gate is
- * {@code Roll} (weight + band + rarity allow-list, the same group shape as {@code RarityAsset.Roll}),
+ * {@code Roll} (weight + the rarity and variant allow-lists),
  * a war cry is {@code Cry}.
  *
  * <p><b>Every leaf is inherited</b>, the groups' leaves included: a file's {@code Parent}, and the server owner's
@@ -39,7 +39,7 @@ import com.ziggfreed.common.icon.IconSpec;
  * { "Name": "Armored", "DisplayNameKey": "mmomobscaling.affix.armored.name",
  *   "DescriptionKey": "mmomobscaling.affix.armored.desc",
  *   "EffectId": "Mmoscaling_Affix_Armored",
- *   "Roll": { "Weight": 3.0, "MinDifficulty": 5, "AllowedRarities": ["*"] },
+ *   "Roll": { "Weight": 3.0, "AllowedRarities": ["*"] },
  *   "Kind": "STAT", "ResistanceBearing": true,
  *   "Icon": { "ItemId": "Armor_Bronze_Chest" } }
  * }</pre>
@@ -91,7 +91,7 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
             .appendInherited(new KeyedCodec<>("EffectId", Codec.STRING, false),
                     (a, v) -> a.effectId = v, a -> a.effectId, (a, p) -> a.effectId = p.effectId)
             .add()
-            // The roll gate: pick weight, difficulty band, and which rarities may draw this affix.
+            // The roll gate: pick weight, and which rarities may draw this affix.
             .appendInherited(new KeyedCodec<>("Roll", Roll.CODEC, false),
                     (a, v) -> a.roll = v, a -> a.roll, (a, p) -> a.roll = p.roll)
             .add()
@@ -129,7 +129,7 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
 
     /**
      * Build the runtime {@link Affix} (the map key is the id). Absent groups/leaves take the neutral
-     * defaults (weight 1, no band gate). Absent {@code Roll.AllowedRarities} ->
+     * defaults (weight 1). Absent {@code Roll.AllowedRarities} ->
      * {@code ["*"]} (all); absent {@code Kind} -> {@code STAT}; absent display/description keys stay
      * {@code ""} so the text util falls back to a convention key.
      */
@@ -145,7 +145,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
     @Nonnull
     public Affix toAffix(@Nonnull String spelledId) {
         double weight = roll != null && roll.weight != null ? roll.weight : 1.0;
-        double minDifficulty = roll != null && roll.minDifficulty != null ? roll.minDifficulty : 0.0;
         List<String> allowed = roll != null && roll.allowedRarities != null
                 ? List.of(roll.allowedRarities) : List.of("*");
         // AllowedVariants defaults to EMPTY (an affix is variant-granted only when it opts in), NOT ["*"] -
@@ -157,22 +156,18 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
         String k = kind != null ? kind : Affix.KIND_STAT;
         String iconItemId = icon != null ? icon.itemId() : null;
         String iconTexturePath = icon != null ? icon.texturePath() : null;
-        return new Affix(spelledId, nameKey, descKey, effectId, weight, minDifficulty, allowed, allowedVariants,
+        return new Affix(spelledId, nameKey, descKey, effectId, weight, allowed, allowedVariants,
                 k, behaviorId, resistanceBearing != null && resistanceBearing, iconItemId, iconTexturePath,
                 cry != null ? cry.toCry() : null);
     }
 
-    /** The roll gate: pick weight + difficulty band + the rarity allow-list ({@code ["*"]} = any). */
+    /** The roll gate: pick weight + the rarity allow-list ({@code ["*"]} = any). */
     public static final class Roll {
         public static final BuilderCodec<Roll> CODEC = BuilderCodec.builder(Roll.class, Roll::new)
                 .appendInherited(new KeyedCodec<>("Weight", Codec.DOUBLE, false),
                         (r, v) -> r.weight = v, r -> r.weight, (r, p) -> r.weight = p.weight)
                 .documentation("How often this affix is picked for a slot against the other affixes that may take"
                         + " it there: an affix at 2 is picked twice as often as one at 1. 0 never picks it.")
-                .add()
-                .appendInherited(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
-                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty, (r, p) -> r.minDifficulty = p.minDifficulty)
-                .documentation("The lowest difficulty this affix may roll at.")
                 .add()
                 .appendInherited(new KeyedCodec<>("AllowedRarities", Codec.STRING_ARRAY, false),
                         (r, v) -> r.allowedRarities = v, r -> r.allowedRarities,
@@ -187,7 +182,6 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
                 .build();
 
         @Nullable private Double weight;
-        @Nullable private Double minDifficulty;
         @Nullable private String[] allowedRarities;
         @Nullable private String[] allowedVariants;
     }

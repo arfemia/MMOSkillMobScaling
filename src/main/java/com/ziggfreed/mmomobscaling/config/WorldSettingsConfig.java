@@ -71,6 +71,10 @@ public final class WorldSettingsConfig {
     /** The top-level parent-reference key on a world body (stripped by the resolver pre-decode). */
     public static final String PARENT_KEY = "Parent";
 
+    /** The chance a monster is special, and the key a 1.x world file writes it under ({@link #respell}). */
+    private static final String CHANCE_KEY = "SpecialChance";
+    private static final String OLD_CHANCE_KEY = "RaritySpawnChance";
+
     /** Body of the seeded owner-dir readme ({@link OwnerFiles#README}): what goes in this folder and how it layers. */
     private static final String OWNER_DIR_README_TEXT = """
             MMO Mob Scaling - per-world settings
@@ -81,8 +85,10 @@ public final class WorldSettingsConfig {
 
               {
                 "Where": { "Match": ["MyWorld*"] },
-                "Enabled": true,
-                "Difficulty": { "Floor": 45.0 }
+                "Pace": { "Health": 1.5 },
+                "Land": "Whisperfrost_Frontiers",
+                "SpecialChance": 0.25,
+                "Tiers": { "Rare": 60.0, "Epic": 40.0 }
               }
 
             Key points:
@@ -98,11 +104,15 @@ public final class WorldSettingsConfig {
                 longest literal pattern core, then a bare "*". Leave "Where" out entirely to make
                 the file a pool-only base that other files inherit from but that never matches a
                 world on its own.
-              - "Difficulty": { "Floor" } is the difficulty of a place no zone or biome floor covers,
-                which is every spot in most dungeons and instance worlds. It decides which special mobs
-                may appear there and changes no mob's health or damage. As shipped it is 1, the lowest;
-                a number here sets it for the worlds this file matches, and the same key in
-                ../mob-scaling.json sets it for all.
+              - "Land" names the land these worlds count as, such as "Howling_Sands", so their special
+                mobs are that land's. Left out, each spot is in the land the world itself has there, and
+                a dungeon or instance world, which has none, reads as "Emerald_Wilds". The lands and
+                their numbers are the files in ../lands/.
+              - "SpecialChance" is the share of these worlds' mobs that are special, 0 to 1, and "Tiers"
+                is how the special ones split between the rarity tiers: at 60 and 40, six in ten are
+                the first and four in ten the second, and a tier you leave out never rolls. Each wins
+                over the land's own.
+              - "Specials": false turns special mobs off in these worlds.
               - "Pace": { "Health", "Damage" } is how strong the mobs of these worlds are, against the
                 base game's own: 1 is the base game's mob, 1.25 is a quarter more. A number here
                 replaces the server's own for the worlds this file matches, and one you leave out keeps
@@ -229,7 +239,7 @@ public final class WorldSettingsConfig {
         Map<String, JsonObject> norm = new LinkedHashMap<>();
         for (Map.Entry<String, JsonObject> e : bodies.entrySet()) {
             if (e.getKey() != null && e.getValue() != null) {
-                norm.put(OwnerFiles.idKey(e.getKey()), e.getValue());
+                norm.put(OwnerFiles.idKey(e.getKey()), respell(e.getValue()));
             }
         }
         this.packBodies = Collections.unmodifiableMap(norm);
@@ -269,8 +279,9 @@ public final class WorldSettingsConfig {
         // selector must not inherit the parent's Match underneath its own GameplayConfig, or it
         // silently applies in worlds nobody authored it for - the same rule the placement
         // engine's native decode applies to WorldSelector, so a Where means one thing everywhere.
+        // "Tiers" too: a tier a child leaves out of its own map never rolls there, whatever the parent gave it.
         Map<String, JsonObject> resolved = JsonParentResolver.resolve(
-                pool, pool.keySet(), PARENT_KEY, WorldSettingsConfig::warn, Set.of("Where"));
+                pool, pool.keySet(), PARENT_KEY, WorldSettingsConfig::warn, Set.of("Where", "Tiers"));
 
         LinkedHashMap<String, WorldSettings> newById = new LinkedHashMap<>();
         List<WorldSettings> newRules = new ArrayList<>();
@@ -529,6 +540,49 @@ public final class WorldSettingsConfig {
         return OwnerFiles.writeJson(target, body, WorldSettingsConfig::warn);
     }
 
+    /**
+     * A world body with the 1.x {@code RaritySpawnChance} read as {@code SpecialChance}, which wins where both are
+     * written. Done on the raw body, before the {@code Parent} merge, so a child's old key still wins over its parent's
+     * new one. A body without the old key comes back as it is; the one given is never changed.
+     */
+    @Nonnull
+    static JsonObject respell(@Nonnull JsonObject body) {
+        if (!body.has(OLD_CHANCE_KEY)) {
+            return body;
+        }
+        JsonObject out = JsonTreeUtil.deepClone(body);
+        JsonElement chance = out.remove(OLD_CHANCE_KEY);
+        if (!out.has(CHANCE_KEY)) {
+            out.add(CHANCE_KEY, chance);
+        }
+        return out;
+    }
+
+    /**
+     * Write {@link #respell} back to an owner's world file that still carries the old key, a {@code Payload} wrapper
+     * kept. {@code false} only when that write failed; a file with nothing to rename, or one that does not read, is left
+     * alone.
+     */
+    static boolean respellFile(@Nonnull Path file) {
+        JsonObject root;
+        try {
+            root = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
+        } catch (Exception e) {
+            return true;
+        }
+        JsonElement payload = root.get("Payload");
+        JsonObject body = payload != null && payload.isJsonObject() ? payload.getAsJsonObject() : root;
+        JsonObject respelled = respell(body);
+        if (respelled == body) {
+            return true;
+        }
+        if (body != root) {
+            root.add("Payload", respelled);
+            respelled = root;
+        }
+        return writeWorldFile(file, respelled);
+    }
+
     /** Scan the owner dir into the pool (bare body canonical; a {@code Payload} wrapper is peeled). */
     private void scanOwnerDirInto(@Nonnull Map<String, JsonObject> pool, @Nonnull Set<String> idsOut) {
         Path dir = this.ownerDir;
@@ -536,7 +590,7 @@ public final class WorldSettingsConfig {
             return;
         }
         Map<String, JsonObject> bodies = OwnerFiles.scanJsonBodies(dir, WorldSettingsConfig::warn);
-        pool.putAll(bodies);
+        bodies.forEach((id, body) -> pool.put(id, respell(body)));
         idsOut.addAll(bodies.keySet());
     }
 

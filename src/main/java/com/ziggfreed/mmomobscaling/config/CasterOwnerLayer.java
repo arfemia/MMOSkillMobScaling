@@ -35,7 +35,7 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 /**
  * The OWNER layer of the NPC caster rosters: {@code mods/MmoMobScaling/casters/<id>.json}, one file per
  * roster, scanned into {@link CasterRosterConfig#mergeOwnerLayer} so a server owner switches a roster on
- * or off, or adds one, without a content pack. The folder follows the {@code difficulty/} convention
+ * or off, or adds one, without a content pack. The folder follows the {@code lands/} convention
  * exactly ({@link OwnerFiles}: the filename stem is the id, a bare {@code CasterRosterAsset} body is
  * canonical, a {@code Payload} wrapper is peeled, a {@code README.txt} is seeded), and a file lays out
  * like a shipped {@code Server/MmoMobScaling/CasterRosters/<id>.json}, so one copies over verbatim.
@@ -308,9 +308,6 @@ public final class CasterOwnerLayer {
         if (entry.nativeChain() != null) {
             row.put("NativeChain", new BsonString(entry.nativeChain()));
         }
-        if (entry.minDifficulty() > 0.0) {
-            row.put("MinDifficulty", new BsonDouble(entry.minDifficulty()));
-        }
         if (!entry.rarities().isEmpty()) {
             BsonArray rarities = new BsonArray();
             entry.rarities().forEach(r -> rarities.add(new BsonString(r)));
@@ -363,7 +360,7 @@ public final class CasterOwnerLayer {
 
     /** A row just added, with nothing filled in yet: it stands (and arms nothing) until the owner fills its arm in. */
     private static boolean isBlankAbility(@Nonnull CasterEntry e) {
-        return e.abilityId() == null && e.nativeChain() == null && e.minDifficulty() == 0.0 && e.rarities().isEmpty()
+        return e.abilityId() == null && e.nativeChain() == null && e.rarities().isEmpty()
                 && e.scope() == CasterEntry.Scope.ANY && e.cadenceMs() == 0L && e.jitterMs() == 0L && e.windup() == null;
     }
 

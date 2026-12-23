@@ -35,57 +35,53 @@ class ScalingContentValidatorTest {
 
     @Test
     void cleanShippedShapesPass() {
-        Rarity epic = new Rarity("epic", "", 25, 25, 10, Step.NONE, 1.5, 2, "aura", List.of("*"));
-        Rarity boss = new Rarity("boss", "", 0, 0, 10, Step.NONE, 3.0, 2, "aura", List.of("*"));
+        Rarity epic = new Rarity("epic", "", 10, Step.NONE, 1.5, 2, "aura", List.of("*"));
+        Rarity boss = new Rarity("boss", "", 10, Step.NONE, 3.0, 2, "aura", List.of("*"));
         assertTrue(ScalingContentValidator.validateRarities(List.of(epic, boss)).isEmpty(),
-                "the shipped ladder shapes (incl. the weight-0 force-only boss) are clean");
+                "the shipped ladder shapes (incl. the force-only boss) are clean");
 
-        Affix armored = new Affix("armored", "", "", "eff", 3, 5, List.of("*"), List.of(),
+        Affix armored = new Affix("armored", "", "", "eff", 3, List.of("*"), List.of(),
                 Affix.KIND_STAT, null, true, null, null);
-        Affix vampiric = new Affix("vampiric", "", "", null, 2, 20, List.of("*"), Affix.KIND_BEHAVIORAL, "vampiric", false);
+        Affix vampiric = new Affix("vampiric", "", "", null, 2, List.of("*"), Affix.KIND_BEHAVIORAL, "vampiric", false);
         assertTrue(ScalingContentValidator.validateAffixes(List.of(armored, vampiric)).isEmpty(),
                 "shipped affix shapes are clean");
     }
 
     @Test
     void badRarityValuesAreFlagged() {
-        Rarity bad = new Rarity("bad", "", -1, -5, 10, new Step(0.0, 1.0), -1, -1, null, List.of("*"));
+        Rarity bad = new Rarity("bad", "", 10, new Step(0.0, 1.0), -1, -1, null, List.of("*"));
         List<String> findings = ScalingContentValidator.validateRarities(List.of(bad));
-        assertEquals(5, findings.size(),
-                "weight, minDifficulty, Step.Health, loot, slots all flagged: " + findings);
+        assertEquals(3, findings.size(), "Step.Health, loot, slots all flagged: " + findings);
         assertTrue(findings.toString().contains("Step.Health"), findings.toString());
     }
 
     @Test
     void familyFilterSelfContradictionsAreFlagged() {
         // A deny "*" nukes everything -> the tier can never roll.
-        Rarity denyAll = new Rarity("denyall", "", 25, 25, 10, Step.NONE, 1, 0, null, List.of("*"), "",
+        Rarity denyAll = new Rarity("denyall", "", 10, Step.NONE, 1, 0, null, List.of("*"), "",
                 new FamilyFilter(List.of(), List.of(), List.of(), List.of("*")));
         // Same id in AllowGroups + DenyGroups -> deny wins, the allow entry is dead.
-        Rarity dead = new Rarity("dead", "", 25, 25, 10, Step.NONE, 1, 0, null, List.of("*"), "",
+        Rarity dead = new Rarity("dead", "", 10, Step.NONE, 1, 0, null, List.of("*"), "",
                 new FamilyFilter(List.of("Spiders"), List.of("Spiders"), List.of(), List.of()));
-        // A weight-0 (force-only) tier with the same contradiction is NOT flagged (it never rolls anyway).
-        Rarity forced = new Rarity("forced", "", 0, 0, 10, Step.NONE, 1, 0, null, List.of("*"), "",
-                new FamilyFilter(List.of(), List.of(), List.of(), List.of("*")));
         // A legitimate spider-only filter is clean.
-        Rarity ok = new Rarity("ok", "", 25, 25, 10, Step.NONE, 1, 0, null, List.of("*"), "",
+        Rarity ok = new Rarity("ok", "", 10, Step.NONE, 1, 0, null, List.of("*"), "",
                 new FamilyFilter(List.of("Spiders"), List.of(), List.of("Spider*"), List.of()));
-        List<String> findings = ScalingContentValidator.validateRarities(List.of(denyAll, dead, forced, ok));
-        assertEquals(2, findings.size(), "deny-all + dead-allow flagged; weight-0 + valid gate clean: " + findings);
+        List<String> findings = ScalingContentValidator.validateRarities(List.of(denyAll, dead, ok));
+        assertEquals(2, findings.size(), "deny-all + dead-allow flagged; valid gate clean: " + findings);
     }
 
     @Test
     void forceListContradictionsAreFlagged() {
-        // A force-only tier (weight 0) is now REACHABLE content, so its filter is validated: an id present
+        // A forced tier's filter is validated like any other: an id present
         // in both ForceGroups and DenyGroups is a dead deny entry (force wins).
-        Rarity contradiction = new Rarity("contradiction", "", 0, 0, 10, Step.NONE, 1, 0, null, List.of("*"), "",
+        Rarity contradiction = new Rarity("contradiction", "", 10, Step.NONE, 1, 0, null, List.of("*"), "",
                 new FamilyFilter(List.of(), List.of("Bosses"), List.of(), List.of("Dragon_*"),
                         List.of("Bosses"), List.of("Dragon_*")));
         List<String> findings = ScalingContentValidator.validateRarities(List.of(contradiction));
         assertEquals(2, findings.size(), "both the group and the role contradiction are flagged: " + findings);
 
         // A deny-ALL is not dead content when the tier forces itself onto a family (force outranks deny).
-        Rarity forcedDespiteDenyAll = new Rarity("forced", "", 0, 0, 10, Step.NONE, 1, 0, null, List.of("*"), "",
+        Rarity forcedDespiteDenyAll = new Rarity("forced", "", 10, Step.NONE, 1, 0, null, List.of("*"), "",
                 new FamilyFilter(List.of(), List.of(), List.of(), List.of("*"), List.of("Bosses"), List.of()));
         assertTrue(ScalingContentValidator.validateRarities(List.of(forcedDespiteDenyAll)).isEmpty(),
                 "a force-only tier that denies the normal roll outright is a legitimate shape");
@@ -93,19 +89,19 @@ class ScalingContentValidatorTest {
 
     @Test
     void malformedNameColorIsFlagged() {
-        Rarity noHash = new Rarity("nohash", "", 1, 0, 10, Step.NONE, 1, 0, null, List.of("*"), "b388ff");
-        Rarity word = new Rarity("word", "", 1, 0, 10, Step.NONE, 1, 0, null, List.of("*"), "purple");
-        Rarity good = new Rarity("good", "", 1, 0, 10, Step.NONE, 1, 0, null, List.of("*"), "#B388FF");
-        Rarity absent = new Rarity("absent", "", 1, 0, 10, Step.NONE, 1, 0, null, List.of("*"));
+        Rarity noHash = new Rarity("nohash", "", 10, Step.NONE, 1, 0, null, List.of("*"), "b388ff");
+        Rarity word = new Rarity("word", "", 10, Step.NONE, 1, 0, null, List.of("*"), "purple");
+        Rarity good = new Rarity("good", "", 10, Step.NONE, 1, 0, null, List.of("*"), "#B388FF");
+        Rarity absent = new Rarity("absent", "", 10, Step.NONE, 1, 0, null, List.of("*"));
         List<String> findings = ScalingContentValidator.validateRarities(List.of(noHash, word, good, absent));
         assertEquals(2, findings.size(), "missing '#' and a colour word flagged; #rrggbb and absent clean: " + findings);
     }
 
     @Test
     void noOpAndUndispatchableAffixesAreFlagged() {
-        Affix noOp = new Affix("noop", "", "", null, 1, 0, List.of("*"), Affix.KIND_STAT, null, false);
-        Affix silent = new Affix("silent", "", "", "eff", 1, 0, List.of("*"), Affix.KIND_HYBRID, null, false);
-        Affix weird = new Affix("weird", "", "", "eff", 1, 0, List.of("*"), "MAGICAL", null, false);
+        Affix noOp = new Affix("noop", "", "", null, 1, List.of("*"), Affix.KIND_STAT, null, false);
+        Affix silent = new Affix("silent", "", "", "eff", 1, List.of("*"), Affix.KIND_HYBRID, null, false);
+        Affix weird = new Affix("weird", "", "", "eff", 1, List.of("*"), "MAGICAL", null, false);
         List<String> findings = ScalingContentValidator.validateAffixes(List.of(noOp, silent, weird));
         assertEquals(3, findings.size(), "no-op STAT, BehaviorId-less HYBRID, unknown Kind all flagged: " + findings);
     }
@@ -113,22 +109,22 @@ class ScalingContentValidatorTest {
     @Test
     void variantShapesValidated() {
         // A clean spider-only horrific variant.
-        Variant ok = new Variant("horrific", "", 0.15, 20, Step.NONE, 1.3, 1, List.of("venomous"),
+        Variant ok = new Variant("horrific", "", 0.15, Step.NONE, 1.3, 1, List.of("venomous"),
                 "#7cb342", new FamilyFilter(List.of("Spiders"), List.of(), List.of("Spider*"), List.of()));
         assertTrue(ScalingContentValidator.validateVariants(List.of(ok)).isEmpty(), "clean variant: " + ok);
 
         // Bad: chance > 1, a zero Step.Health, and a self-denying family filter (rollable, so it is checked).
-        Variant bad = new Variant("bad", "", 1.5, -1, new Step(0.0, 1.0), 1, -1, List.of("*"), "",
+        Variant bad = new Variant("bad", "", 1.5, new Step(0.0, 1.0), 1, -1, List.of("*"), "",
                 new FamilyFilter(List.of(), List.of(), List.of(), List.of("*")));
         List<String> findings = ScalingContentValidator.validateVariants(List.of(bad));
-        // chance, minDifficulty, Step.Health, slots, deny-all = 5 findings.
-        assertEquals(5, findings.size(), "all bad variant shapes flagged: " + findings);
+        // chance, Step.Health, slots, deny-all = 4 findings.
+        assertEquals(4, findings.size(), "all bad variant shapes flagged: " + findings);
     }
 
     @Test
     void variantEmptyAllowedRaritiesFlagged() {
         // A rollable variant whose AllowedRarities is an explicit [] can never overlay any base -> dead.
-        Variant dead = new Variant("dead", "", 0.15, 0, Step.NONE, 1, 0, List.of("*"),
+        Variant dead = new Variant("dead", "", 0.15, Step.NONE, 1, 0, List.of("*"),
                 List.of(), null, "", FamilyFilter.ALLOW_ALL);
         List<String> findings = ScalingContentValidator.validateVariants(List.of(dead));
         assertEquals(1, findings.size(), "empty AllowedRarities flagged: " + findings);
@@ -137,10 +133,10 @@ class ScalingContentValidatorTest {
 
     @Test
     void cleanCasterRosterPasses() {
-        CasterEntry ability = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 20.0, List.of(),
+        CasterEntry ability = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.BOSS, false, 14_000L, 3_000L,
                 new CasterEntry.Windup("Hurt", null, null));
-        CasterEntry chain = new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, "MMO_Dodge", 0.0, List.of(),
+        CasterEntry chain = new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, "MMO_Dodge", List.of(),
                 CasterEntry.Scope.BOSS, false, 6_000L, 2_000L, null);
         CasterRoster roster = new CasterRoster("demo_boss_caster", "Dragon_Fire", null, List.of(ability, chain));
         assertTrue(ScalingContentValidator.validateCasterRosters(List.of(roster)).isEmpty(),
@@ -149,7 +145,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void windupBlankAnimationIsFlagged() {
-        CasterEntry blank = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry blank = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, new CasterEntry.Windup("", null, null));
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(blank));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
@@ -159,7 +155,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void windupOnNativeChainEntryIsFlagged() {
-        CasterEntry chain = new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, "MMO_Dodge", 0.0, List.of(),
+        CasterEntry chain = new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, "MMO_Dodge", List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, new CasterEntry.Windup("Hurt", null, null));
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(chain));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
@@ -169,7 +165,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void windupUnknownSlotIsFlagged() {
-        CasterEntry entry = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry entry = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, new CasterEntry.Windup("Hurt", null, "Bogus"));
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(entry));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
@@ -179,7 +175,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void windupKnownSlotPasses() {
-        CasterEntry entry = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry entry = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, new CasterEntry.Windup("Hurt", null, "Status"));
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(entry));
         assertTrue(ScalingContentValidator.validateCasterRosters(List.of(roster)).isEmpty(),
@@ -196,7 +192,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void casterEntryInvalidKindIsFlagged() {
-        CasterEntry invalid = new CasterEntry(CasterEntry.Kind.INVALID, null, null, 0.0, List.of(),
+        CasterEntry invalid = new CasterEntry(CasterEntry.Kind.INVALID, null, null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, null);
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(invalid));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
@@ -206,7 +202,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void casterEntryUnknownScopeIsFlagged() {
-        CasterEntry unknown = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry unknown = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, true, 10_000L, 0L, null);
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(unknown));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
@@ -217,11 +213,11 @@ class ScalingContentValidatorTest {
     @Test
     void casterEntryCadenceFloorIsFlagged() {
         // Absent CadenceSeconds folds to 0ms; an authored-too-low value (e.g. 1s) also trips the floor.
-        CasterEntry absent = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry absent = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 0L, 0L, null);
-        CasterEntry tooLow = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry tooLow = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 1_000L, 0L, null);
-        CasterEntry clean = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry clean = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 2_000L, 0L, null);
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(absent, tooLow, clean));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
@@ -229,12 +225,12 @@ class ScalingContentValidatorTest {
     }
 
     @Test
-    void casterEntryNegativeMinDifficultyAndJitterAreFlagged() {
-        CasterEntry bad = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, -5.0, List.of(),
+    void casterEntryNegativeJitterIsFlagged() {
+        CasterEntry bad = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, -1_000L, null);
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(bad));
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(roster));
-        assertEquals(2, findings.size(), "negative MinDifficulty + negative JitterSeconds both flagged: " + findings);
+        assertEquals(1, findings.size(), "a negative JitterSeconds is flagged: " + findings);
     }
 
     @Test
@@ -270,7 +266,7 @@ class ScalingContentValidatorTest {
                 "an off roster's Role.Glob is not a duplicate of a live one");
 
         // Its own shape is still checked, so a mistake shows before it is switched on.
-        CasterEntry invalid = new CasterEntry(CasterEntry.Kind.INVALID, null, null, 0.0, List.of(),
+        CasterEntry invalid = new CasterEntry(CasterEntry.Kind.INVALID, null, null, List.of(),
                 CasterEntry.Scope.ANY, false, 10_000L, 0L, null);
         CasterRoster draft = new CasterRoster("draft", "Some_Role", null, List.of(invalid), false);
         List<String> findings = ScalingContentValidator.validateCasterRosters(List.of(draft));
@@ -299,13 +295,13 @@ class ScalingContentValidatorTest {
 
     @Test
     void worldSettingsIssuesAreFlagged(@TempDir Path tmp) throws Exception {
-        // Duplicate Match across two ids + unknown Parent + negative Floor + chance > 1 + inverted caps
+        // Duplicate Match across two ids + unknown Parent + chance > 1 + a negative Tiers share
         // + a pool id in both Allow and Deny + a negative ChanceMultiplier + negative ExtraSlots
-        // = 8 findings.
+        // = 7 findings.
         WorldSettingsConfig worlds = foldedWorlds(tmp, Map.of(
                 "a", """
-                        { "Where": { "Match": ["dup_*"] }, "RaritySpawnChance": 2.0,
-                          "Difficulty": { "Floor": -1.0, "MinCap": 100.0, "MaxCap": 50.0 } }
+                        { "Where": { "Match": ["dup_*"] }, "SpecialChance": 2.0,
+                          "Tiers": { "Epic": -1.0 } }
                         """,
                 "b", """
                         { "Where": { "Match": ["dup_*"] }, "Parent": "nope",
@@ -314,16 +310,16 @@ class ScalingContentValidatorTest {
                                     "Affixes": { "ExtraSlots": -2 } } }
                         """));
         List<String> findings = ScalingContentValidator.validateWorldSettings(worlds);
-        assertEquals(8, findings.size(), "all per-world issues flagged: " + findings);
+        assertEquals(7, findings.size(), "all per-world issues flagged: " + findings);
     }
 
     @Test
     void cleanWorldSettingsPass(@TempDir Path tmp) throws Exception {
         WorldSettingsConfig worlds = foldedWorlds(tmp, Map.of(
-                "base", "{ \"Difficulty\": { \"DistanceEscalation\": { \"Enabled\": false } } }",
+                "base", "{ \"Specials\": false }",
                 "dungeon", """
                         { "Where": { "Match": ["instance-dungeon_*"] }, "Parent": "base", "Enabled": true,
-                          "Difficulty": { "Floor": 45.0, "MinCap": 40.0, "MaxCap": 120.0 },
+                          "Specials": true, "SpecialChance": 0.2, "Tiers": { "Rare": 1.0 },
                           "Pool": { "Rarities": { "Deny": ["legendary"] } } }
                         """));
         assertTrue(ScalingContentValidator.validateWorldSettings(worlds).isEmpty(),
@@ -347,7 +343,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void danglingAffixEffectIdIsFlagged() {
-        Affix broken = new Affix("offensive", "", "", "Mmoscaling_Affix_Offensive", 1, 0, List.of("*"),
+        Affix broken = new Affix("offensive", "", "", "Mmoscaling_Affix_Offensive", 1, List.of("*"),
                 Affix.KIND_STAT, null, false);
         List<String> findings = ScalingContentValidator.validateAffixReferences(
                 List.of(broken), rejecting("Mmoscaling_Affix_Offensive"));
@@ -358,9 +354,9 @@ class ScalingContentValidatorTest {
 
     @Test
     void resolvableAndBlankAffixEffectIdsAreClean() {
-        Affix resolvable = new Affix("armored", "", "", "Mmoscaling_Armored", 1, 0, List.of("*"),
+        Affix resolvable = new Affix("armored", "", "", "Mmoscaling_Armored", 1, List.of("*"),
                 Affix.KIND_STAT, null, true);
-        Affix effectless = new Affix("vampiric", "", "", null, 1, 0, List.of("*"),
+        Affix effectless = new Affix("vampiric", "", "", null, 1, List.of("*"),
                 Affix.KIND_BEHAVIORAL, "vampiric", false);
         // The effectless affix must stay clean even against a resolver that rejects everything.
         Predicate<String> no = id -> false;
@@ -373,7 +369,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void danglingRarityAuraDropListAndGroupAreFlagged() {
-        Rarity broken = new Rarity("epic", "", 25, 25, 10, Step.NONE, 1, 2, "NoSuchAura",
+        Rarity broken = new Rarity("epic", "", 10, Step.NONE, 1, 2, "NoSuchAura",
                 List.of("*"), "", new FamilyFilter(List.of("NoSuchGroup"), List.of(), List.of(), List.of()),
                 dropListLoot("NoSuchDrops"));
         List<String> findings = ScalingContentValidator.validateRarityReferences(
@@ -385,7 +381,7 @@ class ScalingContentValidatorTest {
     void danglingLootTableReferenceIsFlagged() {
         // A shared table named by id is the other half of the Loot block, and a typo there is just as
         // silent as a bad drop list: the tier still rolls and simply hands over nothing.
-        Rarity broken = new Rarity("epic", "", 25, 25, 10, Step.NONE, 1, 2, null, List.of("*"), "",
+        Rarity broken = new Rarity("epic", "", 10, Step.NONE, 1, 2, null, List.of("*"), "",
                 FamilyFilter.ALLOW_ALL, LootRef.of(new String[] {"nosuchtable"}, null));
         List<String> findings = ScalingContentValidator.validateRarityReferences(
                 List.of(broken), rejecting("nosuchtable"));
@@ -400,7 +396,7 @@ class ScalingContentValidatorTest {
         // clean even against a resolver that rejects every id.
         Predicate<String> no = id -> false;
         var strict = new ScalingContentValidator.ReferenceResolvers(no, no, no, no, no, no);
-        Rarity statsOnly = new Rarity("statsonly", "", 25, 25, 10, Step.NONE, 1, 0, null, List.of("*"));
+        Rarity statsOnly = new Rarity("statsonly", "", 10, Step.NONE, 1, 0, null, List.of("*"));
         assertTrue(ScalingContentValidator.validateRarityReferences(List.of(statsOnly), strict).isEmpty(),
                 "a tier with no Loot block has nothing to dangle");
     }
@@ -408,7 +404,7 @@ class ScalingContentValidatorTest {
     @Test
     void danglingForceGroupAndForceRoleAreFlagged() {
         // The force lists are the boss-tier targeting surface, so a typo there silently un-forces the tier.
-        Rarity boss = new Rarity("boss", "", 0, 0, 10, Step.NONE, 1, 2, null, List.of("*"), "",
+        Rarity boss = new Rarity("boss", "", 10, Step.NONE, 1, 2, null, List.of("*"), "",
                 new FamilyFilter(List.of(), List.of(), List.of(), List.of(),
                         List.of("Mmoscaling_Bosses"), List.of("Baron", "Cult_*_Miniboss")));
         List<String> findings = ScalingContentValidator.validateRarityReferences(
@@ -421,7 +417,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void permissiveResolversNeverFlagAnything() {
-        Rarity r = new Rarity("epic", "", 25, 25, 10, Step.NONE, 1, 2, "Aura", List.of("*"), "",
+        Rarity r = new Rarity("epic", "", 10, Step.NONE, 1, 2, "Aura", List.of("*"), "",
                 new FamilyFilter(List.of("Group"), List.of(), List.of("Role"), List.of()),
                 dropListLoot("Drops"));
         assertTrue(ScalingContentValidator.validateRarityReferences(
@@ -431,7 +427,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void danglingVariantReferencesAreFlagged() {
-        Variant v = new Variant("horrific", "", 0.15, 0, Step.NONE, 1, 1, List.of("*"), List.of("*"),
+        Variant v = new Variant("horrific", "", 0.15, Step.NONE, 1, 1, List.of("*"), List.of("*"),
                 "NoSuchAura", "", FamilyFilter.ALLOW_ALL, dropListLoot("NoSuchDrops"));
         List<String> findings = ScalingContentValidator.validateVariantReferences(
                 List.of(v), rejecting("NoSuchAura", "NoSuchDrops"));
@@ -440,9 +436,9 @@ class ScalingContentValidatorTest {
 
     @Test
     void danglingCasterNativeChainIsFlaggedButAbilityIdIsNot() {
-        CasterEntry chain = new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, "No_Such_Chain", 0.0,
+        CasterEntry chain = new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, "No_Such_Chain",
                 List.of(), CasterEntry.Scope.ANY, false, 10_000L, 0L, null);
-        CasterEntry ability = new CasterEntry(CasterEntry.Kind.ABILITY, "no_such_ability", null, 0.0,
+        CasterEntry ability = new CasterEntry(CasterEntry.Kind.ABILITY, "no_such_ability", null,
                 List.of(), CasterEntry.Scope.ANY, false, 10_000L, 0L, null);
         CasterRoster roster = new CasterRoster("r", "Some_Role", null, List.of(chain, ability));
         List<String> findings = ScalingContentValidator.validateCasterRosterReferences(
@@ -461,7 +457,7 @@ class ScalingContentValidatorTest {
     }
 
     private static Rarity tierWithLoot(LootRef loot) {
-        return new Rarity("epic", "", 25, 25, 10, Step.NONE, 1, 2, null, List.of("*"), "", FamilyFilter.ALLOW_ALL, loot);
+        return new Rarity("epic", "", 10, Step.NONE, 1, 2, null, List.of("*"), "", FamilyFilter.ALLOW_ALL, loot);
     }
 
     private static Roll rewarding(String kind) {
@@ -484,7 +480,7 @@ class ScalingContentValidatorTest {
     void anUnknownRewardKindIsFlaggedOnlyAgainstAVocabulary() {
         RewardKindRegistry kinds = new RewardKindRegistry();
         kinds.register("Known_Kind", (spec, subject) -> { });
-        Variant v = new Variant("horrific", "", 0.15, 0, Step.NONE, 1, 1, List.of("*"), List.of("*"), null, "",
+        Variant v = new Variant("horrific", "", 0.15, Step.NONE, 1, 1, List.of("*"), List.of("*"), null, "",
                 FamilyFilter.ALLOW_ALL, LootRef.of(null, new Roll[] {rewarding("Known_Kind"), rewarding("No_Such_Kind")}));
 
         List<String> checked = ScalingContentValidator.validateVariantReferences(List.of(v), payingThrough(kinds));
@@ -517,7 +513,7 @@ class ScalingContentValidatorTest {
 
     @Test
     void aCollectingKindInAVariantsLootIsFlaggedAsPassOnly() {
-        Variant v = new Variant("horrific", "", 0.15, 0, Step.NONE, 1, 1, List.of("*"), List.of("*"), null, "",
+        Variant v = new Variant("horrific", "", 0.15, Step.NONE, 1, 1, List.of("*"), List.of("*"), null, "",
                 FamilyFilter.ALLOW_ALL, LootRef.of(null, new Roll[] {rewarding(MomentItems.KIND)}));
         List<String> findings = ScalingContentValidator.validateVariantReferences(
                 List.of(v), payingThrough(kindsWithMomentItem()));

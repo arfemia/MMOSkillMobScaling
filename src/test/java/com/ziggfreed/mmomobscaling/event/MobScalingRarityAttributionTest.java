@@ -17,7 +17,7 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 public class MobScalingRarityAttributionTest {
 
     private static MobScaleResult result(String rarityId) {
-        return new MobScaleResult(25f, rarityId, "", new String[0],
+        return new MobScaleResult(rarityId, "", new String[0],
                 1f, 1f, 1f, MobScaleResult.SCOPE_HOSTILE);
     }
 
@@ -31,7 +31,7 @@ public class MobScalingRarityAttributionTest {
 
     @Test
     void plainRollAttributesNothing() {
-        // An empty rarity id is the fold's "plain floor mob" spelling; it must not become a
+        // An empty rarity id is the fold's "plain mob" spelling; it must not become a
         // blank qualifier on the kill.
         assertNull(MobScalingRarityAttribution.rarityOf(new ScaledMobComponent(result(""))));
     }

@@ -2,7 +2,6 @@ package com.ziggfreed.mmomobscaling.rarity;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -13,74 +12,60 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.ziggfreed.common.util.SplitMix64;
+import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
- * The rarity ladder, prepared once at asset load and rolled allocation-lightly at spawn. It carries TWO
- * views of the folded {@link Rarity} set: the ROLL ladder (rollable tiers only, i.e. {@code Weight > 0},
- * sorted ascending by {@code minDifficulty}) that {@link #pick} draws from, and the full tier set sorted
- * strongest-first that {@link #forced} scans (a forced tier is deliberately allowed to be off the weighted
- * ladder). A spawn does a two-draw deterministic roll: a {@code raritySpawnChance} gate (plain vs special),
- * then a difficulty-gated weighted pick among the eligible tiers; a forced tier is then folded in as a FLOOR
- * via {@link #strongerOf}.
+ * The rarity ladder, prepared once at asset load and rolled allocation-lightly at spawn: every folded
+ * {@link Rarity}, weakest first ({@code Rank}, then id). A spawn does a two-draw deterministic roll against its
+ * land's {@link LandTable}: the special chance (plain vs special), then a pick among the tiers the mob may be,
+ * weighted by the share the table gives each. A forced tier is then folded in as a FLOOR via {@link #strongerOf};
+ * one with no share in any land (the boss tier) appears by force alone.
  *
- * <p>The same strength ordering also gives {@link #tierOf} - each tier's position on the ladder, counting
+ * <p>The same ordering also gives {@link #tierOf} - each tier's position on the ladder, counting
  * up from a plain mob - which is what content outside this mod reads when it wants "elite or better"
  * rather than one named tier.
  *
  * <p>Deterministic for a given {@link SplitMix64} seed, so a chunk reload re-rolls identically. The tier set
- * is tiny (a handful), so the per-spawn pass over it is cheap; band-bucketing the ladder is a Phase-5
- * hot-path refinement if profiling ever shows pressure.
+ * is tiny (a handful), so the per-spawn pass over it is cheap.
  */
 public final class RarityRoster {
 
-    private final Rarity[] entries;
+    /** Every folded tier, weakest first. */
+    private final List<Rarity> ladder;
 
-    /** EVERY folded tier (rollable or not), strongest first - the {@link #forced} lookup space. */
-    private final Rarity[] all;
-
-    /** Lower-cased rarity id to its {@link #tierOf} ordinal, built once beside {@link #all}. */
+    /** Lower-cased rarity id to its {@link #tierOf} ordinal, built once beside {@link #ladder}. */
     private final Map<String, Integer> tiers;
 
-    private RarityRoster(@Nonnull Rarity[] entries, @Nonnull Rarity[] all,
-            @Nonnull Map<String, Integer> tiers) {
-        this.entries = entries;
-        this.all = all;
+    private RarityRoster(@Nonnull List<Rarity> ladder, @Nonnull Map<String, Integer> tiers) {
+        this.ladder = ladder;
         this.tiers = tiers;
     }
 
-    /**
-     * Build from the folded rarities. The ROLL ladder drops non-rollable ({@code Weight <= 0}) tiers; the
-     * FORCE lookup space keeps every tier, since a forced tier (a boss tier, say) is deliberately off the
-     * weighted ladder.
-     */
+    /** Build from the folded rarities; the order is a pure function of the asset SET ({@link Rarity#compareStrength}). */
     @Nonnull
     public static RarityRoster build(@Nonnull Collection<Rarity> rarities) {
-        List<Rarity> list = new ArrayList<>();
-        List<Rarity> everything = new ArrayList<>();
+        List<Rarity> ladder = new ArrayList<>();
         for (Rarity r : rarities) {
-            if (r == null) {
-                continue;
-            }
-            everything.add(r);
-            if (r.weight() > 0.0) {
-                list.add(r);
+            if (r != null) {
+                ladder.add(r);
             }
         }
-        // Tie-break on id so pick order is a pure function of the asset SET (a total, content-determined
-        // order), closing the ConcurrentHashMap-iteration channel that reshuffled equal-MinDifficulty entries.
-        list.sort(Comparator.comparingDouble(Rarity::minDifficulty).thenComparing(Rarity::id));
-        // Strongest first, so the forced lookup returns on its first match.
-        everything.sort((a, b) -> b.compareStrength(a));
-        // The same ordering read from the other end gives each tier its LADDER POSITION: the weakest
-        // authored tier is 1 and each stronger one is a step up, with 0 left for a plain mob. Deriving
-        // it from the tiers themselves is what lets a pack insert a tier mid-ladder and have everything
-        // above it move up, instead of an authored number that would then mean two different things.
+        ladder.sort(Rarity::compareStrength);
+        // Each tier's LADDER POSITION: the weakest authored tier is 1 and each stronger one is a step up, with 0
+        // left for a plain mob. Deriving it from the tiers themselves is what lets a pack insert a tier mid-ladder
+        // and have everything above it move up, instead of an authored number that would then mean two different
+        // things.
         Map<String, Integer> tiers = new HashMap<>();
-        for (int i = 0; i < everything.size(); i++) {
-            tiers.put(everything.get(i).id().toLowerCase(Locale.ROOT), everything.size() - i);
+        for (int i = 0; i < ladder.size(); i++) {
+            tiers.put(ladder.get(i).id().toLowerCase(Locale.ROOT), i + 1);
         }
-        return new RarityRoster(list.toArray(new Rarity[0]), everything.toArray(new Rarity[0]),
-                Map.copyOf(tiers));
+        return new RarityRoster(List.copyOf(ladder), Map.copyOf(tiers));
+    }
+
+    /** Every tier, weakest first. */
+    @Nonnull
+    public List<Rarity> ladder() {
+        return ladder;
     }
 
     /**
@@ -99,14 +84,14 @@ public final class RarityRoster {
     /**
      * The strongest tier {@code forcedEligible} accepts, or {@code null} when nothing forces this mob. The
      * caller builds the predicate from the mob's identity (the tier's {@code ForceGroups}/{@code ForceRoles}
-     * lists via {@code family/MobFamilyMatcher}, ANDed with any per-world pool gate). Consumes NO RNG and
-     * spans EVERY tier including non-rollable ones, so a weight-0 tier can still be forced onto a family.
+     * lists via {@code family/MobFamilyMatcher}, ANDed with any per-world pool gate). Consumes NO RNG and asks
+     * no land, so a tier with no share anywhere can still be forced onto a family.
      */
     @Nullable
     public Rarity forced(@Nonnull Predicate<Rarity> forcedEligible) {
-        for (Rarity r : all) {
-            if (forcedEligible.test(r)) {
-                return r; // sorted strongest-first
+        for (int i = ladder.size() - 1; i >= 0; i--) {
+            if (forcedEligible.test(ladder.get(i))) {
+                return ladder.get(i);
             }
         }
         return null;
@@ -129,46 +114,40 @@ public final class RarityRoster {
     }
 
     /**
-     * Roll a rarity for a mob at {@code effDifficulty}. Returns {@code null} for PLAIN (no special rarity):
-     * the {@code raritySpawnChance} gate failed, no tier is eligible at this difficulty, or the mob-family
-     * predicate filtered every otherwise-eligible tier out.
+     * Roll a rarity for a mob where {@code table} stands. Returns {@code null} for PLAIN (no special rarity): the
+     * special chance failed, or no tier this mob may be has a share there.
      *
-     * <p>The {@code familyEligible} predicate narrows the eligible SET only; it consumes no RNG and is applied
-     * AFTER the spawn-chance draw, so the seed-&gt;result mapping (hence per-mob determinism) is unchanged from
-     * the un-filtered roll. The caller (the spawn hook) builds it from the mob's identity via
-     * {@code family/MobFamilyMatcher}; a pure {@code r -> true} disables family gating (tests / callers with no
-     * mob context).
+     * <p>Both draws are spent before anything can return, so whatever the ladder, the table or the mob's family
+     * leaves out, the variant and the affixes after it read the same numbers off the mob's seed.
      *
-     * @param effDifficulty     the resolved effective difficulty (drives which tiers are eligible)
-     * @param raritySpawnChance probability {@code [0,1]} of rolling a non-plain rarity at all
-     * @param rng               a per-mob deterministic generator (its draw order is fixed for determinism)
-     * @param familyEligible    per-mob family gate: {@code true} = this tier may roll on this mob
+     * @param table    the place's special chance and tier shares
+     * @param rng      a per-mob deterministic generator (draws EXACTLY twice here)
+     * @param eligible per-mob gate (family filter ANDed with any per-world pool gate): {@code true} = this tier may
+     *                 roll on this mob
      */
     @Nullable
-    public Rarity pick(double effDifficulty, double raritySpawnChance, @Nonnull SplitMix64 rng,
-            @Nonnull Predicate<Rarity> familyEligible) {
-        if (entries.length == 0) {
-            return null;
-        }
-        if (rng.nextDouble() >= raritySpawnChance) {
+    public Rarity pick(@Nonnull LandTable table, @Nonnull SplitMix64 rng, @Nonnull Predicate<Rarity> eligible) {
+        double gate = rng.nextDouble();
+        double draw = rng.nextDouble();
+        if (gate >= table.specialChance()) {
             return null; // plain
         }
         double total = 0.0;
-        for (Rarity r : entries) {
-            if (r.minDifficulty() <= effDifficulty && familyEligible.test(r)) {
-                total += r.weight();
+        for (Rarity r : ladder) {
+            if (eligible.test(r)) {
+                total += table.shareOf(r.id());
             }
         }
         if (total <= 0.0) {
-            return null; // no tier eligible at this difficulty for this mob family
+            return null; // no tier this mob may be has a share here
         }
-        double roll = rng.nextDouble() * total;
+        double roll = draw * total;
         double acc = 0.0;
-        for (Rarity r : entries) {
-            if (r.minDifficulty() > effDifficulty || !familyEligible.test(r)) {
+        for (Rarity r : ladder) {
+            if (!eligible.test(r)) {
                 continue;
             }
-            acc += r.weight();
+            acc += table.shareOf(r.id());
             if (roll < acc) {
                 return r;
             }
@@ -176,8 +155,8 @@ public final class RarityRoster {
         return null; // numerical guard (rounding); treat as plain
     }
 
-    /** Number of rollable tiers (test/inspect hook). */
+    /** Number of tiers (test/inspect hook). */
     public int size() {
-        return entries.length;
+        return ladder.size();
     }
 }

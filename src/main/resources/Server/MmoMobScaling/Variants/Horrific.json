@@ -3,7 +3,7 @@
   "Name": "Horrific",
   "DisplayNameKey": "mmomobscaling.variant.horrific.name",
   "NameColor": "#7cb342",
-  "Roll": { "Chance": 0.15, "MinDifficulty": 20, "AllowedRarities": ["*"] },
+  "Roll": { "Chance": 0.15, "AllowedRarities": ["*"] },
   "Step": { "Health": 1.1 },
   "Multipliers": {
     "Loot": 1.3

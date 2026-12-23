@@ -23,7 +23,7 @@ import com.ziggfreed.mmomobscaling.component.PendingRollComponent;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
 import com.ziggfreed.mmomobscaling.config.AffixOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterOwnerLayer;
-import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
+import com.ziggfreed.mmomobscaling.config.LandOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.event.EncounterSubjectScaling;
@@ -41,10 +41,10 @@ import com.ziggfreed.mmomobscaling.event.MobScalingRollSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingSpawnHook;
 import com.ziggfreed.mmomobscaling.factor.MobScalingFactors;
 import com.ziggfreed.mmomobscaling.pages.MobScalingOwnerMenu;
-import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
+import com.ziggfreed.mmomobscaling.world.LandResolver;
 
 /**
- * Entry point for MMO Mob Scaling, a standalone open-world mob difficulty-scaling
+ * Entry point for MMO Mob Scaling, a standalone open-world mob scaling
  * companion to the MMO Skill Tree mod, running on ziggfreed-common alone: every exchange with the MMO
  * goes through a ziggfreed-common seam the MMO fills when installed (a creature's ability cast) or
  * contributes to (the kill qualifier), so the MMO is an optional presence,
@@ -138,9 +138,9 @@ public class MobScalingPlugin extends JavaPlugin {
             worlds.setOwnerDir(Paths.get("mods", "MmoMobScaling", "worlds"));
             worlds.migrateLegacyOwnerOverrides(cfg.getConfigPath());
             worlds.refold();
-            // The zone/biome floor owner folder is scaffolded here too; it is scanned when the shipped
-            // mappings it overlays arrive (the difficulty store's LoadedAssetsEvent), not at setup.
-            DifficultyOwnerLayer.getInstance().setOwnerDir(Paths.get("mods", "MmoMobScaling", "difficulty"));
+            // The lands owner folder is scaffolded here too; it is scanned when the shipped lands it overlays
+            // arrive (the land store's LoadedAssetsEvent), not at setup.
+            LandOwnerLayer.getInstance().setOwnerDir(Paths.get("mods", "MmoMobScaling", "lands"));
             // The caster roster owner folder likewise: scanned on the caster store's LoadedAssetsEvent,
             // where the shipped rosters a partial file inherits from have landed.
             CasterOwnerLayer.getInstance().setOwnerDir(Paths.get("mods", "MmoMobScaling", "casters"));
@@ -231,9 +231,9 @@ public class MobScalingPlugin extends JavaPlugin {
         }
 
         // The per-world caches drop a removed world: ziggfreed-common's own RemoveWorldEvent listener fans
-        // the removal out to these, so an instance world (a dungeon run, an event round) leaves no zone memo or
+        // the removal out to these, so an instance world (a dungeon run, an event round) leaves no land memo or
         // settings view behind, and a later world reusing its name starts fresh.
-        WorldEvictors.registerEvictor(world -> ZoneDifficultyResolver.get().onWorldRemoved(world.getName()));
+        WorldEvictors.registerEvictor(world -> LandResolver.get().onWorldRemoved(world.getName()));
         WorldEvictors.registerEvictor(world -> MobScalingConfig.getInstance().onWorldRemoved(world.getName()));
 
         // Player-facing overlays: the zone card + the crosshair mob inspector, driven by one
@@ -256,15 +256,15 @@ public class MobScalingPlugin extends JavaPlugin {
                     + "victim's rarity. Cause: " + e);
         }
 
-        // Publish what this mod knows about a mob (rarity, affixes, difficulty) as ordinary
+        // Publish what this mod knows about a mob (rarity, affixes) as ordinary
         // factor readings, so ANY mod's authored content can gate and scale on them with no dependency in
         // either direction. Inside the enabled branch on purpose: a switched-off mod must publish nothing,
         // so content written against these ids fails closed exactly as it does where the mod is absent.
         MobScalingFactors.contribute();
         MobScalingFactors.logContributed();
 
-        // A fight whose binding row lets a companion scale its boss (Scale.Companion) gets him scaled with the
-        // level his adds read, once per fight at the engage, forgotten at the reset. The library fires both
+        // A fight whose binding row lets a companion scale its boss (Scale.Companion) gets him scaled by the
+        // server's own pace, once per fight at the engage, forgotten at the reset. The library fires both
         // events and scales nothing itself, so this is all this mod adds. Inside the enabled branch and guarded
         // the same way: a jar without the events leaves every encounter boss as the roll's skips leave him.
         try {

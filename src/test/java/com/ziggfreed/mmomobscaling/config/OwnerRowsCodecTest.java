@@ -121,13 +121,13 @@ class OwnerRowsCodecTest {
         CasterRosterAsset asset =
                 CasterRosterAsset.CODEC.decodeJson(RawJsonReader.fromJsonString(
                         "{\"Role\":{\"Id\":\"X\"},\"Abilities\":[{\"AbilityId\":\"fireball\",\"Scope\":\"BOSSY\","
-                                + "\"CadenceSeconds\":9.5,\"JitterSeconds\":1.0,\"MinDifficulty\":3.0,"
+                                + "\"CadenceSeconds\":9.5,\"JitterSeconds\":1.0,"
                                 + "\"Rarities\":[\"Rare\"],\"Windup\":{\"Animation\":\"Hurt\",\"Slot\":\"Status\"}}]}"),
                         new ExtraInfo());
         BsonDocument doc = CasterOwnerLayer.document(asset.toDomain());
         JsonElement row = OwnerLifts.json(doc.getArray("Abilities").get(0));
         assertEquals(JsonParser.parseString("{\"AbilityId\":\"fireball\",\"Scope\":\"BOSSY\",\"CadenceSeconds\":9.5,"
-                + "\"JitterSeconds\":1.0,\"MinDifficulty\":3.0,\"Rarities\":[\"Rare\"],"
+                + "\"JitterSeconds\":1.0,\"Rarities\":[\"Rare\"],"
                 + "\"Windup\":{\"Animation\":\"Hurt\",\"Slot\":\"Status\"}}"), row);
     }
 }

@@ -25,10 +25,12 @@ import com.ziggfreed.mmomobscaling.rarity.Rarity;
  * overrides any field by id, folded {@code defaults < pack < owner} through
  * {@link com.ziggfreed.mmomobscaling.config.RarityConfig}.
  *
- * <p><b>Cohesive field groups are NESTED sub-objects</b> (the schema-design rule): the roll gate is
- * {@code Roll}, the reward multipliers are {@code Multipliers}, the affix policy is
- * {@code Affixes}, the mob-family gate is {@code Families} - each its own {@link BuilderCodec}, so a future
- * knob lands INSIDE its group instead of growing a flat suffix-soup.
+ * <p><b>Cohesive field groups are NESTED sub-objects</b> (the schema-design rule): the reward multipliers are
+ * {@code Multipliers}, the affix policy is {@code Affixes}, the mob-family gate is {@code Families} - each its own
+ * {@link BuilderCodec}, so a future knob lands INSIDE its group instead of growing a flat suffix-soup.
+ *
+ * <p><b>How often a tier appears is not the tier's to say</b>: each land gives it a share ({@link LandAsset}'s
+ * {@code Tiers}), and one no land and no world file gives a share never rolls.
  *
  * <p><b>The tier's strength is its {@code Step}</b> ({@link StepLeaves}): a fixed step on a monster's health and on
  * its hits, the same wherever it spawns. {@code Rank} is its place on the ladder, apart from the step.
@@ -39,7 +41,6 @@ import com.ziggfreed.mmomobscaling.rarity.Rarity;
  * <p>Pack JSON shape (all fields optional; absent = the documented default):
  * <pre>{@code
  * { "Name": "Epic", "DisplayNameKey": "mmomobscaling.rarity.epic.name", "NameColor": "#b388ff",
- *   "Roll": { "Weight": 25, "MinDifficulty": 25 },
  *   "Rank": 20,
  *   "Step": { "Health": 1.5, "Hits": 1.1 },
  *   "Multipliers": { "Loot": 1.5 },
@@ -57,7 +58,6 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
 
     @Nullable private String displayNameKey;
     @Nullable private String nameColor;
-    @Nullable private Roll roll;
     @Nullable private Integer rank;
     @Nullable private StepLeaves step;
     @Nullable private Multipliers multipliers;
@@ -96,9 +96,6 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
                     + " and the kill feed, as in \"Epic Skeleton\". Turn it off for a tier that is part of what"
                     + " the creature is, such as a boss tier, so the message names the creature alone. The"
                     + " mob inspector shows the tier either way.")
-            .add()
-            // The roll gate: how often this tier is picked and from which difficulty band on.
-            .appendInherited(new KeyedCodec<>("Roll", Roll.CODEC, false), (a, v) -> a.roll = v, a -> a.roll, (a, p) -> a.roll = p.roll)
             .add()
             // The tier's place on the ladder: which of two tiers wins, and the position other mods read.
             .appendInherited(new KeyedCodec<>("Rank", Codec.INTEGER, false),
@@ -151,7 +148,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
 
     /**
      * Build the runtime {@link Rarity} (the map key is the id). Absent groups/leaves take the neutral
-     * defaults (weight 1, no band gate, no rank, no step, reward multipliers 1.0, zero affix
+     * defaults (no rank, no step, reward multipliers 1.0, zero affix
      * slots). An absent {@code Affixes.Allowed} means "allow all" ({@code ["*"]}); an explicit empty list
      * means "allow none". An absent display key stays {@code ""} so the text util falls back to the
      * convention key. An absent or empty {@code Loot} block folds to {@code null} (this tier pays nothing
@@ -168,8 +165,6 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
      */
     @Nonnull
     public Rarity toRarity(@Nonnull String spelledId) {
-        double weight = roll != null && roll.weight != null ? roll.weight : 1.0;
-        double minDifficulty = roll != null && roll.minDifficulty != null ? roll.minDifficulty : 0.0;
         double lootMult = mult(multipliers != null ? multipliers.loot : null);
         int slots = affixes != null && affixes.slots != null ? affixes.slots : 0;
         List<String> allowed = affixes != null && affixes.allowed != null ? List.of(affixes.allowed) : List.of("*");
@@ -178,7 +173,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
         FamilyFilter filter = families != null ? families.toFilter() : FamilyFilter.ALLOW_ALL;
         LootRef deathLoot = loot != null && !loot.isEmpty() ? loot : null;
         boolean decorates = decorateName == null || decorateName;
-        return new Rarity(spelledId, nameKey, weight, minDifficulty, rank, StepLeaves.toStep(step),
+        return new Rarity(spelledId, nameKey, rank, StepLeaves.toStep(step),
                 lootMult, slots, auraEffectId, allowed, color, filter, deathLoot, decorates);
     }
 
@@ -188,21 +183,6 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
 
     private static List<String> list(@Nullable String[] arr) {
         return arr != null ? List.of(arr) : List.of();
-    }
-
-    /** The roll gate: pick weight + the difficulty band this tier unlocks at. */
-    public static final class Roll {
-        public static final BuilderCodec<Roll> CODEC = BuilderCodec.builder(Roll.class, Roll::new)
-                .appendInherited(new KeyedCodec<>("Weight", Codec.DOUBLE, false),
-                        (r, v) -> r.weight = v, r -> r.weight, (r, p) -> r.weight = p.weight)
-                .add()
-                .appendInherited(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
-                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty, (r, p) -> r.minDifficulty = p.minDifficulty)
-                .add()
-                .build();
-
-        @Nullable private Double weight;
-        @Nullable private Double minDifficulty;
     }
 
     /**
@@ -248,8 +228,8 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
      *   <li><b>Allow</b> (whitelist) - only these families may roll this tier. An empty allow SIDE (both
      *       allow lists empty) allows all.</li>
      *   <li><b>Deny</b> (blacklist) - these families never roll this tier; deny wins over allow.</li>
-     *   <li><b>Force</b> - these families ALWAYS get at least this tier, bypassing the weight / difficulty
-     *       band / spawn-chance roll and the allow+deny gate. When several tiers force the same mob, the
+     *   <li><b>Force</b> - these families ALWAYS get at least this tier, bypassing the land's chance and
+     *       share and the allow+deny gate. When several tiers force the same mob, the
      *       highest wins ({@code Rank}, then id); a normal roll that lands on an even
      *       stronger tier still wins, since force is a FLOOR.</li>
      * </ul>
@@ -272,7 +252,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
                         (f, v) -> f.denyRoles = v, f -> f.denyRoles, (f, p) -> f.denyRoles = p.denyRoles)
                 .add()
                 // Native NPCGroup tagset ids whose members ALWAYS get at least this tier (the boss group's
-                // mechanism: no weight/band/chance roll, no allow+deny gate).
+                // mechanism: no chance, no share, no allow+deny gate).
                 .appendInherited(new KeyedCodec<>("ForceGroups", Codec.STRING_ARRAY, false),
                         (f, v) -> f.forceGroups = v, f -> f.forceGroups, (f, p) -> f.forceGroups = p.forceGroups)
                 .add()

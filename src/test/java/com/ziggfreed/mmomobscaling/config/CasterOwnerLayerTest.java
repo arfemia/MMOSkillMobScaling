@@ -28,7 +28,7 @@ import com.ziggfreed.mmomobscaling.roster.Rosters;
 class CasterOwnerLayerTest {
 
     private static CasterRoster shippedOff() {
-        CasterEntry entry = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 0.0, List.of(),
+        CasterEntry entry = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, List.of(),
                 CasterEntry.Scope.BOSS, false, 14000L, 3000L, null);
         return new CasterRoster("Demo_Boss_Caster", "Dragon_Fire", null, List.of(entry), false);
     }

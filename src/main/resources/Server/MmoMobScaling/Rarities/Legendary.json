@@ -3,7 +3,6 @@
   "Name": "Legendary",
   "DisplayNameKey": "mmomobscaling.rarity.legendary.name",
   "NameColor": "#ffd54f",
-  "Roll": { "Weight": 5, "MinDifficulty": 50 },
   "Rank": 30,
   "Step": { "Health": 2.0, "Hits": 1.15 },
   "Multipliers": { "Loot": 2.0 },

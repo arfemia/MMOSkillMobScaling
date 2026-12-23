@@ -14,7 +14,7 @@ import com.ziggfreed.mmomobscaling.asset.WorldSettings;
  * before they are written. Pure and engine-free, so it is unit-tested apart from the page.
  *
  * <p>The world form collects with {@code blankIsInherit}: a blank TEXT field becomes a {@code null}
- * leaf, which removes the leaf from the file so it inherits again. For the two name-key prefixes an
+ * leaf, which removes the leaf from the file so it inherits again. For the biome name-key prefix an
  * EMPTY string is itself a value ("no prefix": no lookup, no biome line), and it seeds the form as the same
  * blank field an unauthored prefix does. Without this step a Save of a world that deliberately authors
  * an empty prefix would remove it and quietly switch that world back to the inherited prefix.
@@ -25,9 +25,8 @@ import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 final class WorldFormLeaves {
 
     /** The world-form TEXT leaves whose empty string is a value rather than an absence. */
-    static final String ZONE_PREFIX_LEAF = "ZoneHud.ZoneNameKeyPrefix";
     static final String BIOME_PREFIX_LEAF = "ZoneHud.BiomeNameKeyPrefix";
-    static final List<String> EMPTY_IS_A_VALUE = List.of(ZONE_PREFIX_LEAF, BIOME_PREFIX_LEAF);
+    static final List<String> EMPTY_IS_A_VALUE = List.of(BIOME_PREFIX_LEAF);
 
     private WorldFormLeaves() {
     }
@@ -42,7 +41,6 @@ final class WorldFormLeaves {
         if (hud == null) {
             return;
         }
-        keepEmpty(leaves, ZONE_PREFIX_LEAF, hud.getZoneNameKeyPrefix());
         keepEmpty(leaves, BIOME_PREFIX_LEAF, hud.getBiomeNameKeyPrefix());
     }
 

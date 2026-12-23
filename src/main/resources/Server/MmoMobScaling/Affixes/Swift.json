@@ -3,7 +3,7 @@
   "DisplayNameKey": "mmomobscaling.affix.swift.name",
   "DescriptionKey": "mmomobscaling.affix.swift.desc",
   "EffectId": "Mmoscaling_Affix_Swift",
-  "Roll": { "Weight": 2.0, "MinDifficulty": 5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 2.0, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "Icon": { "TexturePath": "UI/StatusEffects/Stamina.png" }
 }

@@ -25,8 +25,8 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
  *
  * <p>Binds a {@code Role} selector to a list of abilities a matching mob arms at spawn and casts on
  * its own cadence (see {@code event/MobScalingCasterArmSystem} / {@code MobScalingCasterTickSystem}).
- * The gate model deliberately mirrors {@code scaling/MobScaleResult} (a difficulty FLOAT, a rarity ID
- * STRING, a scope BYTE) - there is no integer "tier" concept anywhere in this mod.
+ * The gate model deliberately mirrors {@code scaling/MobScaleResult} (a rarity ID STRING, a
+ * scope BYTE) - there is no integer "tier" concept anywhere in this mod.
  *
  * <p><b>Cohesive field groups are NESTED sub-objects</b>: the role selector is {@code Role} (its own
  * {@link BuilderCodec}); each {@code Abilities[]} element is its own {@link AbilityEntry} group.
@@ -37,7 +37,7 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
  *   "Enabled": true,
  *   "Role": { "Id": "Dragon_Fire" },
  *   "Abilities": [
- *     { "AbilityId": "fireball", "MinDifficulty": 20, "Scope": "BOSS",
+ *     { "AbilityId": "fireball", "Scope": "BOSS",
  *       "CadenceSeconds": 14, "JitterSeconds": 3,
  *       "Windup": { "Animation": "Hurt" } },
  *     { "NativeChain": "MMO_Dodge", "Scope": "BOSS",
@@ -178,18 +178,15 @@ public final class CasterRosterAsset
 
     /**
      * One {@code Abilities[]} entry: {@code AbilityId} XOR {@code NativeChain}, plus the gates
-     * ({@code MinDifficulty}, {@code Rarities}, {@code Scope}) and cadence ({@code CadenceSeconds},
+     * ({@code Rarities}, {@code Scope}) and cadence ({@code CadenceSeconds},
      * {@code JitterSeconds}). Every leaf is a nullable wrapper; {@link #toDomain()} applies the
-     * documented neutral defaults (0 difficulty, any rarity, {@code ANY} scope, 0 jitter).
+     * documented neutral defaults (any rarity, {@code ANY} scope, 0 jitter).
      */
     public static final class AbilityEntry {
         public static final BuilderCodec<AbilityEntry> CODEC = BuilderCodec.builder(AbilityEntry.class, AbilityEntry::new)
                 .append(new KeyedCodec<>("AbilityId", Codec.STRING, false), (e, v) -> e.abilityId = v, e -> e.abilityId)
                 .add()
                 .append(new KeyedCodec<>("NativeChain", Codec.STRING, false), (e, v) -> e.nativeChain = v, e -> e.nativeChain)
-                .add()
-                .append(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
-                        (e, v) -> e.minDifficulty = v, e -> e.minDifficulty)
                 .add()
                 .append(new KeyedCodec<>("Rarities", Codec.STRING_ARRAY, false), (e, v) -> e.rarities = v, e -> e.rarities)
                 .add()
@@ -207,7 +204,6 @@ public final class CasterRosterAsset
 
         @Nullable private String abilityId;
         @Nullable private String nativeChain;
-        @Nullable private Double minDifficulty;
         @Nullable private String[] rarities;
         @Nullable private String scope;
         @Nullable private Double cadenceSeconds;
@@ -223,7 +219,6 @@ public final class CasterRosterAsset
             CasterEntry.Kind kind = hasAbility != hasChain
                     ? (hasAbility ? CasterEntry.Kind.ABILITY : CasterEntry.Kind.NATIVE_CHAIN)
                     : CasterEntry.Kind.INVALID; // neither or both authored
-            double diff = minDifficulty != null ? minDifficulty : 0.0;
             List<String> rarityList = rarities != null ? List.of(rarities) : List.of();
             CasterEntry.Scope resolvedScope = CasterEntry.Scope.tryParse(scope);
             boolean unknown = resolvedScope == null;
@@ -231,7 +226,7 @@ public final class CasterRosterAsset
             long cadenceMs = cadenceSeconds != null ? Math.round(cadenceSeconds * 1000.0) : 0L;
             long jitterMs = jitterSeconds != null ? Math.round(jitterSeconds * 1000.0) : 0L;
             CasterEntry.Windup windupDomain = windup != null ? windup.toDomain() : null;
-            return new CasterEntry(kind, hasAbility ? ability : null, hasChain ? chain : null, diff, rarityList,
+            return new CasterEntry(kind, hasAbility ? ability : null, hasChain ? chain : null, rarityList,
                     scopeOrAny, unknown, cadenceMs, jitterMs, windupDomain, unknown ? scope : null);
         }
     }

@@ -21,7 +21,7 @@ import com.google.gson.JsonObject;
  * The folder mechanics every one-file-per-id owner folder shares: the filename sanitizer, the ONE id key
  * the scan and the file resolution both go through (with its same-id collision policy), the scaffold +
  * readme, the {@code Payload}-peeling scan that skips a malformed file, and the atomic write.
- * {@code WorldSettingsConfigTest} and {@code DifficultyOwnerLayerTest} exercise the two folders built on it.
+ * {@code WorldSettingsConfigTest} exercises the world folder built on it.
  */
 class OwnerFilesTest {
 

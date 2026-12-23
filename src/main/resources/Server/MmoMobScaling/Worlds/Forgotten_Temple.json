@@ -1,0 +1,10 @@
+{
+  "Name": "Forgotten_Temple",
+  "Payload": {
+    "$Comment": "Nothing in the Forgotten Temple is special, in either of the game's two copies of it or in the temple hub ziggfreed-common adds: Specials false means no rolled rarity, variant or trait there, since players come to rest and talk and nobody in these places can be hurt. Their worlds are named differently, so Where goes by the gameplay config each one runs, ForgottenTemple for both temples and ZiggfreedCommon_Hub for the hub, which outranks every name pattern. Take Specials out to have the first land's special mobs there (Lands/Emerald_Wilds.json), or add \"Enabled\": false to switch scaling off there entirely.",
+    "Where": {
+      "GameplayConfig": ["ForgottenTemple", "ZiggfreedCommon_Hub"]
+    },
+    "Specials": false
+  }
+}

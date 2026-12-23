@@ -186,11 +186,8 @@ public final class EncounterSubjectScaling {
         if (remembered != null) {
             return remembered;
         }
-        // The GLOBAL pace, never the world view's. The place's difficulty only rides along on the stamp (the
-        // mob_difficulty factor reads it).
-        MobScalingSpawnHook.SpawnScaling place = MobScalingRollSystem.resolveSpawnScaling(world, store, subject, spawn);
-        MobScaleResult result = MobStrength.companion(cfg.pace(), companion.health(), companion.damage(),
-                place.difficulty(), scope);
+        // The GLOBAL pace, never the world view's.
+        MobScaleResult result = MobStrength.companion(cfg.pace(), companion.health(), companion.damage(), scope);
         if (BY_RUN.size() >= MAX_RUNS) {
             BY_RUN.clear();
         }

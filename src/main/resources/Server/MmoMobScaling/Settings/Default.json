@@ -1,34 +1,18 @@
 {
-  "$Comment": "Authoritative DEFAULT mob-scaling settings, decoded via MobScalingSettingsAsset.CODEC (PascalCase keys, nested groups). Read synchronously at plugin setup() so the registration gate can see Enabled. Owners override any key in mods/MmoMobScaling/mob-scaling.json (the same PascalCase shape, partial allowed - a nested group may be partially filled), and a preset file beside this one overlays only the keys it lists. HOW STRONG A MONSTER IS: Pace, and nothing about the place. Pace.Health multiplies the base game's health and Pace.Damage every hit a monster deals, so 1 is the base game's monster and 1.075 is a little more of it. A rarity's Step and a variant's Step multiply on top, the same wherever the monster spawns (Rarities/*.json, Variants/*.json). Each Pace number is held to 0.25 through 4. A world file may set its own Pace, which takes the place of this one in its worlds. WHICH SPECIAL MONSTERS MAY APPEAR: the spot's difficulty, which gates the MinDifficulty of each rarity, variant, affix and caster ability and moves no monster's health or damage. It is the spot's zone or biome floor (the Difficulty/*.json mappings, rising outward from Zone1 at 1 to Zone4_Tier5 at 28) plus the DistanceEscalation bonus, clamped to MinCap..MaxCap. A spot no zone or biome floor covers (a dungeon, an instance, a world another mod adds) starts from Difficulty.Floor instead: it stands in for those floors and is never added to them. It is 1 here, the bottom of the scale; raise it to let stronger specials appear in every such place, or set it in a worlds/ file for one of them. DistanceEscalation.BlocksPerPoint is 87 so the top of the scale is reachable: from the 5000-block start, the highest shipped zone floor of 28 needs 172 more points to reach MaxCap 200, and 172 times 87 is 14,964 blocks, so the cap sits about 19,964 blocks from spawn (with a lower floor the ramp runs to MaxBonus 199 instead). StartDistanceBlocks is 5000, so the land nearer spawn than that keeps its zone's own floor. Stand where you want the ramp to start and read the distance off /mobscaling inspect rather than guessing; the reading comes from the spawning chunk's centre, so it steps 32 blocks at a time.",
+  "$Comment": "Authoritative DEFAULT mob-scaling settings, decoded via MobScalingSettingsAsset.CODEC (PascalCase keys, nested groups). Read synchronously at plugin setup() so the registration gate can see Enabled. Owners override any key in mods/MmoMobScaling/mob-scaling.json (the same PascalCase shape, partial allowed - a nested group may be partially filled), and a preset file beside this one overlays only the keys it lists. HOW STRONG A MONSTER IS: Pace, and nothing about the place. Pace.Health multiplies the base game's health and Pace.Damage every hit a monster deals, so 1 is the base game's monster and 1.075 is a little more of it. A rarity's Step and a variant's Step multiply on top, the same wherever the monster spawns (Rarities/*.json, Variants/*.json). Each Pace number is held to 0.25 through 4. A world file may set its own Pace, which takes the place of this one in its worlds. WHICH SPECIAL MONSTERS APPEAR: the land says, in its own file under Lands/ beside this folder, where SpecialChance is how many of its monsters are special and Tiers how those split between the rarities. A place in no land (a dungeon, an instance, a world another mod adds) has the first land's, Emerald_Wilds, unless its world file names a Land or sets its own SpecialChance or Tiers. Owners change a land in mods/MmoMobScaling/lands/<Land>.json. Specials is the switch over all of it: false means no rolled rarity, variant or trait in any land, and a world file may set its own. An owner's file or a preset may also set RaritySpawnChance, left out here: it is the first land's SpecialChance, and an owner's lands/Emerald_Wilds.json wins over it. Setting it to 0 or less without setting Specials beside it turns special monsters off in every land, and in every world whose file does not write Specials.",
   "ActivePreset": "Default",
   "Enabled": true,
   "Pace": {
     "Health": 1.075,
     "Damage": 1.075
   },
-  "RaritySpawnChance": 0.12,
-  "Difficulty": {
-    "Floor": 1.0,
-    "MinCap": 1.0,
-    "MaxCap": 200.0,
-    "DistanceEscalation": {
-      "Enabled": true,
-      "Origin": {
-        "$Comment": "Where the distance is measured from. Left empty, as here, it is the world's own spawn point, so nothing needs setting on a world with one spawn point. Set X and Z, in blocks (a minus sign is fine, and whole blocks are all the precision the ramp has, since it reads the centre of the chunk a mob spawns in), to measure from somewhere else: a world whose spawn provider holds several spawn points reads one of them and not necessarily the first, and a home city away from where players first appear is better measured from the city. An axis you leave out keeps following the spawn point on its own. /mobscaling inspect reports the distance from spawn where you stand, which is the number to compare against StartDistanceBlocks."
-      },
-      "StartDistanceBlocks": 5000.0,
-      "BlocksPerPoint": 87.0,
-      "MaxBonus": 199.0,
-      "RarityChancePerPoint": 0.01
-    }
-  },
+  "Specials": true,
   "ZoneHud": {
     "Enabled": true,
     "Position": "TOP_LEFT",
     "OffsetX": 16,
     "OffsetY": 90,
     "ShowLocationName": true,
-    "ZoneNameKeyPrefix": "server.map.region.",
     "BiomeNameKeyPrefix": ""
   },
   "InspectorHud": {

@@ -3,7 +3,6 @@
   "Name": "Epic",
   "DisplayNameKey": "mmomobscaling.rarity.epic.name",
   "NameColor": "#b388ff",
-  "Roll": { "Weight": 25, "MinDifficulty": 25 },
   "Rank": 20,
   "Step": { "Health": 1.5, "Hits": 1.10 },
   "Multipliers": { "Loot": 1.5 },

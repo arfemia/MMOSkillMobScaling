@@ -20,10 +20,7 @@ import com.ziggfreed.common.util.JsonOverrideWriter;
  * then reconciles the in-memory config via {@link MobScalingConfig#refreshFromDisk()} so the change
  * applies LIVE without a restart. Per-WORLD settings (1.0.2) write to their OWN files under
  * {@code mods/MmoMobScaling/worlds/<id>.json} (bare {@code WorldSettings} bodies; delete re-exposes
- * the jar/pack file underneath), reconciled via {@link WorldSettingsConfig#refold()}. A zone/biome
- * difficulty FLOOR writes to its own file under {@code mods/MmoMobScaling/difficulty/<id>.json} (a
- * bare {@code DifficultyMappingAsset} body overlaying the shipped mapping of that id per leaf; delete
- * re-exposes the shipped one), reconciled via {@link DifficultyOwnerLayer#refold()}. Every method is
+ * the jar/pack file underneath), reconciled via {@link WorldSettingsConfig#refold()}. Every method is
  * a no-op returning {@code false} when no owner path is set (defaults-only / unit contexts).
  *
  * <p><b>Type fidelity is enforced HERE</b> (an {@code int} offset autoboxes to {@link Integer} for the
@@ -37,8 +34,6 @@ public final class MobScalingOwnerWriter {
     private static final String ACTIVE_PRESET = "ActivePreset";
     private static final String PACE_HEALTH = "Pace.Health";
     private static final String PACE_DAMAGE = "Pace.Damage";
-    // Difficulty group (nested DistanceEscalation).
-    private static final String ESC_ENABLED = "Difficulty.DistanceEscalation.Enabled";
     // ZoneHud group.
     private static final String ZONE_ENABLED = "ZoneHud.Enabled";
     private static final String ZONE_POSITION = "ZoneHud.Position";
@@ -112,8 +107,6 @@ public final class MobScalingOwnerWriter {
         return saveLeaves(m);
     }
 
-    public static boolean saveEscalationEnabled(boolean v) { return saveLeaf(ESC_ENABLED, v); }
-
     // ---------------------------------------------------------------------
     // Typed ZoneHud wrappers
     // ---------------------------------------------------------------------
@@ -164,7 +157,8 @@ public final class MobScalingOwnerWriter {
      * {@code $Comment}, ...) - an owner file otherwise replaces the shipped body wholesale by id
      * (layering is id-replace, inheritance is {@code Parent}'s job). A leaf the caller sets to
      * {@code null} still removes that leaf from the seeded copy, exactly as it would from an existing
-     * file.
+     * file. An existing file that still spells a leaf the old way ({@link WorldSettingsConfig#respell}) is written
+     * with the current one first, so the save never leaves both.
      */
     public static boolean saveWorldFile(@Nonnull String id, @Nonnull Map<String, Object> leaves) {
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
@@ -177,6 +171,8 @@ public final class MobScalingOwnerWriter {
             if (seed != null && !WorldSettingsConfig.writeWorldFile(file, seed)) {
                 return false;
             }
+        } else if (!WorldSettingsConfig.respellFile(file)) {
+            return false;
         }
         if (!JsonOverrideWriter.setLeaves(file, leaves)) {
             return false;
@@ -207,59 +203,5 @@ public final class MobScalingOwnerWriter {
     @Nonnull
     public static Set<String> ownerAuthoredIds() {
         return WorldSettingsConfig.getInstance().ownerAuthoredIds();
-    }
-
-    // ---------------------------------------------------------------------
-    // Zone / biome difficulty floors (one owner file per mapping)
-    // ---------------------------------------------------------------------
-
-    /** The {@code Floor} leaf of a difficulty mapping file. */
-    private static final String DIFFICULTY_FLOOR = "Floor";
-
-    /**
-     * Write dotted-PascalCase leaves into the OWNER difficulty file {@code difficulty/<id>.json} (a
-     * bare {@code DifficultyMappingAsset} body: {@code TargetType} / {@code TargetId} / {@code Floor};
-     * siblings preserved, a null value removes a leaf), then refold the owner layer so the change
-     * applies live. A file overlays the shipped mapping of the same id PER LEAF, so retuning a shipped
-     * zone needs only its {@code Floor}; a brand-new id must be given all three leaves or the layer
-     * skips it with a warning.
-     */
-    public static boolean saveDifficultyMapping(@Nonnull String id, @Nonnull Map<String, Object> leaves) {
-        DifficultyOwnerLayer layer = DifficultyOwnerLayer.getInstance();
-        Path file = layer.ownerFileFor(id);
-        if (file == null || !JsonOverrideWriter.setLeaves(file, leaves)) {
-            return false;
-        }
-        layer.refold();
-        return true;
-    }
-
-    /** Persist one mapping's {@code Floor} (a {@code Codec.DOUBLE} leaf) over the shipped mapping of that id. */
-    public static boolean saveDifficultyFloor(@Nonnull String id, double floor) {
-        return saveDifficultyMapping(id, Map.of(DIFFICULTY_FLOOR, floor));
-    }
-
-    /** Delete the OWNER difficulty file for {@code id} (the shipped mapping of that id stands again). */
-    public static boolean deleteDifficultyMapping(@Nonnull String id) {
-        DifficultyOwnerLayer layer = DifficultyOwnerLayer.getInstance();
-        Path file = layer.ownerFileFor(id);
-        if (file == null) {
-            return false;
-        }
-        try {
-            boolean removed = Files.deleteIfExists(file);
-            if (removed) {
-                layer.refold();
-            }
-            return removed;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    /** The lower-cased difficulty mapping ids the OWNER dir authors. */
-    @Nonnull
-    public static Set<String> ownerAuthoredDifficultyIds() {
-        return DifficultyOwnerLayer.getInstance().ownerAuthoredIds();
     }
 }

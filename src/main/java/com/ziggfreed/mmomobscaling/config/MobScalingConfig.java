@@ -23,9 +23,6 @@ import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
@@ -66,10 +63,10 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     private static final String WORLDS_DIR = "worlds";
 
     /**
-     * Per-mapping zone/biome floor overrides beside the owner file. Named here only for the boot INFO
-     * line; {@code DifficultyOwnerLayer} owns the real path (set from {@code MobScalingPlugin.setup}).
+     * Per-land files beside the owner file. Named here only for the boot INFO line; {@code LandOwnerLayer}
+     * owns the real path (set from {@code MobScalingPlugin.setup}).
      */
-    private static final String DIFFICULTY_DIR = "difficulty";
+    private static final String LANDS_DIR = "lands";
 
     /**
      * The empty override scaffold seeded at {@code mods/MmoMobScaling/mob-scaling.json} on first run.
@@ -142,23 +139,12 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     // Effective (owner > store > jar) settings. The spawn-path reads are volatile so a value written on
     // the asset-load thread is visible on the world threads that read it per spawn.
     private volatile boolean enabled;
-    private volatile double raritySpawnChance;
-    private volatile double difficultyMinCap;
-    private volatile double difficultyMaxCap;
-    // The world-baseline difficulty floor: the lowest-precedence floor under the zone/biome
-    // Difficulty/*.json mappings. Spawn-path.
-    private volatile double difficultyFloor;
-    // Distance escalation (spawn-path reads, so volatile).
-    private volatile boolean distanceEscalationEnabled;
-    // The authored escalation origin, per axis; null = unset at every layer, and the resolver then reads
-    // the world's own spawn point on that axis. There is no fail-safe number here on purpose: no number
-    // means "the spawn point", so null IS the default every server ships with.
-    @Nullable private volatile Double escalationOriginX;
-    @Nullable private volatile Double escalationOriginZ;
-    private volatile double escalationStartDistanceBlocks;
-    private volatile double escalationBlocksPerPoint;
-    private volatile double escalationMaxBonus;
-    private volatile double escalationRarityChancePerPoint;
+    // The first land's chance (LandConfig folds it over the shipped file); null when no layer writes one.
+    @Nullable private volatile Double raritySpawnChance;
+    // Whether any mob rolls special at all (spawn-path).
+    private volatile boolean specials;
+    /** The file whose {@code RaritySpawnChance} of 0 or less switched {@link #specials} off; else {@code null}. */
+    @Nullable private volatile String specialsOffBy;
     // How strong every scaled mob is (a spawn-path read, so volatile).
     @Nonnull private volatile Pace pace = Pace.BASE_GAME;
     // The party rule, folded per leaf and built once as the record the engagement system reads (a mob's
@@ -172,9 +158,7 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     private volatile int zoneHudOffsetX;
     private volatile int zoneHudOffsetY;
     private volatile boolean zoneShowLocationName = true;
-    // Friendly zone/biome name lang-key prefixes (HUD tick reads; volatile). Zone defaults to the base
-    // game's own region-name namespace so "Zone4_Tier5" client-resolves to "Cinder Wastes" for free.
-    @Nonnull private volatile String zoneNameKeyPrefix = "server.map.region.";
+    // Friendly biome name lang-key prefix (HUD tick reads; volatile).
     @Nonnull private volatile String biomeNameKeyPrefix = "";
     private volatile boolean inspectorHudEnabled;
     @Nonnull private volatile String inspectorHudPosition = "";
@@ -282,6 +266,33 @@ public final class MobScalingConfig implements SpawnScalingSettings {
                     + "' is in use in its place. The file was left as it is: set ActivePreset to '" + activePreset
                     + "', or pick a preset in game, and this line goes.");
         }
+    }
+
+    /**
+     * Name the file whose {@code RaritySpawnChance} of 0 or less keeps special monsters off, in every land and in every
+     * world whose file does not write {@code Specials}, and what to write to say so (or to have them back). Then name
+     * each world rule in force that sets a chance of its own and no {@code Specials}: its chance counts for nothing
+     * while the settings are off, so its line says what to write there. Called once per boot beside
+     * {@link #reportMovedPreset}, when every world file has loaded; no file is rewritten for it.
+     */
+    public void reportSpecialsOff() {
+        String by = specialsOffBy;
+        if (by == null) {
+            return;
+        }
+        warn(by + " sets RaritySpawnChance to 0 or less and no Specials, so special monsters are off in every land and"
+                + " in every world whose file does not write Specials. The settings file was left as it is: write"
+                + " \"Specials\": false in it to keep them off, or \"Specials\": true in it to have them back in the"
+                + " other lands, and this line goes.");
+        WorldSettingsConfig.getInstance().foldedView().forEach((id, world) -> {
+            Double chance = world.getSpecialChance();
+            if (world.isMatchable() && !Boolean.FALSE.equals(world.getEnabled()) && world.getSpecials() == null
+                    && chance != null && chance > 0.0) {
+                warn("world '" + id + "': its own SpecialChance (RaritySpawnChance in a 1.x file) counts for nothing"
+                        + " while special monsters are off in the settings and this world's file writes no Specials."
+                        + " It was left as it is: write \"Specials\": true there to have its special monsters back.");
+            }
+        });
     }
 
     /**
@@ -418,37 +429,13 @@ public final class MobScalingConfig implements SpawnScalingSettings {
      * Fold {@code owner > store > jar} PER LEAF (a nullable leaf - or its whole nested group - falls to
      * the next layer, then the neutral fail-safe). Folding the JAR layer UNDERNEATH the store means a
      * PARTIAL pack override (wholesale replace) that omits a key inherits the jar value, not the
-     * fail-safe - so a pack tuning only {@code RaritySpawnChance} can never accidentally fold
+     * fail-safe - so a pack tuning only its {@code Pace} can never accidentally fold
      * {@code enabled} to {@code false} and silently kill the mod at runtime.
      */
     private void applyFold(@Nullable MobScalingSettingsAsset jar, @Nullable MobScalingSettingsAsset store,
             @Nullable MobScalingSettingsAsset owner) {
         this.enabled = or(fold3(owner, store, jar, MobScalingSettingsAsset::getEnabled), false);
-        double chance = or(fold3(owner, store, jar, MobScalingSettingsAsset::getRaritySpawnChance), 0.0);
-        this.raritySpawnChance = Math.max(0.0, Math.min(1.0, chance)); // clamp: an unclamped chance is a footgun
-
-        // Difficulty group (nested; world-baseline floor + caps + the doubly-nested distance escalation).
-        this.difficultyFloor = Math.max(0.0, or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getDifficulty, Difficulty::getFloor), 0.0));
-        this.difficultyMinCap = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getDifficulty, Difficulty::getMinCap), 0.0);
-        double maxCap = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getDifficulty, Difficulty::getMaxCap), 0.0);
-        this.difficultyMaxCap = Math.max(this.difficultyMinCap, maxCap); // an inverted cap pair is a footgun
-        this.distanceEscalationEnabled = or(
-                fold3(owner, store, jar, MobScalingConfig::escalation, DistanceEscalation::getEnabled), false);
-        // The origin folds per axis with NO default: an axis unset at every layer stays null (the spawn point).
-        this.escalationOriginX = fold3(owner, store, jar, MobScalingConfig::escalationOrigin, EscalationOrigin::getX);
-        this.escalationOriginZ = fold3(owner, store, jar, MobScalingConfig::escalationOrigin, EscalationOrigin::getZ);
-        this.escalationStartDistanceBlocks = Math.max(0.0, or(
-                fold3(owner, store, jar, MobScalingConfig::escalation, DistanceEscalation::getStartDistanceBlocks), 0.0));
-        double blocksPerPoint = or(
-                fold3(owner, store, jar, MobScalingConfig::escalation, DistanceEscalation::getBlocksPerPoint), 0.0);
-        this.escalationBlocksPerPoint = Math.max(1.0, blocksPerPoint); // a zero divisor is a footgun
-        this.escalationMaxBonus = Math.max(0.0, or(
-                fold3(owner, store, jar, MobScalingConfig::escalation, DistanceEscalation::getMaxBonus), 0.0));
-        this.escalationRarityChancePerPoint = Math.max(0.0, or(
-                fold3(owner, store, jar, MobScalingConfig::escalation, DistanceEscalation::getRarityChancePerPoint), 0.0));
+        foldSpecials(jar, store, owner);
 
         // Pace, each file laid over the one under it; it starts at the base game's own monsters, so a broken jar
         // leaves every mob as the engine made it.
@@ -484,9 +471,6 @@ public final class MobScalingConfig implements SpawnScalingSettings {
                 fold3(owner, store, jar, MobScalingSettingsAsset::getZoneHud, Hud::getOffsetY), 0);
         this.zoneShowLocationName = or(
                 fold3(owner, store, jar, MobScalingSettingsAsset::getZoneHud, Hud::getShowLocationName), true);
-        this.zoneNameKeyPrefix = or(
-                fold3(owner, store, jar, MobScalingSettingsAsset::getZoneHud, Hud::getZoneNameKeyPrefix),
-                "server.map.region.");
         this.biomeNameKeyPrefix = or(
                 fold3(owner, store, jar, MobScalingSettingsAsset::getZoneHud, Hud::getBiomeNameKeyPrefix), "");
         this.inspectorHudEnabled = or(
@@ -510,18 +494,32 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         this.nameOnlyViewCache.clear();
     }
 
-    /** The doubly-nested escalation group ({@code Difficulty.DistanceEscalation}); {@code null} when absent. */
-    @Nullable
-    private static DistanceEscalation escalation(@Nonnull MobScalingSettingsAsset a) {
-        Difficulty d = a.getDifficulty();
-        return d == null ? null : d.getDistanceEscalation();
+    /**
+     * {@code Specials} and the first land's chance. A {@code RaritySpawnChance} of 0, or below it, was how a 1.x file
+     * switched special monsters off, so where the one in force is 0 or less and neither its own file nor a stronger one
+     * writes {@code Specials}, {@code Specials} reads false: none in any land, nor in a world whose file does not write
+     * {@code Specials} itself, whatever chance that file sets ({@link #reportSpecialsOff} names each).
+     * {@code Default.json} writes {@code Specials} and is the active preset on most servers, so an owner's 0 looks at
+     * the owner's file alone.
+     */
+    private void foldSpecials(@Nullable MobScalingSettingsAsset jar, @Nullable MobScalingSettingsAsset store,
+            @Nullable MobScalingSettingsAsset owner) {
+        Double owned = number(leafOf(owner, MobScalingSettingsAsset::getRaritySpawnChance));
+        Double preset = number(leafOf(store, MobScalingSettingsAsset::getRaritySpawnChance));
+        Double chance = owned != null ? owned : preset;
+        boolean written = leafOf(owner, MobScalingSettingsAsset::getSpecials) != null
+                || (owned == null && leafOf(store, MobScalingSettingsAsset::getSpecials) != null);
+        boolean off = chance != null && chance <= 0.0 && !written;
+        this.specialsOffBy = !off ? null : owned != null ? ownerLabel() : "settings preset '" + activePreset + "'";
+        this.specials = !off && or(fold3(owner, store, jar, MobScalingSettingsAsset::getSpecials), true);
+        this.raritySpawnChance = chance;
+        LandConfig.getInstance().setFirstLandChance(chance);
     }
 
-    /** The triply-nested origin group ({@code Difficulty.DistanceEscalation.Origin}); {@code null} when absent. */
+    /** {@code v}, or {@code null} when it is no number. */
     @Nullable
-    private static EscalationOrigin escalationOrigin(@Nonnull MobScalingSettingsAsset a) {
-        DistanceEscalation e = escalation(a);
-        return e == null ? null : e.getOrigin();
+    private static Double number(@Nullable Double v) {
+        return v == null || v.isNaN() ? null : v;
     }
 
     @Nullable
@@ -694,14 +692,14 @@ public final class MobScalingConfig implements SpawnScalingSettings {
 
     /**
      * One INFO line per boot naming the four places an owner edits this mod: the override file, the
-     * regenerated schema reference beside it, the per-world rules folder and the zone/biome floors folder.
+     * regenerated schema reference beside it, the per-world rules folder and the lands folder.
      */
     private static void logConfigLocations(@Nonnull Path owner, @Nullable Path dir) {
         String reference = dir == null ? "(none)" : absolute(dir.resolve("_reference").resolve(REFERENCE_FILE));
         String worlds = dir == null ? "(none)" : absolute(dir.resolve(WORLDS_DIR));
-        String difficulty = dir == null ? "(none)" : absolute(dir.resolve(DIFFICULTY_DIR));
+        String lands = dir == null ? "(none)" : absolute(dir.resolve(LANDS_DIR));
         info("config: " + absolute(owner) + " (schema reference: " + reference
-                + ", per-world rules: " + worlds + ", zone/biome floors: " + difficulty + ")");
+                + ", per-world rules: " + worlds + ", lands: " + lands + ")");
     }
 
     /** Absolute form of a path for a copy-pasteable log line; falls back to the raw path if unresolvable. */
@@ -736,13 +734,20 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     // ---------------------------------------------------------------------
 
     public boolean isEnabled() { return enabled; }
-    @Override public double getRaritySpawnChance() { return raritySpawnChance; }
+
+    /**
+     * The first land's special chance as the owner's file or the active preset writes it, unheld; {@code null} when
+     * neither does and the lands files stand. The chance a spawn rolls against is {@link LandConfig#tableFor}'s.
+     */
+    @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
+
     /** GLOBAL view of the per-world kill-switch: the folded {@code Enabled} (systems gate at setup). */
     @Override public boolean isWorldScalingEnabled() { return enabled; }
-    /** The GLOBAL world-baseline difficulty floor ({@code Difficulty.Floor}). */
-    @Override public double getDifficultyFloor() { return difficultyFloor; }
-    public double getDifficultyMinCap() { return difficultyMinCap; }
-    public double getDifficultyMaxCap() { return difficultyMaxCap; }
+    @Override public boolean specials() { return specials; }
+    // A land and its table are a world file's to replace; the settings have none of their own.
+    @Override @Nullable public String land() { return null; }
+    @Override @Nullable public Double specialChance() { return null; }
+    @Override @Nullable public Map<String, Double> tiers() { return null; }
 
     // GLOBAL pool view: no gates authored globally - every id rolls, neutral scale, no extra slots.
     @Override public boolean isRarityAllowed(@Nonnull String rarityId) { return true; }
@@ -750,14 +755,6 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     @Override public boolean isAffixAllowed(@Nonnull String affixId) { return true; }
     @Override public double getVariantChanceMultiplier() { return 1.0; }
     @Override public int getExtraAffixSlots() { return 0; }
-    public boolean isDistanceEscalationEnabled() { return distanceEscalationEnabled; }
-    @Override @Nullable public Double getEscalationOriginX() { return escalationOriginX; }
-    @Override @Nullable public Double getEscalationOriginZ() { return escalationOriginZ; }
-    public double getEscalationStartDistanceBlocks() { return escalationStartDistanceBlocks; }
-    public double getEscalationBlocksPerPoint() { return escalationBlocksPerPoint; }
-    public double getEscalationMaxBonus() { return escalationMaxBonus; }
-    public double getEscalationRarityChancePerPoint() { return escalationRarityChancePerPoint; }
-
     /** The GLOBAL pace: the base game's mob times these, before a rarity's or a variant's step. */
     @Nonnull
     @Override
@@ -810,7 +807,6 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     @Nonnull @Override public String getZoneHudPosition() { return zoneHudPosition; }
     @Override public int getZoneHudOffsetX() { return zoneHudOffsetX; }
     @Override public int getZoneHudOffsetY() { return zoneHudOffsetY; }
-    @Nonnull @Override public String getZoneNameKeyPrefix() { return zoneNameKeyPrefix; }
     @Nonnull @Override public String getBiomeNameKeyPrefix() { return biomeNameKeyPrefix; }
     @Override public boolean isInspectorHudEnabled() { return inspectorHudEnabled; }
     @Nonnull @Override public String getInspectorHudPosition() { return inspectorHudPosition; }

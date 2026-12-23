@@ -21,7 +21,6 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.ziggfreed.mmomobscaling.asset.AffixAsset;
 import com.ziggfreed.mmomobscaling.asset.CasterRosterAsset;
-import com.ziggfreed.mmomobscaling.asset.DifficultyMappingAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
 import com.ziggfreed.mmomobscaling.asset.RarityAsset;
 import com.ziggfreed.mmomobscaling.asset.VariantAsset;
@@ -121,7 +120,7 @@ class RetiredLeavesReportTest {
         switch (kind) {
             case SETTINGS -> assertNotNull(asset(MobScalingSettingsAsset.CODEC, json));
             case WORLD -> assertNotNull(WorldSettings.CODEC.decodeJson(RawJsonReader.fromJsonString(json), new ExtraInfo()));
-            case DIFFICULTY -> assertNotNull(asset(DifficultyMappingAsset.CODEC, json));
+            case DIFFICULTY -> { /* nothing reads this folder, so there is no codec to refuse it */ }
             case RARITY -> assertNotNull(asset(RarityAsset.CODEC, json));
             case VARIANT -> assertNotNull(asset(VariantAsset.CODEC, json));
             case AFFIX -> assertNotNull(asset(AffixAsset.CODEC, json));

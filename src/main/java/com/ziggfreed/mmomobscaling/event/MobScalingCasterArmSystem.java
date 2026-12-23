@@ -47,7 +47,7 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * time.
  *
  * <p>The common case (no roster targets this mob's role, or the roster's entries all fail the
- * difficulty/rarity/scope gate) adds NO component at all - zero per-tick cost downstream, since the
+ * rarity/scope gate) adds NO component at all - zero per-tick cost downstream, since the
  * cadence system's query excludes any mob without {@link CasterKitComponent}. Whole body try-guarded;
  * idempotent (a chunk reload re-adds {@code ScaledMobComponent}, which re-fires this system, which
  * re-resolves and re-stamps identically).
@@ -112,8 +112,7 @@ public final class MobScalingCasterArmSystem extends RefSystem<EntityStore> {
         long now = System.currentTimeMillis();
         List<CasterKitComponent.Armed> armed = new ArrayList<>();
         for (CasterEntry entry : roster.abilities()) {
-            // A caster is rolled like a rarity: its MinDifficulty gates on the difficulty of the place.
-            if (!entry.isEligible(result.difficulty(), result.rarityId(), result.scope())) {
+            if (!entry.isEligible(result.rarityId(), result.scope())) {
                 continue;
             }
             if (entry.kind() == CasterEntry.Kind.NATIVE_CHAIN) {

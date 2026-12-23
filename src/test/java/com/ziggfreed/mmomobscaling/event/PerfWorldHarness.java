@@ -12,6 +12,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
@@ -36,6 +37,7 @@ import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.variant.VariantRoster;
+import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
  * The W slice's timing harness for a mob's spawn roll (perf round 2, Dec 13): the pure half of
@@ -61,6 +63,9 @@ class PerfWorldHarness {
             "Goblin_Scrapper", "Spider_Broodmother", "Zombie", "Bear_Grizzly"};
     /** A test pace, never the shipped numbers: the product's cost does not depend on it. */
     private static final Pace PACE = new Pace(1.5, 1.25);
+    /** A test land, never a shipped one: every rolled tier has a share. */
+    private static final LandTable LAND =
+            LandTable.NONE.with(0.3, Map.of("Rare", 70.0, "Epic", 25.0, "Legendary", 5.0));
 
     @Test
     void spawnRollOnTheShippedRosters() throws Exception {
@@ -107,16 +112,15 @@ class PerfWorldHarness {
     private static long roll(int i, @Nonnull RarityRoster rarityRoster, @Nonnull VariantRoster variantRoster,
             @Nonnull AffixRoster affixRoster, @Nonnull Message base) {
         String role = ROLES[i % ROLES.length];
-        double difficulty = 1 + (i % 120);
         SplitMix64 rng = new SplitMix64(0x9E3779B97F4A7C15L * (i + 1));
         Predicate<Rarity> rarityEligible = r -> eligible(r.familyFilter(), role);
         Predicate<Variant> variantEligible = v -> eligible(v.familyFilter(), role);
         Rarity forced = rarityRoster.forced(r -> r.familyFilter().hasForce() && r.familyFilter().forcesRole(role));
-        Rarity rolled = rarityRoster.pick(difficulty, 0.3, rng, rarityEligible);
+        Rarity rolled = rarityRoster.pick(LAND, rng, rarityEligible);
         Rarity rarity = RarityRoster.strongerOf(rolled, forced);
-        Variant variant = variantRoster.pick(difficulty, rarity != null ? rarity.id() : "", 1.0, rng, variantEligible);
-        List<Affix> picked = affixRoster.pick(difficulty, rarity, variant, 0, a -> true, rng);
-        MobScaleResult result = MobStrength.of(PACE, rarity, variant, picked, difficulty, MobScaleResult.SCOPE_HOSTILE);
+        Variant variant = variantRoster.pick(rarity != null ? rarity.id() : "", 1.0, rng, variantEligible);
+        List<Affix> picked = affixRoster.pick(rarity, variant, 0, a -> true, rng);
+        MobScaleResult result = MobStrength.of(PACE, rarity, variant, picked, MobScaleResult.SCOPE_HOSTILE);
         Message name = (rarity != null || variant != null) ? MobScalingRollSystem.decoratedName(base, rarity, variant)
                 : base;
         return 1L + picked.size() + (long) result.hpMult() + (name == base ? 0 : 1);
