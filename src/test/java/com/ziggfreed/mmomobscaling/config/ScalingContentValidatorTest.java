@@ -25,6 +25,7 @@ import com.ziggfreed.common.loot.reward.RewardKindRegistry;
 import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
+import com.ziggfreed.mmomobscaling.caster.ChainRoot;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.Step;
@@ -448,12 +449,32 @@ class ScalingContentValidatorTest {
         assertTrue(findings.get(0).contains("NativeChain"), findings.toString());
     }
 
+    @Test
+    void aNativeChainWhoseInteractionIsNotLoadedIsNamedOncePerEntry() {
+        Map<String, String[]> roots = Map.of(
+                "Whole", new String[] {"Loaded"},
+                "Waiting", new String[] {"Loaded", "Other_Mods_Dodge"},
+                "Empty", new String[0]);
+        Predicate<String> yes = id -> true;
+        var resolvers = new ScalingContentValidator.ReferenceResolvers(yes, yes, yes, yes, yes, yes, null,
+                id -> ChainRoot.gapOf(roots.get(id), "Loaded"::equals));
+        List<CasterEntry> entries = List.of("Whole", "Waiting", "Empty").stream()
+                .map(chain -> new CasterEntry(CasterEntry.Kind.NATIVE_CHAIN, null, chain,
+                        List.of(), CasterEntry.Scope.ANY, false, 10_000L, 0L, null)).toList();
+        List<String> findings = ScalingContentValidator.validateCasterRosterReferences(
+                List.of(new CasterRoster("r", "Some_Role", null, entries)), resolvers);
+        assertEquals(2, findings.size(), findings.toString());
+        assertTrue(findings.get(0).contains("Abilities[1]") && findings.get(0).contains("'Other_Mods_Dodge'")
+                && !findings.get(0).contains("'Loaded'"), findings.toString());
+        assertTrue(findings.get(1).contains("Abilities[2]"), "a root with no interaction: " + findings);
+    }
+
     // ==================== The shared loot rules on a Loot block ====================
 
     /** Resolvers that accept every id and check rewards against {@code kinds}. */
     private static ScalingContentValidator.ReferenceResolvers payingThrough(RewardKindRegistry kinds) {
         Predicate<String> yes = id -> true;
-        return new ScalingContentValidator.ReferenceResolvers(yes, yes, yes, yes, yes, yes, kinds);
+        return new ScalingContentValidator.ReferenceResolvers(yes, yes, yes, yes, yes, yes, kinds, id -> null);
     }
 
     private static Rarity tierWithLoot(LootRef loot) {
@@ -534,7 +555,7 @@ class ScalingContentValidatorTest {
     void aMissingTableIsReportedOnceInThisValidatorsOwnWords() {
         Predicate<String> yes = id -> true;
         var noSuchTable = new ScalingContentValidator.ReferenceResolvers(yes, yes, yes, yes, yes,
-                id -> !id.equals("nosuchtable"), new RewardKindRegistry());
+                id -> !id.equals("nosuchtable"), new RewardKindRegistry(), id -> null);
         List<String> findings = ScalingContentValidator.validateRarityReferences(
                 List.of(tierWithLoot(LootRef.of(new String[] {"nosuchtable"}, null))), noSuchTable);
         assertEquals(1, findings.size(), "the existence line, never a second unknown-table line: " + findings);

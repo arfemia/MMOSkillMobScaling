@@ -25,6 +25,7 @@ import com.ziggfreed.common.loot.reward.RewardKinds;
 import com.ziggfreed.common.progress.gate.GateSpec;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
+import com.ziggfreed.mmomobscaling.caster.ChainRoot;
 import com.ziggfreed.mmomobscaling.config.AffixAssetConfig;
 import com.ziggfreed.mmomobscaling.config.AffixConfig;
 import com.ziggfreed.mmomobscaling.config.AffixOwnerLayer;
@@ -106,7 +107,8 @@ public final class MobScalingAssetRegistrar {
         plugin.getEventRegistry().register(LoadedAssetsEvent.class, RarityAsset.class,
                 MobScalingAssetRegistrar::onRaritiesLoaded);
 
-        // Affixes (keyed multi-asset store; folded into AffixConfig on load, read at spawn).
+        // Affixes (keyed multi-asset store, gated on each file's Requires; folded into AffixConfig on load, read at
+        // spawn).
         AssetStoreRegistrar.registerStore(
                 AffixAsset.class,
                 new DefaultAssetMap<String, AffixAsset>(),
@@ -302,24 +304,21 @@ public final class MobScalingAssetRegistrar {
     }
 
     /**
-     * Fold the loaded affix assets (same all-entries fold as rarities) as the pack layer of
-     * {@link AffixAssetConfig}, read the server owner's {@code mods/MmoMobScaling/affixes.json} over them
+     * Fold the loaded affix assets as the pack layer of {@link AffixAssetConfig}, without those whose {@code Requires}
+     * names a mod this server lacks, read the server owner's {@code mods/MmoMobScaling/affixes.json} over them
      * ({@link AffixOwnerLayer}: a partial entry inherits the shipped affix's leaves, so it can only resolve once these
-     * have landed), and rebuild the {@link AffixConfig} records and the roster from the result; the value checks run
-     * over that folded set, owner entries included.
+     * have landed), and rebuild the {@link AffixConfig} records and the roster from the result. The value checks run
+     * over those records, owner entries included; the {@code Requires} check over the folded assets, since a record
+     * holds none.
      */
     static void onAffixesLoaded(
             LoadedAssetsEvent<String, AffixAsset, DefaultAssetMap<String, AffixAsset>> event) {
-        Map<String, AffixAsset> layer = new LinkedHashMap<>();
-        for (Map.Entry<String, AffixAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
-            AffixAsset asset = entry.getValue();
-            if (asset != null) {
-                layer.put(entry.getKey(), asset);
-            }
-        }
-        AffixOwnerLayer.mergePackLayer(layer);
-        logApplied("affixes", layer.size());
+        ModGateFold<AffixAsset> kept = AssetMergeAdapter.gate(AffixAssetConfig.MOD_GATE_STORE, event.getAssetMap(),
+                affix -> GateSpec.missingMod(affix.requires()));
+        AffixOwnerLayer.mergePackLayer(kept);
+        logApplied("affixes", kept.layer().size());
         warnFindings(ScalingContentValidator.validateAffixes(AffixConfig.getInstance().all().values()));
+        warnFindings(ScalingContentValidator.validateAffixGates(AffixOwnerLayer.layers()));
     }
 
     /**
@@ -370,7 +369,8 @@ public final class MobScalingAssetRegistrar {
      *   <li>{@link ScalingContentValidator} reference EXISTENCE - names every dangling
      *       {@code AuraEffectId} / affix {@code EffectId} / {@code Loot} table or drop list /
      *       {@code Families} group + role / caster {@code NativeChain}, at boot, instead of at whatever
-     *       future spawn first happens to touch it - and every rarity tier, share, world {@code Land} and match
+     *       future spawn first happens to touch it - every {@code NativeChain} whose interactions are not all loaded,
+     *       and every rarity tier, share, world {@code Land} and match
      *       {@code Lands} entry that names something no file writes.</li>
      * </ul>
      *
@@ -437,7 +437,8 @@ public final class MobScalingAssetRegistrar {
                 id -> exists(() -> NPCPlugin.get().getIndex(id) != AssetMapWithIndexes.NOT_FOUND),
                 id -> exists(() -> RootInteraction.getAssetMap().getAsset(id) != null),
                 id -> exists(() -> LootableConfig.getInstance().resolve(id) != null),
-                RewardKinds.shared());
+                RewardKinds.shared(),
+                ChainRoot::gap);
     }
 
     /** Evaluate one guarded existence lookup; an engine throw (store absent, unit JVM) means "cannot tell". */
