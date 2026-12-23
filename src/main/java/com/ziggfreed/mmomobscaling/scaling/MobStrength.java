@@ -22,7 +22,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  *   <li>loot passes = the rarity's {@code Multipliers.Loot} x the variant's</li>
  * </ul>
  *
- * <p>A trait ({@link Affix}) adds nothing here: it works through its own effect or behaviour. The match is the one
+ * <p>An affix ({@link Affix}) adds nothing here: it works through its own effect or behaviour. The match is the one
  * factor that reads where the monster stands, and it is {@link LandMatch#NONE} unless a match file is loaded; no other
  * part of its land moves its strength. The players who have hurt a roaming boss multiply its health alone, through
  * {@link #healthWithParty}, and never enter the frozen result. Kill XP follows the monster's maximum health (R610), so

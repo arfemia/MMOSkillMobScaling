@@ -8,9 +8,12 @@ $ZT = "../Common/ZigType.ui";
 
 @ZoneLineStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #b7b8b9, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
 
+@ZoneWordStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #ca9f37, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
+
 Group {
   // Static fallback anchor only: ZoneDifficultyHud always sends its own, and its height constants mirror the
-  // padding and the two line heights below (40 for the zone's name alone, 56 with the biome under it).
+  // padding and the three line heights below: 40 for the land's name alone, 56 with the biome, 60 with the
+  // land's word, 76 with both.
   Group #MmoscalingZonePanel {
     Anchor: (Top: 90, Left: 16, Width: 320, Height: 40);
     LayoutMode: Top;
@@ -21,6 +24,14 @@ Group {
       Text: "";
       Anchor: (Height: 20);
       Style: @ZoneTitleStyle;
+    }
+
+    // One word for how hard the land is, shown only where the trained-fighter match is at work.
+    Label #MmoscalingZoneWord {
+      Text: "";
+      Visible: false;
+      Anchor: (Height: 20);
+      Style: @ZoneWordStyle;
     }
 
     Label #MmoscalingZoneName {

@@ -13,20 +13,13 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
-import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.modules.entity.component.DisplayNameComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
-import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
-import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
-import com.hypixel.hytale.server.core.util.TargetUtil;
 import com.ziggfreed.common.settings.PlayerSettings;
-import com.ziggfreed.common.util.EntityIdentifierUtil;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
@@ -37,6 +30,8 @@ import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.config.VariantConfig;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
+import com.ziggfreed.mmomobscaling.i18n.LocationNameResolver;
+import com.ziggfreed.mmomobscaling.match.LandMatches;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.variant.Variant;
@@ -148,12 +143,15 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         boolean visible = playerWantsVisible && cfg.isEnabled()
                 && spawn.isWorldScalingEnabled() && spawn.isZoneHudEnabled();
         if (!visible) {
-            hud.pushUpdate(spawn, false, "", "");
+            hud.pushUpdate(spawn, false, "", null, "");
             return;
         }
         // The land and biome of the spot itself: a world file's Land says what rolls there, never where the player is.
+        // The word is the rolled land's, since it says how hard the monsters are; the match decides whether there is one.
         LandResolver.Place place = LandResolver.get().placeAt(world, transform);
-        hud.pushUpdate(spawn, true, place.land(), place.biome());
+        String wordKey = LandMatches.atWork(world)
+                ? LocationNameResolver.landWordKey(LandResolver.get().landFor(world, transform, spawn)) : null;
+        hud.pushUpdate(spawn, true, place.land(), wordKey, place.biome());
     }
 
     // ---------------------------------------------------------------------
@@ -201,44 +199,28 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
     }
 
     /**
-     * Resolve the crosshair target into a render snapshot; {@code null} when the player is not
-     * looking at an inspectable entity (nothing hit, the hit has no health stat, or it is another
-     * player - the inspector reads MOBS, not people). {@code settings} is the player's world's view:
-     * it sizes the raycast and decides whether the snapshot carries a portrait role at all.
+     * The crosshair target ({@link CrosshairMob#inView}) as a render snapshot; {@code null} when there is none.
+     * {@code settings} is the player's world's view: it sizes the raycast and decides whether the snapshot carries a
+     * portrait role at all.
      */
     @Nullable
     private static MobInspectorHud.TargetSnapshot resolveTarget(@Nonnull Store<EntityStore> store,
             @Nonnull Ref<EntityStore> ref, @Nonnull SpawnScalingSettings settings) {
-        Ref<EntityStore> target = TargetUtil.getTargetEntity(ref, (float) settings.getInspectorRangeBlocks(), store);
-        if (target == null || !target.isValid()) {
+        CrosshairMob target = CrosshairMob.inView(store, ref, settings);
+        if (target == null) {
             return null;
-        }
-        if (store.getComponent(target, Player.getComponentType()) != null) {
-            return null; // never expose another player's readout
-        }
-        EntityStatMap stats = store.getComponent(target, EntityStatMap.getComponentType());
-        EntityStatValue health = stats != null ? stats.get(DefaultEntityStatTypes.getHealth()) : null;
-        if (health == null) {
-            return null; // not a living thing (decor, projectiles, ...)
-        }
-
-        Message name = null;
-        DisplayNameComponent display = store.getComponent(target, DisplayNameComponent.getComponentType());
-        if (display != null) {
-            name = display.getDisplayName();
         }
 
         // The NPC role name doubles as the generated-portrait key (Icons/ModelsGenerated/<role>.png), the
         // same string the native Memories page uses. Null for a non-NPC living entity, and null when this
-        // world's InspectorHud.PortraitEnabled is off (the card then shows no portrait either way). Read
-        // here on the world thread; the HUD only builds the path + toggles visibility.
-        String modelRole = settings.isInspectorPortraitEnabled() ? EntityIdentifierUtil.roleName(store, target) : null;
+        // world's InspectorHud.PortraitEnabled is off (the card then shows no portrait either way); the HUD
+        // only builds the path + toggles visibility.
+        String modelRole = settings.isInspectorPortraitEnabled() ? target.role() : null;
 
         Rarity rarity = null;
         Variant variant = null;
         List<Affix> affixes = List.of();
-        MobScaleResult result = ScaledMobComponent.scaleOf(
-                store.getComponent(target, ScaledMobComponent.getComponentType()));
+        MobScaleResult result = ScaledMobComponent.scaleOf(target.scaling());
         if (result != null) {
             if (result.hasRarity()) {
                 rarity = RarityConfig.getInstance().resolve(result.rarityId());
@@ -259,8 +241,8 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         }
 
         return new MobInspectorHud.TargetSnapshot(
-                targetKey(store, target), name, rarity, variant, affixes,
-                health.get(), health.getMax(), modelRole);
+                targetKey(store, target.ref()), target.name(), rarity, variant, affixes,
+                target.health().get(), target.health().getMax(), modelRole);
     }
 
     /**

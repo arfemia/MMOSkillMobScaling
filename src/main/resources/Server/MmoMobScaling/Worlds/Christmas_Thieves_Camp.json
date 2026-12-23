@@ -1,7 +1,7 @@
 {
   "Name": "Christmas_Thieves_Camp",
   "Payload": {
-    "$Comment": "Mob scaling is switched off in the Thieves' Camp (the Seasons of Orbis dungeon Christmas_Thieves_Camp), one hand-tuned fight in its own instance: no Pace, no special monster and no trait touches anything there, its boss included, so it plays as it was made. Each copy of a CommonLib dungeon is a world named after the dungeon's file, a dash and the copy's number (christmas_thieves_camp-1, christmas_thieves_camp-2 and so on), whatever instance the dungeon is built from, so this prefix pattern reaches every copy and no other world. Take Enabled out to scale it like the rest of the server, and give the file a Pace of its own to tune it here alone.",
+    "$Comment": "Mob scaling is switched off in the Thieves' Camp (the Seasons of Orbis dungeon Christmas_Thieves_Camp), one hand-tuned fight in its own instance: no Pace, no special monster and no affix touches anything there, its boss included, so it plays as it was made. Each copy of a CommonLib dungeon is a world named after the dungeon's file, a dash and the copy's number (christmas_thieves_camp-1, christmas_thieves_camp-2 and so on), whatever instance the dungeon is built from, so this prefix pattern reaches every copy and no other world. Take Enabled out to scale it like the rest of the server, and give the file a Pace of its own to tune it here alone.",
     "Where": {
       "Match": ["Christmas_Thieves_Camp-*"]
     },

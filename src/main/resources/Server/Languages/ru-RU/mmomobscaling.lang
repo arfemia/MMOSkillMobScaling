@@ -1,4 +1,4 @@
-# MMO Mob Scaling - ru-RU. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
+# Ziggfreed's Mob Scaling - ru-RU. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
 # Affix .desc is QUALITATIVE ONLY - no digits (magnitudes live in the EntityEffect assets).
 
 rarity.rare.name = Редкий
@@ -8,33 +8,20 @@ rarity.boss.name = Босс
 variant.horrific.name = Ужасающий
 
 affix.armored.name = Бронированный
-affix.armored.desc = Закован в тяжёлую броню, отражающую удары.
 affix.stalwart.name = Стойкий
 affix.swift.name = Стремительный
-affix.swift.desc = Бегает быстрее, чем ему положено.
 affix.vampiric.name = Вампирический
-affix.vampiric.desc = Понемногу исцеляется с каждым нанесённым ударом.
 affix.freezing.name = Леденящий
-affix.freezing.desc = Его удары ненадолго сковывают холодом и замедляют.
 affix.venomous.name = Ядовитый
 affix.ward_fire.name = Огненный оберег
-affix.ward_fire.desc = Получает меньше урона от огня.
 affix.ward_ice.name = Ледяной оберег
-affix.ward_ice.desc = Получает меньше урона ото льда.
 affix.ward_arcane.name = Оберег от чар
-affix.ward_arcane.desc = Получает меньше урона от чар.
 affix.ward_void.name = Оберег Пустоты
-affix.ward_void.desc = Получает меньше урона от пустоты.
 affix.ward_lightning.name = Оберег Молнии
-affix.ward_lightning.desc = Получает меньше урона от молний.
 affix.ward_water.name = Водный оберег
-affix.ward_water.desc = Получает меньше урона от воды.
 affix.ward_life.name = Оберег жизни
-affix.ward_life.desc = Получает меньше урона от магии жизни.
 affix.ward_earth.name = Оберег земли
-affix.ward_earth.desc = Получает меньше урона от земли и яда.
 affix.rallying.name = Сплочение
-affix.rallying.desc = Издаёт боевой клич, который приводит в неистовство его самого и существ вокруг. Остановите его, пока он не закончил, или отойдите.
 
 name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
@@ -76,7 +63,7 @@ hud.inspect.hp = {current} / {max}
 # ============================================================================
 # Admin config page (/mobscaling ui). All text is client-resolved on .TextSpans.
 # ============================================================================
-ui.title = Масштабирование существ
+ui.title = Ziggfreed's Mob Scaling
 ui.tab.global = Глобально
 ui.tab.zone_hud = HUD зоны
 ui.tab.inspector = Инспектор
@@ -107,7 +94,6 @@ ui.hud.offset_y = Смещение Y
 
 # Zone HUD tab.
 ui.zone.enabled = HUD зоны включён
-ui.zone.show_location = Показать название локации
 ui.zone.biome_name_prefix = Префикс ключа названия биома
 
 # Inspector HUD tab.
@@ -188,7 +174,7 @@ ui.status.save_failed = Не удалось записать файл мира.
 ui.status.invalid_field = Введите корректное значение для {field}. Числа должны быть не меньше 0, шансы должны быть от 0 до 1, и целочисленные поля должны быть целыми числами.
 ui.status.unknown_preset = Неизвестный пресет.
 ui.status.id_or_match_required = Сначала введите имя файла, шаблон мира или ключ игровой конфигурации.
-ui.owner.section = Масштабирование существ
+ui.owner.section = Ziggfreed's Mob Scaling
 form.cries.weight = Вес
 form.cries.weight.hint = Как часто этот аффикс выбирается в слот среди других аффиксов, которым там можно. Ноль никогда не выбирает его.
 form.cries.heading.cry = Боевой клич

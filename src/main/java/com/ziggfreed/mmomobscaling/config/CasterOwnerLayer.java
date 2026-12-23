@@ -62,8 +62,8 @@ public final class CasterOwnerLayer {
 
     /** Body of the seeded owner-dir readme: what goes in this folder and how it layers. */
     private static final String README_TEXT = """
-            MMO Mob Scaling - caster rosters
-            ================================
+            Ziggfreed's Mob Scaling - caster rosters
+            ========================================
 
             One file per roster. The filename (without .json) is the roster id, and the body uses the
             same keys as the shipped rosters under Server/MmoMobScaling/CasterRosters/.
@@ -91,6 +91,12 @@ public final class CasterOwnerLayer {
             This readme is regenerated when absent and is ignored by the loader (only *.json files
             in this folder are read).
             """;
+
+    /**
+     * The hash {@link OwnerFiles#ensureDir(Path, String, String, java.util.function.Consumer)} knows the 1.2 releases'
+     * readme by: an owner who left it as it was gets the text above.
+     */
+    private static final String README_1_2 = "7e89536a88bd5eeb151ea10dee86c62ddb9167122fbaa9fa8dc9c8fbefbefbdf";
 
     /** Same guarded-logger pattern as {@link MobScalingConfig} (this class is unit-tested). */
     @Nullable private static final HytaleLogger LOGGER = initLogger();
@@ -128,7 +134,7 @@ public final class CasterOwnerLayer {
     public void setOwnerDir(@Nullable Path ownerDir) {
         this.ownerDir = ownerDir;
         if (ownerDir != null) {
-            OwnerFiles.ensureDir(ownerDir, README_TEXT, CasterOwnerLayer::warn);
+            OwnerFiles.ensureDir(ownerDir, README_TEXT, README_1_2, CasterOwnerLayer::warn);
         }
     }
 

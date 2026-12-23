@@ -3,14 +3,18 @@ package com.ziggfreed.mmomobscaling.config;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.ziggfreed.common.util.JsonOverrideWriter;
+import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
  * The mob-scaling WRITE-BACK policy layer: the ONE path both the admin UI and the {@code /mobscaling}
@@ -20,8 +24,9 @@ import com.ziggfreed.common.util.JsonOverrideWriter;
  * then reconciles the in-memory config via {@link MobScalingConfig#refreshFromDisk()} so the change
  * applies LIVE without a restart. Per-WORLD settings (1.0.2) write to their OWN files under
  * {@code mods/MmoMobScaling/worlds/<id>.json} (bare {@code WorldSettings} bodies; delete re-exposes
- * the jar/pack file underneath), reconciled via {@link WorldSettingsConfig#refold()}. Every method is
- * a no-op returning {@code false} when no owner path is set (defaults-only / unit contexts).
+ * the jar/pack file underneath), reconciled via {@link WorldSettingsConfig#refold()}, and a land's numbers to
+ * {@code mods/MmoMobScaling/lands/<land>.json} ({@link #saveLand}), reconciled via {@link LandOwnerLayer#refold()}.
+ * Every method is a no-op returning {@code false} when no owner path is set (defaults-only / unit contexts).
  *
  * <p><b>Type fidelity is enforced HERE</b> (an {@code int} offset autoboxes to {@link Integer} for the
  * {@code Codec.INTEGER} leaves, a {@code double} to {@link Double} for {@code Codec.DOUBLE}), so a
@@ -111,8 +116,18 @@ public final class MobScalingOwnerWriter {
     // Typed ZoneHud wrappers
     // ---------------------------------------------------------------------
 
-    public static boolean saveZoneHudEnabled(boolean v) { return saveLeaf(ZONE_ENABLED, v); }
-    public static boolean saveZoneShowLocationName(boolean v) { return saveLeaf(ZONE_SHOW_LOCATION, v); }
+    /**
+     * Persist the zone card's one switch. The card shows only while {@code ZoneHud.ShowLocationName} is true too, so
+     * turning it on writes both; turning it off writes {@code ZoneHud.Enabled} alone.
+     */
+    public static boolean saveZoneHudEnabled(boolean v) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put(ZONE_ENABLED, v);
+        if (v) {
+            m.put(ZONE_SHOW_LOCATION, true);
+        }
+        return saveLeaves(m);
+    }
 
     /** Persist the zone HUD position preset + pixel offsets (offsets as INTEGER leaves) in one write. */
     public static boolean saveZoneHudPosition(@Nonnull String preset, int x, int y) {
@@ -203,5 +218,71 @@ public final class MobScalingOwnerWriter {
     @Nonnull
     public static Set<String> ownerAuthoredIds() {
         return WorldSettingsConfig.getInstance().ownerAuthoredIds();
+    }
+
+    // ---------------------------------------------------------------------
+    // Land files (one owner file per land)
+    // ---------------------------------------------------------------------
+
+    private static final String LAND_CHANCE = "SpecialChance";
+    private static final String LAND_TIERS = "Tiers";
+
+    /**
+     * Write what the admin page holds for one land into the owner's file for it ({@code lands/<land>.json}, or the file
+     * there already however it is spelled), then refold the lands so the next monster rolled follows it. In a file with
+     * a {@code Payload} wrapper the leaves go inside it, where the layer reads them.
+     *
+     * <p>Only a group the admin changed is written: the page holds the file as it was last loaded, so the other group may
+     * have been edited by hand, or from another page, since.
+     *
+     * <p>A written {@code Tiers} replaces the map under it whole, so it is all or nothing: every share blank takes the
+     * leaf out, and one typed writes every share, a blank one as the number the land has beneath this file. A tier the
+     * file already names keeps the file's spelling, and an entry for a tier not in {@code shares} stays while the map
+     * does.
+     *
+     * @param writeChance false leaves {@code SpecialChance} as the file has it
+     * @param chance      the chance a monster is special; null takes the leaf out
+     * @param shares      every tier the page shows for the land, by id, null where its field is blank; empty leaves
+     *                    {@code Tiers} as the file has it
+     * @return false, with nothing written, when no owner folder is set, the file does not load, or the write fails
+     */
+    public static boolean saveLand(@Nonnull String land, boolean writeChance, @Nullable Double chance,
+            @Nonnull Map<String, Double> shares) {
+        LandOwnerLayer lands = LandOwnerLayer.getInstance();
+        Path file = lands.ownerFileFor(land);
+        OwnerFiles.Body body = file == null ? null : LandOwnerLayer.readBody(land, file);
+        if (body == null) {
+            return false;
+        }
+        Map<String, Object> leaves = new LinkedHashMap<>();
+        if (writeChance) {
+            leaves.put(body.prefix() + LAND_CHANCE, chance);
+        }
+        if (!shares.isEmpty()) {
+            leaves.put(body.prefix() + LAND_TIERS, wholeTiers(body.json().get(LAND_TIERS), shares,
+                    LandConfig.getInstance().beneathOwner(land)));
+        }
+        if (!JsonOverrideWriter.setLeaves(file, leaves)) {
+            return false;
+        }
+        lands.refold();
+        return true;
+    }
+
+    /** Every share of {@code shares} under the key {@code written} has for it; null when none is typed. */
+    @Nullable
+    private static Map<String, Double> wholeTiers(@Nullable JsonElement written, @Nonnull Map<String, Double> shares,
+            @Nonnull LandTable beneath) {
+        if (shares.values().stream().allMatch(Objects::isNull)) {
+            return null;
+        }
+        Set<String> spelled = written != null && written.isJsonObject() ? written.getAsJsonObject().keySet() : Set.of();
+        Map<String, Double> whole = new LinkedHashMap<>();
+        shares.forEach((tier, typed) -> {
+            double share = typed == null ? beneath.shareOf(tier) : typed;
+            List<String> keys = spelled.stream().filter(key -> LandTable.key(key).equals(LandTable.key(tier))).toList();
+            (keys.isEmpty() ? List.of(tier) : keys).forEach(key -> whole.put(key, share));
+        });
+        return whole;
     }
 }

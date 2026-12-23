@@ -1,4 +1,4 @@
-# MMO Mob Scaling - tr-TR. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
+# Ziggfreed's Mob Scaling - tr-TR. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
 # Affix .desc is QUALITATIVE ONLY - no digits (magnitudes live in the EntityEffect assets).
 
 rarity.rare.name = Nadir
@@ -8,33 +8,20 @@ rarity.boss.name = Boss
 variant.horrific.name = Korkunç
 
 affix.armored.name = Zırhlı
-affix.armored.desc = Darbeleri savuşturan ağır zırh plakalarıyla kaplı.
 affix.stalwart.name = Sarsılmaz
 affix.swift.name = Çevik
-affix.swift.desc = Bu kadar çevik olmaya hiç hakkı yok.
 affix.vampiric.name = Vampirik
-affix.vampiric.desc = İsabet ettirdiği her vuruşta biraz iyileşir.
 affix.freezing.name = Dondurucu
-affix.freezing.desc = Vuruşları seni bir anlığına üşütüp yavaşlatır.
 affix.venomous.name = Zehirli
 affix.ward_fire.name = Ateş Tılsımı
-affix.ward_fire.desc = Ateşten daha az hasar alır.
 affix.ward_ice.name = Buz Tılsımı
-affix.ward_ice.desc = Buzdan daha az hasar alır.
 affix.ward_arcane.name = Gizem Tılsımı
-affix.ward_arcane.desc = Gizem saldırılarından daha az hasar alır.
 affix.ward_void.name = Boşluk Tılsımı
-affix.ward_void.desc = Boşluktan daha az hasar alır.
 affix.ward_lightning.name = Yıldırım Tılsımı
-affix.ward_lightning.desc = Yıldırımdan daha az hasar alır.
 affix.ward_water.name = Su Tılsımı
-affix.ward_water.desc = Sudan daha az hasar alır.
 affix.ward_life.name = Can Koruması
-affix.ward_life.desc = Yaşam büyüsünden daha az hasar alır.
 affix.ward_earth.name = Toprak Koruması
-affix.ward_earth.desc = Toprak ve zehirden daha az hasar alır.
 affix.rallying.name = Toplayıcı
-affix.rallying.desc = Kendini ve çevresindeki yaratıkları çılgınlığa sürükleyen bir savaş çığlığı atar. Bitmeden durdur ya da uzaklaş.
 
 name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
@@ -75,7 +62,7 @@ hud.inspect.hp = {current} / {max}
 # ============================================================================
 # Admin config page (/mobscaling ui). All text is client-resolved on .TextSpans.
 # ============================================================================
-ui.title = Yaratık Ölçeklemesi
+ui.title = Ziggfreed's Mob Scaling
 ui.tab.global = Genel
 ui.tab.zone_hud = Bölge HUD
 ui.tab.inspector = İnceleme Aracı
@@ -106,7 +93,6 @@ ui.hud.offset_y = Y Kaymı
 
 # Zone HUD tab.
 ui.zone.enabled = Bölge HUD'u etkinleştirildi
-ui.zone.show_location = Konum adını göster
 ui.zone.biome_name_prefix = Biome adı anahtar öneki
 
 # Inspector HUD tab.
@@ -153,7 +139,7 @@ ui.status.save_failed = Dünya dosyası yazılamadı.
 ui.status.invalid_field = {field} için geçerli bir değer girin. Sayılar 0 veya daha yüksek olmalı, şanslar 0 ile 1 arasında olmalı ve tam sayı alanları tam sayı olmalıdır.
 ui.status.unknown_preset = Bilinmeyen ön ayar.
 ui.status.id_or_match_required = Önce bir dosya adı, bir dünya deseni veya bir oyun yapılandırma anahtarı girin.
-ui.owner.section = Yaratık Ölçeklemesi
+ui.owner.section = Ziggfreed's Mob Scaling
 form.cries.weight = Ağırlık
 form.cries.weight.hint = Bu ekin, orada alabilecek diğer eklere karşı bir yuva için ne sıklıkla seçildiği. Sıfır asla seçmez.
 form.cries.heading.cry = Savaş çığlığı

@@ -1,12 +1,16 @@
 package com.ziggfreed.mmomobscaling.i18n;
 
+import java.util.Locale;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.hypixel.hytale.server.core.Message;
+import com.ziggfreed.common.i18n.LangCatalog;
 
 /**
- * Turns a raw native worldgen BIOME id into a CLIENT-resolved display {@link Message}. A pure, thread-safe factory
+ * Turns a raw native worldgen BIOME id into a CLIENT-resolved display {@link Message}, and a land into the key of its
+ * word ({@link #landWordKey}). A pure, thread-safe factory
  * (only builds server-side Message objects; the client resolves them in the viewer's locale). A land's name needs
  * none of this: ziggfreed-common's {@code NativeNames.zoneNameMsg} reads the base game's own.
  *
@@ -19,6 +23,8 @@ import com.hypixel.hytale.server.core.Message;
  * <p>The prefix lives on the {@code ZoneHud} settings group ({@code MobScalingConfig.getBiomeNameKeyPrefix()}), so the resolution is codec-driven, not hardcoded.
  */
 public final class LocationNameResolver {
+
+    private static final String LAND_WORD_PREFIX = "mmomobscaling.mmo.land.";
 
     private LocationNameResolver() {
     }
@@ -34,5 +40,16 @@ public final class LocationNameResolver {
             return null;
         }
         return Message.translation(keyPrefix + biomeId);
+    }
+
+    /**
+     * The key of the one word for how hard {@code land} is ({@code mmomobscaling.mmo.land.<land>}, lower-cased);
+     * {@code null} for no land or one with no word. That file loads without a match too, so a caller asks
+     * {@code LandMatches.atWork} first.
+     */
+    @Nullable
+    public static String landWordKey(@Nonnull String land) {
+        String key = LAND_WORD_PREFIX + land.toLowerCase(Locale.ROOT);
+        return !land.isBlank() && LangCatalog.has(key) ? key : null;
     }
 }
