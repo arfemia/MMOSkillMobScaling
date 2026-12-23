@@ -1,9 +1,10 @@
 {
+  "Requires": { "Factors": [ { "Factor": "hytale:mod_installed", "Param": "Ziggfreed:MMOSkillTree", "Min": 1 } ] },
   "Name": "Ward_Lightning",
   "DisplayNameKey": "mmomobscaling.affix.ward_lightning.name",
   "DescriptionKey": "mmomobscaling.affix.ward_lightning.desc",
   "EffectId": "Mmoscaling_Ward_Lightning",
-  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 0.1875, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Ingredient_Lightning_Essence" }

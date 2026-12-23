@@ -1,10 +1,10 @@
 {
-  "$Comment": "Life is ziggfreed-common's damage type, beside the game's own; this mod depends on that library, so the type is always loaded.",
+  "Requires": { "Factors": [ { "Factor": "hytale:mod_installed", "Param": "Ziggfreed:MMOSkillTree", "Min": 1 } ] },
   "Name": "Ward_Life",
   "DisplayNameKey": "mmomobscaling.affix.ward_life.name",
   "DescriptionKey": "mmomobscaling.affix.ward_life.desc",
   "EffectId": "Mmoscaling_Ward_Life",
-  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 0.1875, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Ingredient_Life_Essence" }

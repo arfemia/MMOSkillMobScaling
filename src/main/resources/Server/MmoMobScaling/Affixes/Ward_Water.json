@@ -3,7 +3,7 @@
   "DisplayNameKey": "mmomobscaling.affix.ward_water.name",
   "DescriptionKey": "mmomobscaling.affix.ward_water.desc",
   "EffectId": "Mmoscaling_Ward_Water",
-  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 0.1875, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Ingredient_Water_Essence" }

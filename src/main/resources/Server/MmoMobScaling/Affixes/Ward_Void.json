@@ -1,10 +1,10 @@
 {
-  "$Comment": "Void is ziggfreed-common's damage type, beside the game's own; this mod depends on that library, so the type is always loaded.",
+  "Requires": { "Factors": [ { "Factor": "hytale:mod_installed", "Param": "Ziggfreed:MMOSkillTree", "Min": 1 } ] },
   "Name": "Ward_Void",
   "DisplayNameKey": "mmomobscaling.affix.ward_void.name",
   "DescriptionKey": "mmomobscaling.affix.ward_void.desc",
   "EffectId": "Mmoscaling_Ward_Void",
-  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 0.1875, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Ingredient_Void_Essence" }

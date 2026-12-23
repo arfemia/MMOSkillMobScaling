@@ -8,16 +8,20 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
+import com.ziggfreed.common.factor.FactorCondition;
+import com.ziggfreed.common.factor.ModGates;
 import com.ziggfreed.common.loot.LootGrants;
 import com.ziggfreed.common.loot.LootRef;
 import com.ziggfreed.common.loot.LootableValidator;
 import com.ziggfreed.common.loot.Roll;
 import com.ziggfreed.common.loot.reward.RewardKindRegistry;
 import com.ziggfreed.common.match.NamePattern.Kind;
+import com.ziggfreed.common.progress.gate.GateSpec;
 import com.ziggfreed.common.validation.Finding;
 import com.ziggfreed.common.world.MatchRank;
 import com.ziggfreed.common.world.WorldNameMatcher.Pattern;
@@ -28,6 +32,7 @@ import com.ziggfreed.mmomobscaling.affix.AffixCry;
 import com.ziggfreed.mmomobscaling.caster.CasterCadence;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
+import com.ziggfreed.mmomobscaling.asset.AffixAsset;
 import com.ziggfreed.mmomobscaling.asset.LandAsset;
 import com.ziggfreed.mmomobscaling.asset.MatchAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
@@ -215,6 +220,60 @@ public final class ScalingContentValidator {
     }
 
     /**
+     * Name every affix whose {@code Requires} holds anything but plain mod conditions, in the folded assets
+     * ({@code AffixOwnerLayer.layers}): an affix rolls with no player to ask, so the rest is ignored. One finding per
+     * affix, listing what is not read.
+     */
+    @Nonnull
+    public static List<String> validateAffixGates(@Nonnull Map<String, AffixAsset> layers) {
+        List<String> findings = new ArrayList<>();
+        layers.forEach((at, asset) -> {
+            List<String> unread = unreadGateParts(asset.requires());
+            if (!unread.isEmpty()) {
+                findings.add(at + ": Requires holds " + String.join(", ", unread) + ", which an affix does not read:"
+                        + " only a plain hytale:mod_installed condition at the top level of Factors, with \"Min\": 1 or"
+                        + " \"Max\": 0, decides whether the affix is used");
+            }
+        });
+        return findings;
+    }
+
+    /** The parts of a file-level {@code Requires} the mod gate does not read, as the file spells them. */
+    @Nonnull
+    private static List<String> unreadGateParts(@Nullable GateSpec requires) {
+        List<String> parts = new ArrayList<>();
+        if (requires == null) {
+            return parts;
+        }
+        FactorCondition[] factors = requires.factorsOrEmpty();
+        for (int i = 0; i < factors.length; i++) {
+            if (!ModGates.isPresenceGate(factors[i]) && !ModGates.isAbsenceGate(factors[i])) {
+                String factor = factors[i] == null ? null : factors[i].getFactor();
+                parts.add("Factors[" + i + "] (" + (isBlank(factor) ? "no Factor" : factor) + ")");
+            }
+        }
+        if (requires.getPermission() != null) {
+            parts.add("Permission");
+        }
+        if (requires.questsOrEmpty().length > 0) {
+            parts.add("Quests");
+        }
+        if (!requires.customOrEmpty().isEmpty()) {
+            parts.add("Custom");
+        }
+        if (requires.allOfOrEmpty().length > 0) {
+            parts.add("AllOf");
+        }
+        if (requires.anyOfOrEmpty().length > 0) {
+            parts.add("AnyOf");
+        }
+        if (requires.notOrEmpty().length > 0) {
+            parts.add("Not");
+        }
+        return parts;
+    }
+
+    /**
      * Name every {@code Pace} and {@code Party} number and {@code RaritySpawnChance} written out of range, in each settings
      * file as authored ({@code MobScalingConfig.settingsLayers}). The fold holds the number silently, since it runs on every refold.
      */
@@ -332,6 +391,9 @@ public final class ScalingContentValidator {
      *
      * <p>{@code rewardKinds} is the reward vocabulary a {@code Loot} block's rewards are checked against
      * (the shared one at boot); {@code null} means "cannot tell", so no reward kind is reported unknown.
+     *
+     * <p>{@code chainGap} answers what keeps a {@code RootInteraction} that exists from running ({@code ChainRoot.gap});
+     * {@code null} is nothing, or "cannot tell".
      */
     public record ReferenceResolvers(
             @Nonnull Predicate<String> effectExists,
@@ -340,14 +402,16 @@ public final class ScalingContentValidator {
             @Nonnull Predicate<String> roleExists,
             @Nonnull Predicate<String> interactionExists,
             @Nonnull Predicate<String> lootableExists,
-            @Nullable RewardKindRegistry rewardKinds) {
+            @Nullable RewardKindRegistry rewardKinds,
+            @Nonnull UnaryOperator<String> chainGap) {
 
-        /** The six existence lookups with no reward vocabulary to check against. */
+        /** The six existence lookups with no reward vocabulary to check against and every chain able to run. */
         public ReferenceResolvers(@Nonnull Predicate<String> effectExists,
                 @Nonnull Predicate<String> dropListExists, @Nonnull Predicate<String> npcGroupExists,
                 @Nonnull Predicate<String> roleExists, @Nonnull Predicate<String> interactionExists,
                 @Nonnull Predicate<String> lootableExists) {
-            this(effectExists, dropListExists, npcGroupExists, roleExists, interactionExists, lootableExists, null);
+            this(effectExists, dropListExists, npcGroupExists, roleExists, interactionExists, lootableExists, null,
+                    id -> null);
         }
 
         /** Resolvers that answer "exists" to everything - the engine-absent / unit-test no-op. */
@@ -505,7 +569,8 @@ public final class ScalingContentValidator {
 
     /**
      * Existence-check a folded caster roster's {@code NativeChain} ids against the native
-     * {@code RootInteraction} store. An {@code AbilityId} is deliberately NOT checked here: abilities live
+     * {@code RootInteraction} store, and name a chain that exists but holds an interaction no loaded file ships (or none
+     * at all), which {@code NativeChainAttacker} skips. An {@code AbilityId} is deliberately NOT checked here: abilities live
      * in the catalog of the mod that casts them, which this mod reaches only through ziggfreed-common's
      * creature cast seam, and that entry already degrades with its own one-shot warning when the ability is
      * missing.
@@ -521,9 +586,14 @@ public final class ScalingContentValidator {
                 if (e.kind() != CasterEntry.Kind.NATIVE_CHAIN) {
                     continue;
                 }
-                referenceFinding(findings, at + " Abilities[" + i + "]", "NativeChain", e.nativeChain(),
+                String entry = at + " Abilities[" + i + "]";
+                referenceFinding(findings, entry, "NativeChain", e.nativeChain(),
                         resolvers.interactionExists(), "RootInteraction asset",
                         "the entry never arms, so the mob never fires that attack");
+                String gap = isBlank(e.nativeChain()) ? null : resolvers.chainGap().apply(e.nativeChain().trim());
+                if (gap != null) {
+                    findings.add(entry + ": NativeChain '" + e.nativeChain() + "' " + gap);
+                }
             }
         }
         return findings;

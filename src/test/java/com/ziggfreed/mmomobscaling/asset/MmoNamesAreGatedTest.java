@@ -23,8 +23,8 @@ import com.google.gson.JsonParser;
 
 /**
  * No shipped file reaches for MMO Skill Tree on a server without it: a JSON file that names one of its words, or is
- * named {@code Mmo_*}, sits in a store that drops gated files and carries the exact gate. A native file cannot carry
- * one, so it passes when a roster of ours names it and every roster that does is gated.
+ * named {@code Mmo_*}, sits in a store that drops gated files and carries the exact gate, and so does a ward against
+ * damage only that mod's players deal. A native file cannot carry one, so none may name the mod but {@link #DODGE}.
  */
 class MmoNamesAreGatedTest {
 
@@ -35,7 +35,11 @@ class MmoNamesAreGatedTest {
     private static final String ROSTERS = OURS + "CasterRosters/";
 
     /** The stores whose load drops a file gated on a missing mod ({@code MobScalingAssetRegistrar}). */
-    private static final List<String> GATED_STORES = List.of(OURS + "Matches/", ROSTERS);
+    private static final List<String> GATED_STORES = List.of(OURS + "Affixes/", OURS + "Matches/", ROSTERS);
+
+    /** The wards against damage only MMO Skill Tree's players deal: they name none of its words, and must be gated. */
+    private static final List<String> MMO_WARDS = Stream.of("Arcane", "Life", "Lightning", "Void")
+            .map(kind -> OURS + "Affixes/Ward_" + kind + ".json").toList();
 
     private static final List<String> WORDS = List.of("MMO_", "Mmo_", "mmoskilltree:", "mmoskilltree.");
 
@@ -44,6 +48,13 @@ class MmoNamesAreGatedTest {
 
     private static final String MATCH = OURS + "Matches/Mmo_Trained_Fighter.json";
     private static final String ROSTER = ROSTERS + "Demo_Boss_Caster.json";
+
+    /**
+     * The one native file that may name an MMO id. Its {@code Interactions} leaf is checked by a late validator
+     * ({@code RootInteraction.java:135}), which the engine never runs, so the file loads without the MMO; a
+     * field the engine checks as it loads stops the whole server at boot when the asset it names is missing. The
+     * exception counts only while every roster that uses the file is gated.
+     */
     private static final String DODGE = "Item/RootInteractions/MmoMobScaling/Mmoscaling_Demo_Dodge.json";
 
     @Test
@@ -53,8 +64,15 @@ class MmoNamesAreGatedTest {
         assertEquals(List.of(), problems);
 
         assertNotNull(problemOf(MATCH, without(files, MATCH)), "the match file without its gate is caught");
-        assertNull(problemOf(DODGE, files), "a native file its gated roster alone names is safe");
+        for (String ward : MMO_WARDS) {
+            assertNotNull(problemOf(ward, without(files, ward)), ward + " without its gate is caught");
+        }
+        assertNull(problemOf(DODGE, files), "the excepted native file, named by its gated roster alone, is safe");
         assertNotNull(problemOf(DODGE, without(files, ROSTER)), "and is not without that roster's gate");
+        Map<String, JsonObject> another = new TreeMap<>(files);
+        String elsewhere = "Item/Interactions/MmoMobScaling/Mmoscaling_Demo_Dodge.json";
+        another.put(elsewhere, files.get(DODGE));
+        assertNotNull(problemOf(elsewhere, another), "any other native file is caught, a gated roster or not");
     }
 
     /** Why a server without MMO Skill Tree would act on {@code file}, or null when it never would. */
@@ -67,10 +85,13 @@ class MmoNamesAreGatedTest {
         if (name.startsWith("Mmo_")) {
             named.add(name);
         }
+        if (MMO_WARDS.contains(file)) {
+            named.add("a ward against its damage");
+        }
         if (named.isEmpty() || (GATED_STORES.stream().anyMatch(file::startsWith) && gated(body))) {
             return null;
         }
-        if (!file.startsWith(OURS)) {
+        if (DODGE.equals(file)) {
             List<JsonObject> naming = files.entrySet().stream().filter(e -> e.getKey().startsWith(ROSTERS))
                     .map(Map.Entry::getValue).filter(roster -> names(roster, name)).toList();
             if (!naming.isEmpty() && naming.stream().allMatch(MmoNamesAreGatedTest::gated)) {
@@ -127,7 +148,8 @@ class MmoNamesAreGatedTest {
                         JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject());
             }
         }
-        assertTrue(out.containsKey(MATCH) && out.containsKey(ROSTER) && out.containsKey(DODGE), "read " + out.size());
+        assertTrue(out.containsKey(MATCH) && out.containsKey(ROSTER) && out.containsKey(DODGE)
+                && out.keySet().containsAll(MMO_WARDS), "read " + out.size());
         return out;
     }
 }

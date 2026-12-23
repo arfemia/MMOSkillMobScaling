@@ -4,7 +4,7 @@
   "DisplayNameKey": "mmomobscaling.affix.ward_earth.name",
   "DescriptionKey": "mmomobscaling.affix.ward_earth.desc",
   "EffectId": "Mmoscaling_Ward_Earth",
-  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 0.1875, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Rock_Stone_Cobble" }
