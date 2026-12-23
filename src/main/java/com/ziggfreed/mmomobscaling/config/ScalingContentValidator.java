@@ -29,6 +29,7 @@ import com.ziggfreed.mmomobscaling.caster.CasterCadence;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 import com.ziggfreed.mmomobscaling.asset.LandAsset;
+import com.ziggfreed.mmomobscaling.asset.MatchAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
@@ -238,6 +239,21 @@ public final class ScalingContentValidator {
         layers.forEach((at, asset) -> {
             chanceFinding(findings, at, "SpecialChance", asset.getSpecialChance());
             tierShareFindings(findings, at, asset.getTiers());
+        });
+        return findings;
+    }
+
+    /**
+     * Name every share written out of range in each folded match file ({@code MatchOwnerLayer.layers}); the table holds
+     * it silently, since it is worked out again whenever a store loads.
+     */
+    @Nonnull
+    public static List<String> validateMatches(@Nonnull Map<String, MatchAsset> layers) {
+        List<String> findings = new ArrayList<>();
+        layers.forEach((at, asset) -> {
+            chanceFinding(findings, at, "Health.Share", asset.getHealthShare());
+            chanceFinding(findings, at, "Hits.Share", asset.getHitsShare());
+            asset.getLands().forEach((land, share) -> chanceFinding(findings, at, "Lands." + land, share));
         });
         return findings;
     }
@@ -602,6 +618,26 @@ public final class ScalingContentValidator {
                         + " force no monster, so it never appears");
             }
         }
+        return findings;
+    }
+
+    /**
+     * Name every land of a match's {@code Lands} that no land file covers, asked once at boot when every store has
+     * loaded. With no land loaded (the mod is off) it says nothing.
+     */
+    @Nonnull
+    public static List<String> validateMatchReferences(@Nonnull Map<String, MatchAsset> layers,
+            @Nonnull LandConfig lands) {
+        List<String> findings = new ArrayList<>();
+        if (!lands.hasLands()) {
+            return findings;
+        }
+        layers.forEach((at, asset) -> asset.getLands().keySet().forEach(land -> {
+            if (!lands.covers(land)) {
+                findings.add(at + ": Lands names '" + land + "', which has no file under Lands, so check its spelling:"
+                        + " only a place the game or a world file calls that takes its share");
+            }
+        }));
         return findings;
     }
 

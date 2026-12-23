@@ -43,6 +43,7 @@ import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.family.MobFamilyMatcher;
 import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
+import com.ziggfreed.mmomobscaling.match.LandMatches;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
@@ -53,7 +54,7 @@ import com.ziggfreed.mmomobscaling.world.LandResolver;
 import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
- * The ROLL, one tick after the spawn: the second half of the spawn lock, over the entities
+ * The ROLL, on a tick after the spawn: the second half of the spawn lock, over the entities
  * {@link MobScalingSpawnHook} stamped a {@link PendingRollComponent} onto. It runs with a valid
  * {@code Ref}, which is what makes the two SKIPS readable that the pre-add hook could never see:
  * <ol>
@@ -76,15 +77,20 @@ import com.ziggfreed.mmomobscaling.world.LandTable;
  * <p>What the roll decides: the same {@code SplitMix64} seed off the entity's uuid and the world seed, the
  * same rosters, the same family and pool gates; a given mob in a given land gets the same result. The picks
  * read the land's table ({@link LandTable}); the strength is the world's pace times the steps of what was picked
- * ({@link MobStrength}). What moves against the spawn hook is WHEN: the {@link ScaledMobComponent} stamp, the display-name decoration, the HP reconcile, the aura and affix
- * effects and the caster kit all land on the first tick after the add rather than inside it. The one
+ * times the match of the land it stands in ({@link MobStrength}, {@link LandMatches}). What moves against the spawn
+ * hook is WHEN: the {@link ScaledMobComponent} stamp, the display-name decoration, the HP reconcile, the aura and affix
+ * effects and the caster kit all land on a tick after the add rather than inside it. The one
  * visible artefact is that a freshly spawned mob enters the world at its base maximum health and is
- * reconciled to its scaled maximum a tick later (the first apply heals to the new max).
+ * reconciled to its scaled maximum at the roll (the first apply heals to the new max).
+ *
+ * <p><b>Which tick.</b> The first one after the add, but for a mob met while a match file is loaded and the first
+ * match table is still to come ({@link LandMatches#waiting}): it keeps its marker and the health it has, unseen by
+ * every check here, and is rolled once, on the first tick after that build has ended.
  *
  * <p>A component added to a LIVE entity moves it to another archetype chunk without re-adding it,
  * so neither {@code MobScalingEffectApplySystem} nor {@code MobScalingCasterArmSystem} (both
  * {@code RefSystem}s on the scaled archetype) sees the stamp; this system calls their shared bodies
- * directly. The pending marker is removed on every path, so an entity is decided exactly once per
+ * directly. Past the wait above the pending marker is removed on every path, so an entity is decided exactly once per
  * add.
  *
  * <p>Three INFO lines per boot, one per path the first time it runs (rolled after the deferral,
@@ -106,7 +112,8 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     /**
      * Before the engine's NPC health regeneration: a mob read back from a save has its role's own maximum until this
      * system writes, and a step of regeneration is a share of the maximum it finds, so the first one after a load is
-     * taken on the scaled one.
+     * taken on the scaled one. A mob that waits for the first match table is the exception: until its roll it
+     * regenerates on its role's own maximum.
      */
     @Nonnull
     private final Set<Dependency<EntityStore>> dependencies = Set.of(
@@ -133,6 +140,9 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         Ref<EntityStore> ref = archetypeChunk.getReferenceTo(index);
         String failRole = "?";
         try {
+            if (LandMatches.waiting()) {
+                return; // the first match table is still to come: the marker stays on, and so does the mob's own health
+            }
             // Decided this tick whatever happens below: the marker never survives a second look.
             cb.removeComponent(ref, pendingType);
             PendingRollComponent pending = archetypeChunk.getComponent(index, pendingType);
@@ -164,8 +174,8 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
                 return;
             }
             roll(store, ref, cb, npc, world, pending.scope());
-            reportOnce(REPORTED_ROLL, "deferred roll: " + failRole + " was rolled one tick after its spawn, on its "
-                    + "own ref, with the scripted-spawn and bound-subject skips live; every later roll runs the "
+            reportOnce(REPORTED_ROLL, "deferred roll: " + failRole + " was rolled on a tick after its spawn, on "
+                    + "its own ref, with the scripted-spawn and bound-subject skips live; every later roll runs the "
                     + "same way, unreported");
         } catch (Throwable t) {
             safeWarn("deferred spawn scale failed for role " + failRole + ": " + t);
@@ -213,9 +223,10 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
 
     /**
      * The roll itself. The land's table (the world file's own chance and shares over it) says how often a mob is
-     * special and which tiers the special ones are; it never moves the mob's health or damage, which are the world's
-     * pace times the steps of what was picked. Where special monsters are off, only a forced tier stands, with no
-     * variant and no trait.
+     * special and which tiers the special ones are; the mob's health and damage are the world's pace times the steps
+     * of what was picked, times the land's match, which only a loaded match file raises over 1 ({@link LandMatches}).
+     * Where special monsters are off, only a forced tier stands, with no variant and no trait; the match stands
+     * there too.
      */
     private void roll(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nonnull CommandBuffer<EntityStore> cb, @Nonnull NPCComponent npc, @Nonnull World world, byte scope) {
@@ -242,9 +253,10 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         Rarity rarity = forced;
         Variant variant = null;
         List<Affix> affixes = List.of();
+        String land = LandResolver.get().landFor(world,
+                store.getComponent(ref, TransformComponent.getComponentType()), spawn);
         if (spawn.specials()) {
-            LandTable table = LandConfig.getInstance().tableFor(LandResolver.get().landFor(world,
-                    store.getComponent(ref, TransformComponent.getComponentType()), spawn), spawn);
+            LandTable table = LandConfig.getInstance().tableFor(land, spawn);
             rarity = RarityRoster.strongerOf(Rosters.rarity().pick(table, rng, rarityFamilyEligible), forced);
             // The SECOND axis: an independent family-gated variant OVERLAY (at most one), rolled after the base
             // rarity. Draws exactly once so the seed->result mapping stays stable.
@@ -257,7 +269,8 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
                     spawn.getExtraAffixSlots(), a -> spawn.isAffixAllowed(a.id()), rng);
         }
 
-        MobScaleResult result = MobStrength.of(spawn.pace(), rarity, variant, affixes, scope);
+        MobScaleResult result = MobStrength.of(spawn.pace(), rarity, variant, LandMatches.forMonster(world, land),
+                affixes, scope);
         // IDEMPOTENT stamp (putComponent, never addComponent), deferred through the command buffer so the
         // archetype move lands after this tick's iteration.
         cb.putComponent(ref, scaledType, new ScaledMobComponent(result));

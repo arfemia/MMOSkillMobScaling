@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.Test;
 
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
+import com.ziggfreed.mmomobscaling.scaling.LandMatch;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 
 /**
@@ -18,7 +19,7 @@ public class MobScalingRarityAttributionTest {
 
     private static MobScaleResult result(String rarityId) {
         return new MobScaleResult(rarityId, "", new String[0],
-                1f, 1f, 1f, MobScaleResult.SCOPE_HOSTILE);
+                1f, 1f, 1f, MobScaleResult.SCOPE_HOSTILE, LandMatch.NONE);
     }
 
     @Test

@@ -15,6 +15,7 @@ import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.codecs.array.ArrayCodec;
 import com.ziggfreed.common.asset.EditorSchema;
+import com.ziggfreed.common.progress.gate.GateSpec;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 
@@ -31,7 +32,9 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
  * <p><b>Cohesive field groups are NESTED sub-objects</b>: the role selector is {@code Role} (its own
  * {@link BuilderCodec}); each {@code Abilities[]} element is its own {@link AbilityEntry} group.
  *
- * <p>Pack JSON shape ({@code Enabled} is optional and on when absent; the shipped demo authors false):
+ * <p>Pack JSON shape ({@code Enabled} is optional and on when absent; the shipped demo authors false). A roster that
+ * names another mod's ability or chain writes a {@code Requires} for that mod, as the shipped demo does, and is dropped
+ * where the mod is missing:
  * <pre>{@code
  * { "Name": "Demo_Boss_Caster",
  *   "Enabled": true,
@@ -66,6 +69,7 @@ public final class CasterRosterAsset
     private String id;
     private AssetExtraInfo.Data data;
 
+    @Nullable private GateSpec requires;
     @Nullable private Boolean enabled;
     @Nullable private RoleSelector role;
     @Nullable private AbilityEntry[] abilities;
@@ -82,6 +86,10 @@ public final class CasterRosterAsset
             .append(new KeyedCodec<>("Name", Codec.STRING, false),
                     (a, name) -> { /* no-op - id comes from the filename */ },
                     a -> a.id)
+            .add()
+            // The mod this roster needs; the store drops the file where it is missing.
+            .append(new KeyedCodec<>("Requires", GateSpec.CODEC, false), (a, v) -> a.requires = v, a -> a.requires)
+            .documentation(MatchAsset.REQUIRES_DOCUMENTATION)
             .add()
             // Whether this roster arms anything at all. Absent = true.
             .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN, false), (a, v) -> a.enabled = v, a -> a.enabled)
@@ -107,6 +115,15 @@ public final class CasterRosterAsset
     @Override
     public String getId() {
         return id;
+    }
+
+    /**
+     * The mod gate; null when the file writes none and loads everywhere. A pack's file whose mod is
+     * missing is dropped by the store's fold, an owner's by {@code config/CasterOwnerLayer}.
+     */
+    @Nullable
+    public GateSpec requires() {
+        return requires;
     }
 
     /**

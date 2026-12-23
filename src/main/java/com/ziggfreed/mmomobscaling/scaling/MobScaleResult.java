@@ -6,12 +6,14 @@ import javax.annotation.Nonnull;
  * The FROZEN scaling result for one mob: its rarity, variant and affix identity + the multipliers
  * everything downstream reads. Computed ONCE at spawn by {@link MobStrength} and stamped on the
  * mob's {@code ScaledMobComponent}; there is zero per-tick recompute. The roll writes {@link #hpMult} onto the
- * mob's maximum health, the hit step multiplies every hit it deals by {@link #outDmgMult}, the effect-apply reads
+ * mob's maximum health, the hit step multiplies every hit it deals by {@link #outDmgMult} and by the {@link #match} for
+ * the hit's cause ({@link MobStrength#hitFor}), the effect-apply reads
  * {@link #rarityId}/{@link #affixIds} to resolve the native aura + affix effects, the death path reads
  * {@link #lootMult}, and the caster arm gates on {@link #rarityId} and {@link #scope}.
  *
- * <p>{@link #hpMult} is the mob's health against one player. What the players who have hurt a roaming boss add is the
- * component's ({@code ScaledMobComponent.healthMult}), never folded in here.
+ * <p>{@link #hpMult} is the mob's health against one player, the {@link #match}'s health already in it. What the
+ * players who have hurt a roaming boss add is the component's ({@code ScaledMobComponent.healthMult}), never folded in
+ * here. {@link #outDmgMult} has no match in it, since that differs by the hit's cause.
  *
  * <p>No kill-reward multiplier lives here: kill XP follows a mob's maximum health (R610), which already carries
  * its rarity, and a roaming boss's extra health for its players.
@@ -26,7 +28,8 @@ public record MobScaleResult(
         float hpMult,
         float outDmgMult,
         float lootMult,
-        byte scope) {
+        byte scope,
+        @Nonnull LandMatch match) {
 
     /** Classification scope: a normal hostile mob. */
     public static final byte SCOPE_HOSTILE = 0;

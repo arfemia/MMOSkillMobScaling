@@ -12,6 +12,7 @@ import javax.annotation.Nullable;
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -25,28 +26,34 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
+import com.ziggfreed.mmomobscaling.match.LandMatches;
+import com.ziggfreed.mmomobscaling.scaling.LandMatch;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.MobStrength;
+import com.ziggfreed.mmomobscaling.world.LandResolver;
 
 /**
  * This mod's half of an encounter binding row's {@code Scale.Companion}: a fight whose row lets a companion
- * scale its boss gets him the server's own pace, once per fight, at the engage. Every other encounter boss stays
+ * scale its boss gets him the server's own pace and the match of the land he stands in, once per fight, at the
+ * engage. Every other encounter boss stays
  * exactly as the roll's two skips leave him.
  *
  * <p><b>When.</b> On CommonLib's {@link EncounterEngagedEvent}, fired once per run when the fight is on: by
  * then the script has bound him, put on its per-player health steps and refilled him, so he is full. The
  * event fires inside the encounter's own systems, where a structural write is refused, so the scale lands on
- * the world's next task. A wipe resets the run and the next engage reads the pace again; between the two
- * it is never read again ({@link #BY_RUN}), a reload included.
+ * the world's next task. A wipe resets the run and the next engage reads both again; between the two
+ * they are never read again ({@link #BY_RUN}), a reload included.
  *
- * <p><b>What.</b> {@link MobStrength#companion}: the server's GLOBAL {@code Pace} on each axis his row opts in, and
+ * <p><b>What.</b> {@link MobStrength#companion}: the server's GLOBAL {@code Pace} times the match of the land where he
+ * stands, on each axis his row opts in, and
  * nothing else (no rarity, no Boss step, no affix, no aura, no caster kit, no rename). A world file's own
  * {@code Pace} is never his: it is written for the plain mobs of a hard dungeon, and a boss authored for that dungeon
- * already carries its numbers. A world file with {@code Enabled} false leaves him as his role and his fight make
+ * already carries its numbers. Its {@code Land} is his, as it is every monster's there; the match is
+ * {@link LandMatches#forCompanion}'s, so a match file with {@code Companions} false leaves him out. A world file with {@code Enabled} false leaves him as his role and his fight make
  * him, like everything else there. {@code Health} writes the {@code mmoscaling_hp} amount as a first
  * write, which fills the bar to its new top: the multiplier's share of what every other flat modifier on him
  * makes at that moment (his role's maximum and the per-player steps his script has put on by the engage), so
- * the fight's own steps count the party once while this counts the pace once. {@code Damage} is the stamp
+ * the fight's own steps count the party once while this counts the pace and the match once. {@code Damage} is the stamp
  * alone: {@link MobScalingHitStep} reads it on every hit he deals. The stamp is a
  * {@link ScaledMobComponent#ofCompanion} one, so his loot stays as it is (plain, 1.0) and the caster arm
  * leaves him alone.
@@ -66,7 +73,7 @@ public final class EncounterSubjectScaling {
 
     private static final AtomicBoolean FRAMEWORK_MISSING = new AtomicBoolean();
 
-    /** The scale each live fight's boss took at its engage, by run, until its reset: the pace is read once. */
+    /** The scale each live fight's boss took at its engage, by run, until its reset: pace and match are read once. */
     private static final Map<UUID, MobScaleResult> BY_RUN = new ConcurrentHashMap<>();
 
     /** More fights than a server holds at once; past it the remembered scales are let go (a reset drops each). */
@@ -145,7 +152,7 @@ public final class EncounterSubjectScaling {
                 return;
             }
             Ref<EntityStore> subject = companion.subject();
-            BY_RUN.remove(runId); // the engage is where a fight's pace is read
+            BY_RUN.remove(runId); // the engage is where a fight's pace and match are read
             MobScaleResult result = scaleFor(world, store, subject, companion);
             if (result == null) {
                 return;
@@ -161,7 +168,7 @@ public final class EncounterSubjectScaling {
      * The scale {@code subject} takes for this fight, or null when this mod scales nothing there: the mod or
      * the world's scaling switched off, or the boss excluded, not hostile or in a form that cannot fight
      * ({@link MobClassifier}, the same layers his re-add on every role change meets). The fight's remembered
-     * scale when it has one, else the server's own pace on the axes his row opts in, remembered.
+     * scale when it has one, else the server's own pace times his land's match on the axes his row opts in, remembered.
      */
     @Nullable
     private static MobScaleResult scaleFor(@Nonnull World world, @Nonnull Store<EntityStore> store,
@@ -186,8 +193,11 @@ public final class EncounterSubjectScaling {
         if (remembered != null) {
             return remembered;
         }
-        // The GLOBAL pace, never the world view's.
-        MobScaleResult result = MobStrength.companion(cfg.pace(), companion.health(), companion.damage(), scope);
+        // The GLOBAL pace, never the world view's; the match is the land's he stands in, a world file's Land included.
+        String land = LandResolver.get().landFor(world,
+                store.getComponent(subject, TransformComponent.getComponentType()), spawn);
+        MobScaleResult result = MobStrength.companion(cfg.pace(), LandMatches.forCompanion(world, land),
+                companion.health(), companion.damage(), scope);
         if (BY_RUN.size() >= MAX_RUNS) {
             BY_RUN.clear();
         }
@@ -248,8 +258,11 @@ public final class EncounterSubjectScaling {
             @Nonnull World world, @Nonnull EncounterRuntime.CompanionScale companion, @Nonnull MobScaleResult result) {
         NPCComponent npc = store.getComponent(ref, NPCComponent.getComponentType());
         String role = npc == null || npc.getRoleName() == null ? "?" : npc.getRoleName();
-        return String.format(Locale.ROOT, "%s (%s) in %s by the server's own Pace: health x%.3f, hits x%.3f", role,
-                companion.encounterId(), world.getName(), result.hpMult(), result.outDmgMult());
+        boolean matched = !LandMatch.NONE.equals(result.match());
+        return String.format(Locale.ROOT, "%s (%s) in %s by the server's own Pace%s: health x%.3f, hits x%.3f%s", role,
+                companion.encounterId(), world.getName(),
+                matched ? " and its land's match (" + result.match().describe() + ")" : "",
+                result.hpMult(), result.outDmgMult(), matched ? " times the match" : "");
     }
 
     private static void safeInfo(@Nonnull String message) {
