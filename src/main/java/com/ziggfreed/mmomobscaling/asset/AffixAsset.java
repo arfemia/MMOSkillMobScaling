@@ -18,6 +18,7 @@ import com.ziggfreed.mmomobscaling.affix.AffixCry;
 
 import com.ziggfreed.common.asset.EditorSchema;
 import com.ziggfreed.common.icon.IconSpec;
+import com.ziggfreed.common.progress.gate.GateSpec;
 
 /**
  * A pack-authorable mob AFFIX, loaded from {@code Server/MmoMobScaling/Affixes/*.json}. Pattern A - the
@@ -54,12 +55,21 @@ import com.ziggfreed.common.icon.IconSpec;
  * <p>The optional {@code Cry} ({@link Cry}) gives the mob a telegraphed war cry that rallies the creatures around it,
  * the shape of the game's goblin scrapper's pack enrage; the shipped Rallying affix is one, and a pack adds another
  * by a file.
+ *
+ * <p>The store is gated: a file whose optional {@code Requires} names a mod this server lacks never loads
+ * ({@code asset/MobScalingAssetRegistrar}). The shipped wards against damage only MMO Skill Tree's players
+ * deal carry one:
+ * <pre>{@code
+ * "Requires": { "Factors": [ { "Factor": "hytale:mod_installed", "Param": "Group:Name", "Min": 1 } ] }
+ * }</pre>
+ * The runtime {@link Affix} does not carry it.
  */
 public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMap<String, AffixAsset>> {
 
     private String id;
     private AssetExtraInfo.Data data;
 
+    @Nullable private GateSpec requires;
     @Nullable private String displayNameKey;
     @Nullable private String descriptionKey;
     @Nullable private String effectId;
@@ -81,6 +91,10 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
             .append(new KeyedCodec<>("Name", Codec.STRING, false),
                     (a, name) -> { /* no-op - id comes from the filename */ },
                     a -> a.id)
+            .add()
+            .appendInherited(new KeyedCodec<>("Requires", GateSpec.CODEC, false),
+                    (a, v) -> a.requires = v, a -> a.requires, (a, p) -> a.requires = p.requires)
+            .documentation(MatchAsset.REQUIRES_DOCUMENTATION)
             .add()
             .appendInherited(new KeyedCodec<>("DisplayNameKey", Codec.STRING, false),
                     (a, v) -> a.displayNameKey = v, a -> a.displayNameKey, (a, p) -> a.displayNameKey = p.displayNameKey)
@@ -125,6 +139,12 @@ public final class AffixAsset implements JsonAssetWithMap<String, DefaultAssetMa
     @Override
     public String getId() {
         return id;
+    }
+
+    /** The mod gate; null when the file writes none and loads everywhere. */
+    @Nullable
+    public GateSpec requires() {
+        return requires;
     }
 
     /**

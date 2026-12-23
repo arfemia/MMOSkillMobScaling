@@ -3,10 +3,12 @@ package com.ziggfreed.mmomobscaling.config;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 
 import javax.annotation.Nonnull;
 
 import com.hypixel.hytale.server.core.Message;
+import com.ziggfreed.common.asset.ModGateFold;
 import com.ziggfreed.common.owner.OwnerAssetFile;
 import com.ziggfreed.common.owner.OwnerFileBinding;
 import com.ziggfreed.common.owner.OwnerFileBindings;
@@ -30,6 +32,9 @@ import com.ziggfreed.mmomobscaling.roster.Rosters;
  * {@code Mmoscaling_Affixes} on {@code /zigadmin} writes it one affix at a time and reads it back through
  * {@link #reload()}. Every read rebuilds the runtime view: the {@code Affix} records in {@link AffixConfig} and the
  * affix roster ({@code roster/Rosters}).
+ *
+ * <p>An entry over an affix whose mod is missing goes with that affix, and an entry that itself requires a missing mod
+ * takes its affix out; each is counted in the store's owner drop line, and the file is left as it is.
  */
 public final class AffixOwnerLayer {
 
@@ -73,11 +78,13 @@ public final class AffixOwnerLayer {
     }
 
     /**
-     * The packs' affixes landed (the affix store's load event): fold them as the pack layer, then read the owner file
-     * over them and rebuild the runtime view ({@link #reload()}).
+     * The packs' affixes landed (the affix store's load event): fold what the mod gate kept as the pack layer, then read
+     * the owner file over it and rebuild the runtime view ({@link #reload()}). The whole fold is handed over, so the
+     * owner's entry for a refused affix is known for one and never comes back as an affix of its own.
      */
-    public static void mergePackLayer(@Nonnull Map<String, AffixAsset> layer) {
-        OWNER.mergePackLayer(layer);
+    public static void mergePackLayer(@Nonnull ModGateFold<AffixAsset> fold) {
+        AffixAssetConfig.getInstance().mergePackLayer(fold);
+        OWNER.reload();
     }
 
     /** (Re)read the owner file into the owner layer, then rebuild the runtime view ({@link #refold()}). */
@@ -86,18 +93,24 @@ public final class AffixOwnerLayer {
     }
 
     /**
-     * Rebuild the {@code Affix} records from the folded assets (owner over pack over the jar's own files) into
-     * {@link AffixConfig}, and the roster the spawn roll draws from.
+     * Rebuild the {@code Affix} records from the folded assets (the owner's entries over the packs' files) into
+     * {@link AffixConfig}, and the roster the spawn roll draws from. An affix whose owner's entry requires a missing mod
+     * has no record ({@link OwnerModGate}).
      */
     public static void refold() {
         Map<String, Affix> records = new LinkedHashMap<>();
-        for (Map.Entry<String, AffixAsset> entry : AffixAssetConfig.getInstance().all().entrySet()) {
-            AffixAsset asset = entry.getValue();
-            if (asset != null) {
-                records.put(entry.getKey(), asset.toAffix(OWNER.spelling(entry.getKey(), asset)));
-            }
-        }
+        OwnerModGate.forEachLoaded(AffixAssetConfig.MOD_GATE_STORE, AffixAssetConfig.getInstance().all(),
+                AffixAsset::requires, (key, asset) -> records.put(key, asset.toAffix(OWNER.spelling(key, asset))));
         AffixConfig.getInstance().mergePackLayer(records);
         Rosters.rebuild();
+    }
+
+    /** Every folded affix, those an owner's own {@code Requires} keeps out included, by the name to call it in a warning. */
+    @Nonnull
+    public static Map<String, AffixAsset> layers() {
+        Map<String, AffixAsset> layers = new TreeMap<>();
+        AffixAssetConfig.getInstance().all().forEach((key, asset) ->
+                layers.put("affix '" + OWNER.spelling(key, asset) + "'", asset));
+        return layers;
     }
 }

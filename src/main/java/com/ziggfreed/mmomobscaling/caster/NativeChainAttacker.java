@@ -42,8 +42,8 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
  */
 public final class NativeChainAttacker {
 
-    /** Warn-once-per-distinct-chain-id set (case-insensitive), so a mis-tagged demo chain logs once. */
-    private static final Set<String> WARNED_UNTAGGED = ConcurrentHashMap.newKeySet();
+    /** Warn-once-per-distinct-chain-id set (case-insensitive), so a chain that cannot be armed logs once. */
+    private static final Set<String> WARNED = ConcurrentHashMap.newKeySet();
 
     private NativeChainAttacker() {
     }
@@ -52,15 +52,19 @@ public final class NativeChainAttacker {
      * Arm the NPC at {@code npcRef}'s next native attack to (also) draw from {@code chainId}. Returns
      * {@code false} (and warns once) when {@code chainId}'s {@code RootInteraction} asset is not
      * {@code Attack}-tagged - {@code ActionAttack} would reject it every cycle, so arming it would only
-     * stall the mob's attacks.
+     * stall the mob's attacks - or when the chain holds an interaction that is not loaded ({@link ChainRoot}), so a mob
+     * never walks a chain whose mod is missing.
      */
     public static boolean arm(@Nonnull Ref<EntityStore> npcRef, @Nonnull ComponentAccessor<EntityStore> accessor,
             @Nonnull String chainId) {
         if (!isAttackTagged(chainId)) {
-            if (WARNED_UNTAGGED.add(chainId.toLowerCase(Locale.ROOT))) {
-                safeWarn("NativeChain '" + chainId + "' is not tagged 'Attack' on its RootInteraction asset "
-                        + "(NPCs cannot use it as an attack override) - skipping; tag the asset or fix the id.");
-            }
+            warnOnce(chainId, "is not tagged 'Attack' on its RootInteraction asset "
+                    + "(NPCs cannot use it as an attack override) - skipping; tag the asset or fix the id.");
+            return false;
+        }
+        String gap = ChainRoot.gap(chainId);
+        if (gap != null) {
+            warnOnce(chainId, gap + ".");
             return false;
         }
         CombatSupport combatSupport = CombatSupport.get(npcRef, accessor);
@@ -77,6 +81,12 @@ public final class NativeChainAttacker {
             return RootInteraction.getAssetMap().getKeysForTag(CombatSupport.ATTACK_TAG_INDEX).contains(chainId);
         } catch (Throwable t) {
             return false; // asset store unavailable (unit JVM / not yet loaded): treat as not tagged, never crash
+        }
+    }
+
+    private static void warnOnce(@Nonnull String chainId, @Nonnull String why) {
+        if (WARNED.add(chainId.toLowerCase(Locale.ROOT))) {
+            safeWarn("NativeChain '" + chainId + "' " + why);
         }
     }
 

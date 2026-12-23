@@ -8,9 +8,7 @@ import java.util.TreeMap;
 import javax.annotation.Nonnull;
 
 import com.ziggfreed.common.asset.ModGateFold;
-import com.ziggfreed.common.factor.ModGates;
 import com.ziggfreed.common.owner.OwnerAssetFile;
-import com.ziggfreed.common.progress.gate.GateSpec;
 import com.ziggfreed.mmomobscaling.asset.MatchAsset;
 import com.ziggfreed.mmomobscaling.match.MatchRule;
 
@@ -65,16 +63,12 @@ public final class MatchOwnerLayer {
 
     private static void refold() {
         List<MatchRule> on = new ArrayList<>();
-        List<String> missing = new ArrayList<>();
-        new TreeMap<>(MatchConfig.getInstance().all()).forEach((key, asset) -> {
-            String mod = GateSpec.missingMod(asset.requires());
-            if (mod != null) {
-                missing.add(mod); // the owner's own gate: a pack's file with one never reaches the fold
-            } else if (asset.isEnabled()) {
-                on.add(asset.toRule(OWNER.spelling(key, asset)));
-            }
-        });
-        ModGates.reportOwnerOverrides(MatchConfig.MOD_GATE_STORE, missing);
+        OwnerModGate.forEachLoaded(MatchConfig.MOD_GATE_STORE, new TreeMap<>(MatchConfig.getInstance().all()),
+                MatchAsset::requires, (key, asset) -> {
+                    if (asset.isEnabled()) {
+                        on.add(asset.toRule(OWNER.spelling(key, asset)));
+                    }
+                });
         rules = List.copyOf(on);
     }
 }
