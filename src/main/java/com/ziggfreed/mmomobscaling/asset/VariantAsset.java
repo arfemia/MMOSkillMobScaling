@@ -27,7 +27,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * FALLBACK tint (the rarity owns the single body-tint channel), so a variant's identity is mostly its name
  * decoration + its granted affix(es) + the step it adds.
  *
- * <p><b>Cohesive field groups are NESTED sub-objects</b> (the schema rule): {@code Roll} (chance + band +
+ * <p><b>Cohesive field groups are NESTED sub-objects</b> (the schema rule): {@code Roll} (chance +
  * the base-rarity gate), {@code Multipliers}, {@code Affixes}, {@code Families} - each its own
  * {@link BuilderCodec}. The {@code Families} block is the SAME shape the rarity gate uses (native
  * {@code NPCGroup} ids + role globs, deny wins, absent = allow-all), so a variant reuses the exact matcher.
@@ -40,7 +40,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * <p>Pack JSON shape (all fields optional; absent = the documented default):
  * <pre>{@code
  * { "Name": "Horrific", "DisplayNameKey": "mmomobscaling.variant.horrific.name", "NameColor": "#7cb342",
- *   "Roll": { "Chance": 0.15, "MinDifficulty": 20 },
+ *   "Roll": { "Chance": 0.15 },
  *   "Step": { "Health": 1.1 },
  *   "Multipliers": { "Loot": 1.3 },
  *   "Affixes": { "Slots": 1, "Allowed": ["venomous"] },
@@ -123,7 +123,7 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
 
     /**
      * Build the runtime {@link Variant} (the map key is the id). Absent groups/leaves take the neutral
-     * defaults (chance 0 = not rollable, no band gate, no step, reward multipliers 1.0,
+     * defaults (chance 0 = not rollable, no step, reward multipliers 1.0,
      * zero affix slots). An absent {@code Affixes.Allowed} means "allow all" ({@code ["*"]}); an explicit
      * empty list means "allow none". An absent {@code Families} block = {@link FamilyFilter#ALLOW_ALL}
      * (every mob eligible). An absent or empty {@code Loot} block folds to {@code null} (the variant adds
@@ -141,7 +141,6 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
     @Nonnull
     public Variant toVariant(@Nonnull String spelledId) {
         double chance = roll != null && roll.chance != null ? roll.chance : 0.0;
-        double minDifficulty = roll != null && roll.minDifficulty != null ? roll.minDifficulty : 0.0;
         double lootMult = mult(multipliers != null ? multipliers.loot : null);
         int slots = affixes != null && affixes.slots != null ? affixes.slots : 0;
         List<String> allowed = affixes != null && affixes.allowed != null ? List.of(affixes.allowed) : List.of("*");
@@ -153,7 +152,7 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
         String color = nameColor != null ? nameColor : "";
         FamilyFilter filter = families != null ? families.toFilter() : FamilyFilter.ALLOW_ALL;
         LootRef deathLoot = loot != null && !loot.isEmpty() ? loot : null;
-        return new Variant(spelledId, nameKey, chance, minDifficulty, StepLeaves.toStep(step), lootMult, slots, allowed,
+        return new Variant(spelledId, nameKey, chance, StepLeaves.toStep(step), lootMult, slots, allowed,
                 allowedRarities, auraEffectId, color, filter, deathLoot);
     }
 
@@ -166,16 +165,12 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
     }
 
     /**
-     * The roll gate: this variant's absolute spawn chance, the difficulty band it unlocks at, and which
-     * BASE rarities it may overlay ({@code AllowedRarities}, absent = {@code ["*"]} = any incl. plain).
+     * The roll gate: this variant's absolute spawn chance, and which BASE rarities it may overlay ({@code AllowedRarities}, absent = {@code ["*"]} = any incl. plain).
      */
     public static final class Roll {
         public static final BuilderCodec<Roll> CODEC = BuilderCodec.builder(Roll.class, Roll::new)
                 .appendInherited(new KeyedCodec<>("Chance", Codec.DOUBLE, false),
                         (r, v) -> r.chance = v, r -> r.chance, (r, p) -> r.chance = p.chance)
-                .add()
-                .appendInherited(new KeyedCodec<>("MinDifficulty", Codec.DOUBLE, false),
-                        (r, v) -> r.minDifficulty = v, r -> r.minDifficulty, (r, p) -> r.minDifficulty = p.minDifficulty)
                 .add()
                 .appendInherited(new KeyedCodec<>("AllowedRarities", Codec.STRING_ARRAY, false),
                         (r, v) -> r.allowedRarities = v, r -> r.allowedRarities, (r, p) -> r.allowedRarities = p.allowedRarities)
@@ -183,7 +178,6 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
                 .build();
 
         @Nullable private Double chance;
-        @Nullable private Double minDifficulty;
         @Nullable private String[] allowedRarities;
     }
 

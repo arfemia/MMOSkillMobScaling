@@ -39,8 +39,6 @@ affix.rallying.desc = Csatakiáltást ereszt, amely önmagát és a körülötte
 name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
 
-command.desc = A Mob-méretezés admin eszközei: maradványok eltávolítása, helyi nehézség vizsgálata, a HUD kijelzők finomhangolása.
-command.arg.sub = Alparancs: a purge eltávolítja a skálázási maradványokat a betöltött szörnyekről; az inspect megmutatja a nehézségi értékeket a helyzetednél; a hud finomhangolja a kijelzőket; a preset váltja az aktív előbeállítást; a worlds felsorolja a világonkénti beállítási fájlokat; az ui megnyitja az admin konfigurációs oldalt.
 command.usage = Használat: /mobscaling <purge|inspect|hud|preset|worlds|ui>
 command.players_only = Ezt a parancsot csak játékos futtathatja.
 command.preset.active = Aktív előbeállítás: {0}
@@ -60,9 +58,6 @@ command.worlds.origin_shipped = gyári
 command.purge.start = Skálázási maradványok eltávolítása a világ betöltött szörnyeiről...
 command.purge.done = Skálázási maradványok eltávolítva {count} betöltött szörnyről.
 command.inspect.header = Mob-méretezés a helyzetednél:
-command.inspect.world = A világ nehézségi alsó határa: {floor} (skálázás aktív: {enabled})
-command.inspect.zone = {zone} zóna: alap alsó határ {base}, távolsági bónusz +{bonus}, tényleges alsó határ {floor}
-command.inspect.chance = Ritkasági megjelenési esély: {chance}
 
 command.hud.usage = Használat: /mobscaling hud <zone|inspector> <on|off|POSITION> [offsetX] [offsetY]. Pozíciók: TOP_LEFT, TOP_CENTER, TOP_RIGHT, CENTER_LEFT, CENTER, CENTER_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT.
 command.hud.enabled = HUD engedélyezve minden játékosnak: {target}
@@ -85,7 +80,6 @@ ui.tab.global = Globális
 ui.tab.zone_hud = Zóna HUD
 ui.tab.inspector = Vizsgáló
 ui.tab.worlds = Világok
-ui.tab.floors = Küszöbök
 
 ui.toggle.on = BE
 ui.toggle.off = KI
@@ -100,19 +94,6 @@ ui.button.remove = Eltávolítás
 ui.global.enabled = Mob-méretezés engedélyezve
 ui.global.enabled_note = Az újraindítást követően lép érvénybe (a mod az indítás során regisztrálja a rendszereit).
 ui.global.preset = Aktív előbeállítás
-ui.global.rarity = Ritkasági megjelenési esély
-ui.global.difficulty_header = Nehézség
-ui.global.floor = Alap nehézségi küszöb
-ui.global.min_cap = Minimális nehézség
-ui.global.max_cap = Maximális nehézség
-ui.global.esc_header = Ritkaság és távolsági eszkaláció
-ui.global.esc_enabled = Eszkalációs engedélyezve
-ui.global.esc_origin_x = Kiindulópont X (blokk)
-ui.global.esc_origin_z = Kiindulópont Z (blokk)
-ui.global.esc_start = Kezdő távolság (blokk)
-ui.global.esc_blocks = Blokk pontok száma
-ui.global.esc_max_bonus = Maximális bónusz
-ui.global.esc_rarity = Ritkasági pont
 ui.global.party_header = Csapat mérete
 ui.global.party_enabled = Csapatméretezés
 ui.global.party_radius = Csapat sugara (blokk)
@@ -123,8 +104,6 @@ ui.global.party_boss_per_player = Főellenség élete minden extra játékosra
 ui.global.party_boss_most = Legtöbb játékos, akit egy főellenség számol
 ui.global.party_skip_groups = Magukat méretező csoportok
 
-ui.number = {n}
-
 # Megosztott HUD lap sorok.
 ui.hud.position = Pozíció
 ui.hud.offset_x = Eltolás X
@@ -133,7 +112,6 @@ ui.hud.offset_y = Eltolás Y
 # Zóna HUD lap.
 ui.zone.enabled = Zóna HUD engedélyezve
 ui.zone.show_location = Hely nevének megjelenítése
-ui.zone.zone_name_prefix = Zóna név kulcs előtag
 ui.zone.biome_name_prefix = Biom név kulcs előtag
 
 # Vizsgáló HUD lap.
@@ -154,8 +132,6 @@ ui.world.gameplay_configs = Játékkonfigurációk
 ui.world.exclude_match = Világok kizárása
 ui.world.enabled = Skálázás ebben a világban
 ui.world.tuning_header = Finomhangolás
-ui.world.floor = Alap nehézségi küszöb
-ui.world.rarity = Ritkasági esély
 ui.world.pool_header = Megjelenési készlet
 ui.world.pool_rarities_allow = Engedélyezett ritkaságok
 ui.world.pool_rarities_deny = Tiltott ritkaságok
@@ -170,20 +146,8 @@ ui.world.inspector_hud_header = Vizsgáló HUD
 # Appended to a blank/Inherit field's hint (a computed line, {value} is DATA); shows what it currently
 # resolves to (the parent file, then the global setting) so a blank field is never a mystery.
 ui.world.inherits = Öröklések: {value}
-ui.world.inherits_spawn = a világ megjelenési pontja
 ui.world.inherits_all = (mind)
 ui.world.inherits_none = (egyik sem)
-ui.floor.empty = Még nincs betöltve zóna- vagy biomküszöb.
-ui.floor.editor_header = Küszöb hozzáadása / szerkesztése
-ui.floor.new = Új küszöb
-ui.floor.id = Fájlnév
-ui.floor.type = Erre vonatkozik
-ui.floor.type_zone = Zóna
-ui.floor.type_biome = Biom
-ui.floor.type_inherit = Öröklés
-ui.floor.target = Zóna- vagy biomnév
-ui.floor.value = Küszöb-nehézség
-ui.floor.row_sub = {type} {target}, küszöb {floor}
 
 # ============================================================================
 # Inline setting hints (round-2 admin-UX hardening). ONE qualitative sentence each, no digits (magnitudes
@@ -194,15 +158,6 @@ ui.floor.row_sub = {type} {target}, küszöb {floor}
 
 # Global tab.
 ui.hint.enabled = A Mob-méretezés rendszereinek főkapcsolója; kikapcsolása az újraindítást követően minden skálázási hatást eltávolít.
-ui.hint.min_cap = A legalacsonyabb érvényes nehézség, amelyre egy szörny feldolgozható, miután minden bónusz hozzáadva lett.
-ui.hint.max_cap = A legmagasabb érvényes nehézség, amelyre egy szörny feldolgozható, miután minden bónusz hozzáadva lett.
-ui.hint.rarity = Az esély arra, hogy egy ellenséges szörny ritka vagy magasabb szinttel jelenik meg, ahelyett, hogy egyszerű volna.
-ui.hint.esc_enabled = A nehézség emelkedik-e, minél távolabb vándorol a játékos a világ megjelenési pontjától.
-ui.hint.esc_origin_x = Az X blokk-koordináta, amelytől a távolsági eszkalációt mérjük. Hagyd üresen, hogy a világ megjelenési pontjától mérjen; mínuszjel megengedett.
-ui.hint.esc_start = A kiindulóponttól mért távolság, amely után a távolsági eszkaláció nehézséget kezd hozzáadni.
-ui.hint.esc_blocks = Hány blokk a kezdő távolságon túl ad hozzá egy nehézségi pontot.
-ui.hint.esc_max_bonus = A maximális extra nehézség, amelyet a távolsági eszkalációs adhat.
-ui.hint.esc_rarity = Mennyivel nő a ritkasági megjelenési esély eszkalációs pontonként a távolsági eszkalációban.
 ui.hint.party_radius = Milyen messze a mobtól számít egy játékos a csapatához; a pontosan a szélen álló játékos is számít.
 ui.hint.party_two = A mob életerő-szorzója, ha pontosan két játékos áll a közelében.
 ui.hint.party_three = A mob életerő-szorzója, ha pontosan három játékos áll a közelében.
@@ -215,7 +170,6 @@ ui.hint.party_skip_groups = NPC-csoportok, amelyek tagjai már maguktól nőnek 
 ui.hint.hud_position = A képernyő mely sarka rögzíti a kijelzőt.
 ui.hint.hud_offset_x = Finom pixel-beállítás a rögzített vízszintes élétől.
 ui.hint.hud_offset_y = Finom pixel-beállítás a rögzített függőleges élétől.
-ui.hint.zone_name_prefix = A lang kulcs előtag, amellyel az aktuális zóna barátságos nevét kereszik fel.
 ui.hint.biome_name_prefix = A lang kulcs előtag, amellyel a mod kikeresi az aktuális biom barátságos nevét. Az alapjáték egyetlen biomot sem nevez meg, ezért hagyd üresen, hogy a biom ne kerüljön a kijelzőre, vagy add meg, és vegyél fel kulcsot minden biomhoz.
 
 # Inspector HUD tab.
@@ -230,7 +184,6 @@ ui.hint.world_parent = Egy másik világfájl, amely beállítások mellett ezt 
 ui.hint.world_gameplay_configs = Játékkonfiguráció-kulcsok, amelyekre ez a fájl vonatkozik, vesszővel elválasztva. Az egyetlen stabil fogódzó egy példányvilágon, amelynek neve minden létrehozáskor változik.
 ui.hint.world_exclude_match = Világnevek vagy minták, amelyekre ez a fájl sosem vonatkozhat, vesszővel elválasztva, akkor sem, ha egy fenti egyezés elkapná őket.
 ui.hint.w_enabled = A Mob-méretezés egyáltalán működik-e ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
-ui.hint.w_esc_enabled = Az távolsági eszkalációs alkalmazva van-e ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
 ui.hint.w_party_enabled = Erősebbé válnak-e a mobok a közelükben lévő játékosok miatt ebben a világban. Kapcsold ki ott, ahol a világ már amúgy is több ellenfelet hoz egy nagyobb csapatnak. Az Öröklés a szülő fájlt követi, majd a globális beállítást.
 ui.hint.pool_rarities_allow = Ritkaságok, amelyek itt dobhatók; hagyd üresen, hogy minden ritkaságot engedélyezz.
 ui.hint.pool_rarities_deny = Ritkaságok, amelyek tiltottak ebben a világban; a tiltás mindig nyer az engedélyezéssel szemben.
@@ -242,10 +195,6 @@ ui.hint.pool_affixes_deny = Affixumok, amelyek tiltottak ebben a világban; a ti
 ui.hint.pool_extra_slots = Extra affixumhelyek azon felül, amit a ritkaság és a változat már megenged.
 ui.hint.w_inspector_hud = Az szörnyvizsgáló kijelző megengedett-e ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
 ui.hint.w_insp_portrait = A vizsgáló kártya megmutatja-e a cél portréját ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
-ui.hint.floor_id = A fájl, amely alá ez a küszöb a mods/MmoMobScaling/difficulty mappába kerül. Nevezze el egy gyári hozzárendelés után annak áthangolásához; hagyja üresen, hogy a zónáról vagy biomról kapja a nevét.
-ui.hint.floor_type = Az alábbi név zóna vagy biom. Az Öröklés a gyári hozzárendelés válaszát tartja meg.
-ui.hint.floor_target = A játék saját zóna- vagy biomneve, például Zone2_Tier1 vagy Ocean1. Egy családnév, mint a Zone2, minden Zone2_ alzónát lefed, a * pedig azt, amit a többi hozzárendelés kihagy.
-ui.hint.floor_value = A nehézség, ahonnan ott egy megjelenés indul. A távolsági eszkaláció erre jön rá, majd a minimum és a maximum korlátozza.
 
 # Status line.
 ui.status.saved = Elmentve.
@@ -254,19 +203,11 @@ ui.status.world_deleted = A világfájl eltávolítva. Az azonos nevű gyári f�
 ui.status.invalid_parent = Adjon meg egy másik fájlt szülőként (egy fájl nem örökölhet önmagától).
 ui.status.save_failed = Nem sikerült írni a világfájlt.
 ui.status.invalid_field = Adj meg érvényes értéket a(z) {field} mezőhöz. A számoknak 0 vagy annál nagyobbnak kell lenniük, az esélyek 0 és 1 között kell hogy legyenek, az egész szám mezőkben egész számnak kell lennie.
-ui.status.invalid_origin = Adj meg blokk-koordinátát a(z) {field} mezőhöz, szükség esetén mínuszjellel, vagy hagyd üresen, hogy a világ megjelenési pontjától mérjen.
-ui.status.invalid_caps = A maximális legalább akkora, mint a minimális.
 ui.status.unknown_preset = Ismeretlen előbeállítás.
 ui.status.id_or_match_required = Adjon meg előbb egy fájlnevet, egy világmintát vagy egy játékkonfiguráció-kulcsot.
-ui.status.floor_deleted = Küszöbfájl eltávolítva. Újra a gyári hozzárendelés érvényes.
-ui.status.floor_incomplete = Egy új küszöbhöz mindhárom kell: mire vonatkozik, a zóna- vagy biomnév és a küszöb.
-ui.status.floor_id_required = Adjon meg előbb egy fájlnevet vagy egy zóna- vagy biomnevet.
-ui.status.floor_save_failed = A küszöbfájlt nem sikerült kiírni.
-ui.status.floor_delete_failed = A küszöbfájlt nem sikerült eltávolítani.
 ui.owner.section = Mob-méretezés
 form.cries.weight = Súly
 form.cries.weight.hint = Milyen gyakran választják ezt az affixumot egy helyre, a többi affixummal szemben, amelyek ott megjelenhetnek. A nulla sosem választja.
-form.cries.min_difficulty = Legalacsonyabb nehézség
 form.cries.heading.cry = A csatakiáltás
 form.cries.windup = Figyelmeztetés (másodperc)
 form.cries.windup.hint = Meddig áll és kiált a mob, mielőtt a buff megérkezik: az idő, amíg a játékosok hátralépnek vagy elsőként ütnek.
@@ -311,10 +252,6 @@ form.affix.icon_texture.hint = Egy textúraútvonal, amelyet ikonként rajzol, h
 form.affix.kind.stat = Érték
 form.affix.kind.behavioral = Viselkedési
 form.affix.kind.hybrid = Hibrid
-form.rarity.weight = Súly
-form.rarity.weight.hint = Milyen gyakran választják ezt a ritkaságot a mob számára nyitott többi ritkasággal szemben. A nulla sosem választja.
-form.rarity.min_difficulty = Legalacsonyabb nehézség
-form.rarity.heading.roll = Milyen gyakran sorsolódik
 form.rarity.loot_mult = Zsákmánymenetek
 form.rarity.loot_mult.hint = Hányszor dobják a ritkaság halálzsákmányát: az egész rész biztos, a maradék egy további dobás esélye.
 form.rarity.affix_slots = Affixumhelyek
@@ -346,11 +283,8 @@ form.rarity.fam_force_roles.hint = Mobszerepnevek, amelyek mindig legalább ezt 
 form.rarity.heading.families = Mely mobokon dobódhat
 form.rarity.note.families = Az üres listák azt jelentik, hogy nincs korlát. A kényszerítés erősebb a tiltásnál, a tiltás erősebb az engedésnél.
 form.rarity.title = Ritkaságok
-form.rarity.desc = A különleges mobok ritkaságai: milyen gyakran dobódik mindegyik, mennyire erős, hány affixumot hordoz, hogyan néz ki és mely mobokon dobódhat.
 form.variant.chance = Esély
 form.variant.chance.hint = Az esély, hogy egy arra alkalmas megjelenés ezzé a változattá válik, a semmitől a biztosig. A nulla sosem dobja.
-form.variant.min_difficulty = Legalacsonyabb nehézség
-form.variant.min_difficulty.hint = A legalacsonyabb nehézség, amelyen ez a változat dobódhat.
 form.variant.rarities = Ezekre a ritkaságokra kerül rá
 form.variant.rarities.hint = A ritkaságok, amelyekre ráhelyezhető, vesszővel elválasztva. A csillag bármely ritkaságot enged, a sima mobot is.
 form.variant.heading.roll = Milyen gyakran sorsolódik
@@ -415,8 +349,6 @@ form.ability.ability_id.hint = A képesség azonosítója, amelyet a mob idéz. 
 form.ability.native_chain = Támadási lánc
 form.ability.native_chain.hint = A natív támadáslánc azonosítója, amelyet a mob a szokásos támadása helyett használ. Ezt töltsd ki vagy a képességazonosítót, ne mindkettőt.
 form.ability.heading.when = Mikor lép életbe
-form.ability.min_difficulty = Legalacsonyabb nehézség
-form.ability.min_difficulty.hint = A legalacsonyabb nehézség, amely egy mobnak kell ahhoz, hogy ez a képesség felfegyverkezzen.
 form.ability.rarities = Szintek
 form.ability.rarities.hint = A ritkaságok, amelyeken tüzel, vesszővel elválasztva. Üresen bármely ritkaság, a sima mob is.
 form.ability.scope = Mely mobok

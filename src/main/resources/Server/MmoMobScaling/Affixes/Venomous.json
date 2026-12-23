@@ -4,7 +4,7 @@
   "DisplayNameKey": "mmomobscaling.affix.venomous.name",
   "DescriptionKey": "mmomobscaling.affix.venomous.desc",
   "EffectId": "Ability_Poison_Stack_A",
-  "Roll": { "Weight": 1.0, "MinDifficulty": 20, "AllowedRarities": [], "AllowedVariants": ["horrific"] },
+  "Roll": { "Weight": 1.0, "AllowedRarities": [], "AllowedVariants": ["horrific"] },
   "Kind": "HYBRID",
   "BehaviorId": "venomous",
   "Icon": { "ItemId": "Ingredient_Sac_Venom" }

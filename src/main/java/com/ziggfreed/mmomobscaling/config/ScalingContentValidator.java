@@ -28,8 +28,8 @@ import com.ziggfreed.mmomobscaling.affix.AffixCry;
 import com.ziggfreed.mmomobscaling.caster.CasterCadence;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
+import com.ziggfreed.mmomobscaling.asset.LandAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
@@ -37,7 +37,7 @@ import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.Step;
 import com.ziggfreed.mmomobscaling.scaling.StrengthRange;
 import com.ziggfreed.mmomobscaling.variant.Variant;
-import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
+import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
  * Value-sanity validation over the FOLDED rarity/affix content (jar + pack + owner), run once per
@@ -76,12 +76,6 @@ public final class ScalingContentValidator {
         List<String> findings = new ArrayList<>();
         for (Rarity r : rarities) {
             String at = "rarity '" + r.id() + "'";
-            if (r.weight() < 0) {
-                findings.add(at + ": Weight must be >= 0 (0 = not rollable, force-only)");
-            }
-            if (r.minDifficulty() < 0) {
-                findings.add(at + ": MinDifficulty must be >= 0");
-            }
             findings.addAll(stepFindings(at, r.step()));
             if (r.rank() == null) {
                 findings.add(at + ": no Rank, so it sorts under every ranked tier (the shipped ones use 10, 20, 30"
@@ -98,16 +92,14 @@ public final class ScalingContentValidator {
             if (!r.nameColor().isBlank() && !r.nameColor().matches("#[0-9a-fA-F]{6}")) {
                 findings.add(at + ": NameColor must be #rrggbb or absent (got '" + r.nameColor() + "')");
             }
-            // A REACHABLE tier whose family filter can NEVER match is dead content: it costs a roster slot
-            // but can never be picked. Reachable = rollable (Weight > 0) OR force-only (Weight 0 with a
-            // Force list, the boss-tier shape). Only the PURE self-contradictions are checkable here (a "*"
-            // deny nukes everything; an id in both allow + deny is a dead allow entry since deny wins; an id
-            // in both force + deny is a dead DENY entry since force wins). Whether a referenced NPCGroup id
-            // EXISTS needs the live asset map, so that check is warn-once in MobFamilyMatcher at resolve
-            // time (mirrors the AuraEffectId / Loot existence checks below).
-            if (r.weight() > 0 || r.familyFilter().hasForce()) {
-                findings.addAll(familyFilterFindings(at, r.familyFilter()));
-            }
+            // A tier whose family filter can NEVER match is dead content: it costs a roster slot but can never
+            // be picked. Only the PURE self-contradictions are checkable here (a "*" deny nukes everything; an
+            // id in both allow + deny is a dead allow entry since deny wins; an id in both force + deny is a
+            // dead DENY entry since force wins). Whether a referenced NPCGroup id EXISTS needs the live asset
+            // map, so that check is warn-once in MobFamilyMatcher at resolve time (mirrors the AuraEffectId /
+            // Loot existence checks below). Whether any land gives the tier a share is the boot's
+            // validateLandReferences.
+            findings.addAll(familyFilterFindings(at, r.familyFilter()));
         }
         return findings;
     }
@@ -156,9 +148,6 @@ public final class ScalingContentValidator {
             if (v.chance() < 0 || v.chance() > 1) {
                 findings.add(at + ": Chance must be in [0,1] (0 = not rollable)");
             }
-            if (v.minDifficulty() < 0) {
-                findings.add(at + ": MinDifficulty must be >= 0");
-            }
             findings.addAll(stepFindings(at, v.step()));
             if (v.lootMult() < 0) {
                 findings.add(at + ": LootMult must be >= 0");
@@ -192,9 +181,6 @@ public final class ScalingContentValidator {
             if (a.spawnWeight() < 0) {
                 findings.add(at + ": Weight must be >= 0");
             }
-            if (a.minDifficulty() < 0) {
-                findings.add(at + ": MinDifficulty must be >= 0");
-            }
             boolean stat = Affix.KIND_STAT.equals(a.kind());
             boolean behavioral = Affix.KIND_BEHAVIORAL.equals(a.kind());
             boolean hybrid = Affix.KIND_HYBRID.equals(a.kind());
@@ -227,14 +213,52 @@ public final class ScalingContentValidator {
     }
 
     /**
-     * Name every {@code Pace} number written out of range, in each settings file as authored
+     * Name every {@code Pace} number and {@code RaritySpawnChance} written out of range, in each settings file as authored
      * ({@code MobScalingConfig.settingsLayers}). The fold holds the number silently, since it runs on every refold.
      */
     @Nonnull
     public static List<String> validateSettings(@Nonnull Map<String, MobScalingSettingsAsset> layers) {
         List<String> findings = new ArrayList<>();
-        layers.forEach((at, asset) -> findings.addAll(paceFindings(at, asset.getPace())));
+        layers.forEach((at, asset) -> {
+            findings.addAll(paceFindings(at, asset.getPace()));
+            chanceFinding(findings, at, "RaritySpawnChance", asset.getRaritySpawnChance());
+        });
         return findings;
+    }
+
+    /**
+     * Name every number written out of range in each land file as authored ({@code LandConfig.layers}); the fold holds
+     * it silently.
+     */
+    @Nonnull
+    public static List<String> validateLands(@Nonnull Map<String, LandAsset> layers) {
+        List<String> findings = new ArrayList<>();
+        layers.forEach((at, asset) -> {
+            chanceFinding(findings, at, "SpecialChance", asset.getSpecialChance());
+            tierShareFindings(findings, at, asset.getTiers());
+        });
+        return findings;
+    }
+
+    private static void chanceFinding(@Nonnull List<String> out, @Nonnull String at, @Nonnull String field,
+            @Nullable Double chance) {
+        if (chance != null && !(chance >= 0 && chance <= 1)) {
+            out.add(at + ": " + field + " must be from 0 to 1 (got " + chance + "), and "
+                    + (chance.isNaN() ? "is read as left out" : "is held to that range"));
+        }
+    }
+
+    private static void tierShareFindings(@Nonnull List<String> out, @Nonnull String at,
+            @Nullable Map<String, Double> tiers) {
+        if (tiers == null) {
+            return;
+        }
+        tiers.forEach((tier, share) -> {
+            if (share == null || !(share >= 0) || share.isInfinite()) {
+                out.add(at + ": Tiers." + tier + " must be a share of 0 or more (got " + share
+                        + "), so the tier never rolls there");
+            }
+        });
     }
 
     @Nonnull
@@ -530,32 +554,60 @@ public final class ScalingContentValidator {
     }
 
     /**
-     * Validate folded difficulty mappings; one human-readable finding per violation (empty = clean).
-     * Native-name EXISTENCE cannot be checked statically (zone/biome names come from the live
-     * worldgen), so this covers the pure value/shape rules; a mapping whose TargetId never matches
-     * simply never fires.
+     * What the lands, the worlds and the tiers say of each other, asked once at boot when every store has loaded: a tier
+     * no land and no world gives a share and nothing forces, a {@code Tiers} entry that names no tier, and a world
+     * {@code Land} no land file covers. With no land loaded (the mod is off) it says nothing.
      */
     @Nonnull
-    public static List<String> validateDifficultyMappings(@Nonnull Collection<DifficultyMapping> mappings) {
+    public static List<String> validateLandReferences(@Nonnull Collection<Rarity> rarities,
+            @Nonnull LandConfig lands, @Nonnull WorldSettingsConfig worlds) {
         List<String> findings = new ArrayList<>();
-        for (DifficultyMapping m : mappings) {
-            String at = "difficulty mapping '" + m.id() + "'";
-            if (m.floor() < 0) {
-                findings.add(at + ": Floor must be >= 0");
+        if (!lands.hasLands()) {
+            return findings;
+        }
+        Set<String> tiers = new HashSet<>();
+        rarities.forEach(r -> tiers.add(LandTable.key(r.id())));
+        lands.layers().forEach((at, asset) -> unknownTierFindings(findings, at, asset.getTiers(), tiers));
+        List<LandTable> tables = new ArrayList<>(lands.tables().values());
+        for (var e : worlds.foldedView().entrySet()) {
+            String at = "world '" + e.getKey() + "'";
+            WorldSettings ws = e.getValue();
+            unknownTierFindings(findings, at, ws.getTiers(), tiers);
+            if (ws.getTiers() != null) {
+                tables.add(LandTable.NONE.with(null, ws.getTiers()));
             }
-            if (m.targetId().isBlank()) {
-                findings.add(at + ": TargetId must be a native zone/biome name or '*'");
+            if (!isBlank(ws.getLand()) && !lands.covers(ws.getLand())) {
+                findings.add(at + ": Land '" + ws.getLand() + "' has no file under Lands, so this world has the special"
+                        + " monsters of " + LandConfig.FIRST_LAND);
+            }
+        }
+        for (Rarity r : rarities) {
+            if (!r.familyFilter().hasForce() && tables.stream().noneMatch(t -> t.shareOf(r.id()) > 0)) {
+                findings.add("rarity '" + r.id() + "': no land and no world gives it a share in Tiers and its Families"
+                        + " force no monster, so it never appears");
             }
         }
         return findings;
     }
 
+    private static void unknownTierFindings(@Nonnull List<String> out, @Nonnull String at,
+            @Nullable Map<String, Double> shares, @Nonnull Set<String> tiers) {
+        if (shares == null) {
+            return;
+        }
+        for (String tier : shares.keySet()) {
+            if (!tiers.contains(LandTable.key(tier))) {
+                out.add(at + ": Tiers names '" + tier + "', which is no tier under Rarities, so its share counts for"
+                        + " nothing");
+            }
+        }
+    }
+
     /**
      * Validate the FOLDED per-world settings (1.0.2, {@code Worlds/*.json} across jar + pack + owner
      * dir, Parent-merged): a DUPLICATE {@code Match} across two ids (matcher precedence silently picks
-     * one - ambiguous authoring), an authored {@code Parent} that resolved to nothing, a negative
-     * {@code Floor}, an out-of-range {@code Pace} number or {@code RaritySpawnChance}, an inverted
-     * {@code Difficulty.MinCap > MaxCap}, and a pool id present in both {@code Allow} and {@code Deny}
+     * one - ambiguous authoring), an authored {@code Parent} that resolved to nothing, an out-of-range
+     * {@code Pace} number, {@code SpecialChance} or {@code Tiers} share, and a pool id present in both {@code Allow} and {@code Deny}
      * (deny wins, the allow entry is dead). Pool id EXISTENCE stays at the roll sites (the rarity /
      * variant / affix stores fold on their own events, so a static cross-check would race the load).
      *
@@ -591,20 +643,8 @@ public final class ScalingContentValidator {
                 }
             }
             findings.addAll(paceFindings(at, ws.getPace()));
-            Double chance = ws.getRaritySpawnChance();
-            if (chance != null && (chance < 0 || chance > 1)) {
-                findings.add(at + ": RaritySpawnChance must be in [0,1]");
-            }
-            Difficulty d = ws.getDifficulty();
-            if (d != null) {
-                if (d.getFloor() != null && d.getFloor() < 0) {
-                    findings.add(at + ": Difficulty.Floor must be >= 0");
-                }
-                if (d.getMinCap() != null && d.getMaxCap() != null && d.getMinCap() > d.getMaxCap()) {
-                    findings.add(at + ": Difficulty.MinCap (" + d.getMinCap() + ") > MaxCap ("
-                            + d.getMaxCap() + ")");
-                }
-            }
+            chanceFinding(findings, at, "SpecialChance", ws.getSpecialChance());
+            tierShareFindings(findings, at, ws.getTiers());
             WorldSettings.Pool pool = ws.getPool();
             if (pool != null) {
                 findings.addAll(gateFindings(at + " Pool.Rarities", pool.getRarities()));
@@ -787,8 +827,7 @@ public final class ScalingContentValidator {
      * never matches anything - silently dead content), an {@code Abilities[]} entry missing exactly one
      * of {@code AbilityId}/{@code NativeChain} ({@link CasterEntry.Kind#INVALID}, never armed), an
      * unrecognised {@code Scope} value, a {@code CadenceSeconds} below the {@link CasterCadence#MIN_CADENCE_MS}
-     * floor (including an absent/zero value), a negative {@code JitterSeconds}, a negative
-     * {@code MinDifficulty}, two DIFFERENT rosters that are on authoring the exact same {@code Role.Glob}
+     * floor (including an absent/zero value), a negative {@code JitterSeconds}, two DIFFERENT rosters that are on authoring the exact same {@code Role.Glob}
      * pattern OR the exact same {@code Role.Id} (matcher precedence silently picks one - the same
      * "duplicate Match" shape as {@link #validateWorldSettings}; a roster authoring {@code Enabled: false}
      * never reaches the matcher, so it is checked for everything else but never counted as a duplicate),
@@ -846,9 +885,6 @@ public final class ScalingContentValidator {
         }
         if (e.scopeUnknown()) {
             findings.add(at + ": unknown Scope (HOSTILE | BOSS | ANY expected) - falls back to ANY");
-        }
-        if (e.minDifficulty() < 0) {
-            findings.add(at + ": MinDifficulty must be >= 0");
         }
         if (e.cadenceMs() < CasterCadence.MIN_CADENCE_MS) {
             findings.add(at + ": CadenceSeconds must be >= " + (CasterCadence.MIN_CADENCE_MS / 1000.0)

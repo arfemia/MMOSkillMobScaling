@@ -17,7 +17,8 @@ import com.ziggfreed.mmomobscaling.scaling.Step;
  *
  * <p>{@link #step} is what the tier adds to a mob's health and hits, the same wherever it spawns
  * ({@code com.ziggfreed.mmomobscaling.scaling.MobStrength} multiplies it onto the owner's pace). {@link #rank} is its
- * place on the ladder ({@link #compareStrength}). {@link #lootMult} (the loot pass count) is the reward half, and kill
+ * place on the ladder ({@link #compareStrength}). How often it appears is each land's to say
+ * ({@code com.ziggfreed.mmomobscaling.world.LandTable}), so the tier carries no weight of its own. {@link #lootMult} (the loot pass count) is the reward half, and kill
  * XP follows the mob's maximum health, which the tier already raises. {@link #auraEffectId} is a native {@code EntityEffect} (e.g. {@code Mmoscaling_Aura_Epic}) applied via {@code addInfiniteEffect} - the
  * native-asset-first visual channel, zero Java.
  *
@@ -41,8 +42,6 @@ import com.ziggfreed.mmomobscaling.scaling.Step;
 public record Rarity(
         @Nonnull String id,
         @Nonnull String displayNameKey,
-        double weight,
-        double minDifficulty,
         @Nullable Integer rank,
         @Nonnull Step step,
         double lootMult,
@@ -62,11 +61,11 @@ public record Rarity(
     }
 
     /** Convenience constructor for a tier that decorates the mob's display name (the default). */
-    public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
+    public Rarity(@Nonnull String id, @Nonnull String displayNameKey,
             @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes,
             @Nonnull String nameColor, @Nonnull FamilyFilter familyFilter, @Nullable LootRef loot) {
-        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
+        this(id, displayNameKey, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, nameColor, familyFilter, loot, true);
     }
 
@@ -75,10 +74,10 @@ public record Rarity(
      * ({@code NameColor} absent = empty = white; family filter = {@link FamilyFilter#ALLOW_ALL} = every mob
      * eligible; {@link #loot} = none).
      */
-    public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
+    public Rarity(@Nonnull String id, @Nonnull String displayNameKey,
             @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes) {
-        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
+        this(id, displayNameKey, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, "", FamilyFilter.ALLOW_ALL, null);
     }
 
@@ -86,20 +85,20 @@ public record Rarity(
      * Convenience constructor with a display colour but no family filter or death loot
      * ({@link FamilyFilter#ALLOW_ALL}; {@link #loot} = none).
      */
-    public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
+    public Rarity(@Nonnull String id, @Nonnull String displayNameKey,
             @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes,
             @Nonnull String nameColor) {
-        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
+        this(id, displayNameKey, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, nameColor, FamilyFilter.ALLOW_ALL, null);
     }
 
     /** Convenience constructor with a display colour + family filter but no death loot. */
-    public Rarity(@Nonnull String id, @Nonnull String displayNameKey, double weight, double minDifficulty,
+    public Rarity(@Nonnull String id, @Nonnull String displayNameKey,
             @Nullable Integer rank, @Nonnull Step step, double lootMult,
             int affixSlots, @Nullable String auraEffectId, @Nonnull List<String> allowedAffixes,
             @Nonnull String nameColor, @Nonnull FamilyFilter familyFilter) {
-        this(id, displayNameKey, weight, minDifficulty, rank, step, lootMult,
+        this(id, displayNameKey, rank, step, lootMult,
                 affixSlots, auraEffectId, allowedAffixes, nameColor, familyFilter, null);
     }
 
@@ -107,9 +106,8 @@ public record Rarity(
      * Ordering scalar for "which tier is stronger", used wherever two tiers must be compared outside the
      * weighted roll (the {@code ForceGroups}/{@code ForceRoles} resolution: highest forced tier wins, and a
      * normal roll only replaces a forced tier when it is stronger still) and for the ladder position
-     * {@code RarityRoster.tierOf} publishes. It is the authored {@code Rank}, never the {@link #step} or the
-     * {@code minDifficulty}: a boss tier outranks every rolled tier whatever its step, and an off-ladder tier
-     * (weight 0) carries no meaningful band. A tier with no {@code Rank} reads 0, under every ranked one (the
+     * {@code RarityRoster.tierOf} publishes. It is the authored {@code Rank}, never the {@link #step}: a boss tier
+     * outranks every rolled tier whatever its step. A tier with no {@code Rank} reads 0, under every ranked one (the
      * content audit names it). Ties break on id - a total, content-determined order that never depends on map
      * iteration.
      */

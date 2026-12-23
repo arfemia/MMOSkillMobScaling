@@ -30,9 +30,6 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.ziggfreed.mmomobscaling.MobScalingGate;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 
 /**
  * Unit tests for {@link MobScalingConfig} and the {@link MobScalingGate} registration gate.
@@ -98,13 +95,11 @@ class MobScalingConfigTest {
     private static final Set<String> NOT_BODY_LEAVES = Set.of("Tags", "Name");
 
     /**
-     * Leaves whose ABSENCE is the shipped value rather than a fall-through to a fail-safe: an unset
-     * escalation-origin axis means "the world's spawn point", and no number can stand for that, so the
-     * shipped Default authors the {@code Origin} group (for its owner-facing comment) and leaves both axes
-     * out on purpose. {@link #shippedDefaultAuthorsEveryLeaf} asserts that they ARE unset there.
+     * Leaves whose ABSENCE is the shipped value rather than a fall-through to a fail-safe: a
+     * {@code RaritySpawnChance} in any settings file is laid over the first land's own file, so the shipped
+     * Default leaves it out on purpose. {@link #shippedDefaultAuthorsEveryLeaf} asserts that it IS unset there.
      */
-    private static final Set<String> OPTIONAL_LEAVES = Set.of(
-            "Difficulty.DistanceEscalation.Origin.X", "Difficulty.DistanceEscalation.Origin.Z");
+    private static final Set<String> OPTIONAL_LEAVES = Set.of("RaritySpawnChance");
 
     /**
      * Walk every key {@code codec} DECLARES, read it off {@code node} through its conventional {@code get<Key>()},
@@ -180,13 +175,8 @@ class MobScalingConfigTest {
         MobScalingSettingsAsset shipped = shippedAsset();
         collectNullLeaves(MobScalingSettingsAsset.CODEC, shipped, "", missing);
         assertTrue(missing.isEmpty(), "leaves the shipped Default.json does not author: " + missing);
-        // The one deliberate gap: the escalation origin ships UNSET, so every server keeps measuring from
-        // its world's own spawn point. The group is authored (it carries the owner-facing comment); the axes
-        // are not, because a number there would move every server's difficulty gradient onto that number.
-        EscalationOrigin origin = shipped.getDifficulty().getDistanceEscalation().getOrigin();
-        assertNotNull(origin, "the shipped Default authors the Origin group (empty, with its comment)");
-        assertNull(origin.getX(), "the shipped Default pins no origin X: the world spawn point stands");
-        assertNull(origin.getZ(), "the shipped Default pins no origin Z: the world spawn point stands");
+        // The one deliberate gap: a number here would stand over the first land's own file.
+        assertNull(shipped.getRaritySpawnChance(), "the first land's chance is its own file's to say");
     }
 
     @Test
@@ -195,61 +185,17 @@ class MobScalingConfigTest {
         MobScalingSettingsAsset shipped = shippedAsset();
 
         assertTrue(cfg.isEnabled(), "Enabled default");
-        assertTrue(cfg.isDistanceEscalationEnabled(), "Difficulty.DistanceEscalation.Enabled default");
+        assertTrue(cfg.specials(), "Specials default");
+        assertNull(cfg.getRaritySpawnChance(), "no layer writes the first land's chance");
 
         // THE FOLD IS FAITHFUL. Every balance leaf is compared against the raw leaf the codec read out of the
         // same shipped file, walked group by group here so the equality also proves the fold walked the
         // NESTING (a flattened or mis-routed leaf reads a sibling's value, or the fail-safe, and fails).
-        Difficulty difficulty = shipped.getDifficulty();
-        assertNotNull(difficulty, "the Difficulty group is authored");
-        DistanceEscalation escalation = difficulty.getDistanceEscalation();
-        assertNotNull(escalation, "the doubly-nested Difficulty.DistanceEscalation group is authored");
         assertNotNull(shipped.getPace(), "the Pace group is authored");
 
-        carries(shipped.getRaritySpawnChance(), cfg.getRaritySpawnChance(), "RaritySpawnChance");
-        carries(difficulty.getFloor(), cfg.getDifficultyFloor(), "Difficulty.Floor");
-        carries(difficulty.getMinCap(), cfg.getDifficultyMinCap(), "Difficulty.MinCap");
-        carries(difficulty.getMaxCap(), cfg.getDifficultyMaxCap(), "Difficulty.MaxCap");
-        carries(escalation.getStartDistanceBlocks(), cfg.getEscalationStartDistanceBlocks(),
-                "Difficulty.DistanceEscalation.StartDistanceBlocks");
-        carries(escalation.getBlocksPerPoint(), cfg.getEscalationBlocksPerPoint(),
-                "Difficulty.DistanceEscalation.BlocksPerPoint");
-        carries(escalation.getMaxBonus(), cfg.getEscalationMaxBonus(), "Difficulty.DistanceEscalation.MaxBonus");
-        carries(escalation.getRarityChancePerPoint(), cfg.getEscalationRarityChancePerPoint(),
-                "Difficulty.DistanceEscalation.RarityChancePerPoint");
         carries(shipped.getPace().getHealth(), cfg.pace().health(), "Pace.Health");
         carries(shipped.getPace().getDamage(), cfg.pace().damage(), "Pace.Damage");
 
-        // STRUCTURE, whatever the tuning. Each invariant is what the consuming code needs, and the message
-        // says why; a retune that keeps these holds, a retune that breaks one has broken the mechanic.
-        assertTrue(cfg.getRaritySpawnChance() > 0.0 && cfg.getRaritySpawnChance() <= 1.0,
-                "RaritySpawnChance is the probability the resolver adds the escalation bonus to and clamps to [0,1]:"
-                        + " the shipped default must roll SOME rarity (0.0 is the broken-jar fail-safe, and a mod that"
-                        + " never rolls a rarity is inert)");
-        assertTrue(cfg.getDifficultyMinCap() < cfg.getDifficultyMaxCap(),
-                "the resolver clamps every spawn's difficulty to [MinCap, MaxCap] and the fold collapses an inverted"
-                        + " pair onto MinCap, so the caps must be strictly ordered or every mob spawns at ONE difficulty");
-        assertTrue(cfg.getDifficultyFloor() >= cfg.getDifficultyMinCap()
-                        && cfg.getDifficultyFloor() <= cfg.getDifficultyMaxCap(),
-                "Difficulty.Floor is the baseline a chunk with no zone or biome mapping resolves to, and base + bonus"
-                        + " is clamped to the caps, so a floor outside them is dead weight that never applies as written");
-        // The escalation start is BALANCE, so this asserts the leaf decoded to something usable rather than
-        // restating the shipped number (a retune must never need a test edit). It has to be positive, or
-        // escalation would begin at the world spawn, and it has to sit inside the range players reach, or
-        // escalation never engages at all - which is the failure a server owner actually reports.
-        assertTrue(cfg.getEscalationStartDistanceBlocks() > 0.0
-                        && cfg.getEscalationStartDistanceBlocks() < 100_000.0,
-                "escalation start decoded to a reachable positive distance");
-        assertTrue(cfg.getEscalationBlocksPerPoint() > 0.0,
-                "BlocksPerPoint divides (distance - start) into difficulty points: escalationBonus returns 0 for a"
-                        + " non-positive divisor and the fold floors it at 1, so a non-positive value is a ramp that"
-                        + " never climbs or a shipped number silently rewritten");
-        assertTrue(!cfg.isDistanceEscalationEnabled() || cfg.getEscalationMaxBonus() > 0.0,
-                "escalationBonus returns 0 for a non-positive cap, so a ramp that ships enabled needs a positive"
-                        + " MaxBonus or it never climbs");
-        assertTrue(cfg.getEscalationRarityChancePerPoint() >= 0.0 && cfg.getEscalationRarityChancePerPoint() <= 1.0,
-                "RarityChancePerPoint is a probability delta per escalation point, summed with the base chance and"
-                        + " clamped to [0,1]: negative would make the frontier SAFER, above 1 saturates on the first point");
         assertTrue(cfg.isZoneHudEnabled(), "ZoneHudEnabled default");
         assertEquals("TOP_LEFT", cfg.getZoneHudPosition(), "ZoneHudPosition default");
         assertEquals(16, cfg.getZoneHudOffsetX(), "ZoneHudOffsetX default");
@@ -273,19 +219,19 @@ class MobScalingConfigTest {
         // Capture the lower layer LIVE before the owner file goes on, so "unset key falls back" is asserted
         // against whatever the asset ships rather than a number retyped here that a retune would invalidate.
         MobScalingConfig cfg = freshDefaults();
-        double shippedRaritySpawnChance = cfg.getRaritySpawnChance();
+        double shippedPaceHealth = cfg.pace().health();
 
         Path configFile = tmp.resolve("mob-scaling.json");
-        // A PARTIAL owner file (PascalCase codec shape): flips Enabled + the floor, leaves everything else default.
-        Files.writeString(configFile, "{\n  \"Enabled\": false,\n  \"Difficulty\": { \"Floor\": 12.0 }\n}\n");
+        // A PARTIAL owner file (PascalCase codec shape): flips Enabled + the first land's chance, leaves everything else default.
+        Files.writeString(configFile, "{\n  \"Enabled\": false,\n  \"RaritySpawnChance\": 0.4\n}\n");
 
         cfg.setConfigPath(configFile);
         cfg.load();
 
         assertFalse(cfg.isEnabled(), "owner Enabled override applied");
-        assertEquals(12.0, cfg.getDifficultyFloor(), 1e-9, "owner Difficulty.Floor override applied");
+        assertEquals(0.4, cfg.getRaritySpawnChance(), 1e-9, "owner RaritySpawnChance override applied");
         // Unset owner keys fall back to the codec default, NOT a neutral zero.
-        assertEquals(shippedRaritySpawnChance, cfg.getRaritySpawnChance(), 1e-9, "unset key falls back to codec default");
+        assertEquals(shippedPaceHealth, cfg.pace().health(), 1e-9, "unset key falls back to codec default");
         assertFalse(MobScalingGate.shouldRegisterSystems(cfg), "disabled owner config should not register");
     }
 
@@ -293,13 +239,9 @@ class MobScalingConfigTest {
     void partiallyFilledNestedGroupFoldsPerLeaf(@TempDir Path tmp) throws Exception {
         Path configFile = tmp.resolve("mob-scaling.json");
         // Nested groups may be PARTIALLY filled: only the set LEAF overrides; sibling leaves in the
-        // same group (and the doubly-nested escalation) keep their codec defaults.
+        // same group keep their codec defaults.
         Files.writeString(configFile, """
                 {
-                  "Difficulty": {
-                    "MaxCap": 150.0,
-                    "DistanceEscalation": { "MaxBonus": 40.0 }
-                  },
                   "Pace": { "Health": 2.5 },
                   "ZoneHud": { "Enabled": false }
                 }
@@ -312,87 +254,16 @@ class MobScalingConfigTest {
         // what this file must not do.
         cfg.setConfigPath(tmp.resolve("absent.json"));
         cfg.load();
-        double shippedMinCap = cfg.getDifficultyMinCap();
-        double shippedEscalationStart = cfg.getEscalationStartDistanceBlocks();
         double shippedPaceDamage = cfg.pace().damage();
 
         cfg.setConfigPath(configFile);
         cfg.load();
 
-        assertEquals(150.0, cfg.getDifficultyMaxCap(), 1e-9, "owner nested cap applied");
-        assertEquals(shippedMinCap, cfg.getDifficultyMinCap(), 1e-9, "sibling cap stays default");
-        assertEquals(40.0, cfg.getEscalationMaxBonus(), 1e-9, "doubly-nested owner leaf applied");
-        assertEquals(shippedEscalationStart, cfg.getEscalationStartDistanceBlocks(), 1e-9,
-                "doubly-nested sibling leaf stays default");
         assertEquals(2.5, cfg.pace().health(), 1e-9, "owner Pace leaf applied");
         assertEquals(shippedPaceDamage, cfg.pace().damage(), 1e-9, "Pace sibling leaf stays default");
         assertFalse(cfg.isZoneHudEnabled(), "owner ZoneHud.Enabled applied");
         assertEquals("TOP_LEFT", cfg.getZoneHudPosition(), "ZoneHud.Position stays default");
         assertTrue(cfg.isInspectorHudEnabled(), "untouched group stays default");
-    }
-
-    @Test
-    void escalationOriginIsUnsetByDefaultAndFoldsPerAxis(@TempDir Path tmp) throws Exception {
-        // UNSET at every layer folds to null on both axes: the resolver then reads the world spawn point, which
-        // is the behaviour every existing server has. There is no fail-safe number to fall into here.
-        MobScalingConfig cfg = freshDefaults();
-        assertNull(cfg.getEscalationOriginX(), "no layer authors an origin X: null, the spawn point");
-        assertNull(cfg.getEscalationOriginZ(), "no layer authors an origin Z: null, the spawn point");
-
-        // An owner may pin ONE axis: the other stays null (per-leaf fold, like every nested group here).
-        Path configFile = tmp.resolve("mob-scaling.json");
-        Files.writeString(configFile, """
-                { "Difficulty": { "DistanceEscalation": { "Origin": { "Z": -250.0 } } } }
-                """);
-        cfg.setConfigPath(configFile);
-        cfg.load();
-        assertNull(cfg.getEscalationOriginX(), "an unauthored axis stays unset (the spawn point on that axis)");
-        assertEquals(-250.0, cfg.getEscalationOriginZ(), 1e-9, "a negative coordinate is a legal origin");
-
-        // Both axes, and the sibling escalation leaves are untouched by the nested group.
-        double shippedStart = cfg.getEscalationStartDistanceBlocks();
-        Files.writeString(configFile, """
-                { "Difficulty": { "DistanceEscalation": { "Origin": { "X": 1200.5, "Z": -250.0 } } } }
-                """);
-        cfg.load();
-        assertEquals(1200.5, cfg.getEscalationOriginX(), 1e-9, "owner origin X applied");
-        assertEquals(-250.0, cfg.getEscalationOriginZ(), 1e-9, "owner origin Z applied");
-        assertEquals(shippedStart, cfg.getEscalationStartDistanceBlocks(), 1e-9,
-                "the Origin group is nested INSIDE DistanceEscalation and touches no sibling leaf");
-
-        // Removing the group again (the admin page blanks a field -> the leaf is removed) returns to the spawn point.
-        Files.writeString(configFile, "{ }");
-        cfg.load();
-        assertNull(cfg.getEscalationOriginX(), "cleared: back to the spawn point");
-        assertNull(cfg.getEscalationOriginZ(), "cleared: back to the spawn point");
-    }
-
-    @Test
-    void perWorldEscalationOriginOverlaysPerAxis(@TempDir Path tmp) throws Exception {
-        MobScalingConfig cfg = freshDefaults();
-        // A world file pins X alone: its X applies, its Z falls through to the global, which is unset.
-        ownerWorld(tmp, "frontier", """
-                { "Where": { "Match": ["frontier_*"] },
-                  "Difficulty": { "DistanceEscalation": { "Origin": { "X": -4000.0 } } } }
-                """);
-        SpawnScalingSettings frontier = cfg.spawnSettingsFor("frontier_1");
-        assertEquals(-4000.0, frontier.getEscalationOriginX(), 1e-9, "the world's own origin X");
-        assertNull(frontier.getEscalationOriginZ(), "unset in the world AND globally: the spawn point on Z");
-        assertNull(cfg.getEscalationOriginX(), "the world file never leaks into the global view");
-
-        // A global Z now exists: the world inherits it on the axis it left unset, keeps its own X.
-        Path configFile = tmp.resolve("mob-scaling.json");
-        Files.writeString(configFile, """
-                { "Difficulty": { "DistanceEscalation": { "Origin": { "Z": 900.0 } } } }
-                """);
-        cfg.setConfigPath(configFile);
-        cfg.load();
-        frontier = cfg.spawnSettingsFor("frontier_1");
-        assertEquals(-4000.0, frontier.getEscalationOriginX(), 1e-9, "the world's X still wins");
-        assertEquals(900.0, frontier.getEscalationOriginZ(), 1e-9, "the unset world axis reads the global");
-        // A world matching no rule reads the global view itself.
-        assertNull(cfg.spawnSettingsFor("world").getEscalationOriginX(), "global X: unset");
-        assertEquals(900.0, cfg.spawnSettingsFor("world").getEscalationOriginZ(), 1e-9, "global Z");
     }
 
     @Test
@@ -404,7 +275,7 @@ class MobScalingConfigTest {
                 {
                     "Where": { "Match": ["instance_*"] },
                     "ZoneHud": { "Position": "BOTTOM_RIGHT", "OffsetX": 4, "OffsetY": 8, "ShowLocationName": false,
-                                 "ZoneNameKeyPrefix": "my.zone.", "BiomeNameKeyPrefix": "" },
+                                 "BiomeNameKeyPrefix": "" },
                     "InspectorHud": { "Position": "", "RangeBlocks": 20.0, "PortraitEnabled": false }
                 }
                 """);
@@ -414,7 +285,6 @@ class MobScalingConfigTest {
         assertEquals(4, view.getZoneHudOffsetX(), "world ZoneHud.OffsetX applied");
         assertEquals(8, view.getZoneHudOffsetY(), "world ZoneHud.OffsetY applied");
         assertFalse(view.isZoneShowLocationName(), "world ZoneHud.ShowLocationName applied");
-        assertEquals("my.zone.", view.getZoneNameKeyPrefix(), "world ZoneHud.ZoneNameKeyPrefix applied");
         assertEquals("", view.getBiomeNameKeyPrefix(), "an authored EMPTY prefix is a value (no biome line), not an absence");
         assertEquals(cfg.isZoneHudEnabled(), view.isZoneHudEnabled(), "unauthored ZoneHud.Enabled inherits the global");
         assertEquals(cfg.getInspectorHudPosition(), view.getInspectorHudPosition(),
@@ -433,14 +303,14 @@ class MobScalingConfigTest {
         // live values first, decode that same bundled codec asset as the store, and confirm applyStoreLayer
         // yields them (no owner) rather than the fail-safes the store path could fall to.
         MobScalingConfig cfg = freshDefaults();
-        double jarRaritySpawnChance = cfg.getRaritySpawnChance();
+        double jarPaceHealth = cfg.pace().health();
 
         MobScalingSettingsAsset store = shippedAsset();
         cfg.setConfigPath(null); // no owner overlay
         cfg.applyStoreLayer(store);
 
         assertTrue(cfg.isEnabled(), "store-layer Enabled");
-        assertEquals(jarRaritySpawnChance, cfg.getRaritySpawnChance(), 1e-9, "store-layer RaritySpawnChance");
+        assertEquals(jarPaceHealth, cfg.pace().health(), 1e-9, "store-layer Pace.Health");
     }
 
     // ---------------------------------------------------------------------
@@ -459,18 +329,18 @@ class MobScalingConfigTest {
         assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_ii-9f3a").isWorldScalingEnabled(),
                 "Dungeon of Fear II turns scaling off");
 
-        // Dungeon of Fear III keeps scaling ON but with distance escalation off.
+        // Dungeon of Fear III keeps scaling ON and names the land it counts as.
         SpawnScalingSettings iii = cfg.spawnSettingsFor("instance-dungeon_of_fear_iii-9f3a");
         assertTrue(iii.isWorldScalingEnabled(), "Dungeon of Fear III keeps scaling on");
-        assertFalse(iii.isDistanceEscalationEnabled(), "Dungeon of Fear III turns distance escalation off");
+        assertNotNull(iii.land(), "Dungeon of Fear III is in no land of its own, so its file names one");
 
         // The Kweebec Nightmare world file is the per-world kill-switch (absorbed from hyMMO WorldRules).
         assertFalse(cfg.spawnSettingsFor("KweebecNightmare_run7").isWorldScalingEnabled(),
                 "the Kweebec world file turns scaling off there");
 
-        // A non-dungeon world matches nothing -> the global config itself (escalation on).
+        // A non-dungeon world matches nothing -> the global config itself.
         SpawnScalingSettings overworld = cfg.spawnSettingsFor("world");
-        assertTrue(overworld.isDistanceEscalationEnabled(), "the overworld keeps global escalation");
+        assertNull(overworld.land(), "the overworld keeps each place's own land");
         assertTrue(overworld == cfg, "no-match returns the global config itself (zero-alloc)");
     }
 
@@ -499,14 +369,13 @@ class MobScalingConfigTest {
         MobScalingConfig cfg = freshDefaults();
         // The GLOBAL layer, captured live before the world file goes on: an unset per-world leaf must read
         // exactly this, whatever the asset ships.
-        double globalMaxCap = cfg.getDifficultyMaxCap();
         double globalPaceDamage = cfg.pace().damage();
         ownerWorld(tmp, "raid", """
                 {
                     "Where": { "Match": ["raid_*"] },
                     "Enabled": true,
-                    "RaritySpawnChance": 0.5,
-                    "Difficulty": { "Floor": 55.0, "MinCap": 40.0 },
+                    "Land": "Fixture_Land",
+                    "SpecialChance": 0.5,
                     "Pace": { "Health": 3.0 },
                     "Pool": { "Rarities": { "Deny": ["legendary"] },
                               "Variants": { "ChanceMultiplier": 2.0 },
@@ -515,10 +384,10 @@ class MobScalingConfigTest {
                 """);
 
         SpawnScalingSettings raid = cfg.spawnSettingsFor("raid_alpha");
-        assertEquals(0.5, raid.getRaritySpawnChance(), 1e-9, "world RaritySpawnChance applied");
-        assertEquals(55.0, raid.getDifficultyFloor(), 1e-9, "world Difficulty.Floor applied");
-        assertEquals(40.0, raid.getDifficultyMinCap(), 1e-9, "world Difficulty.MinCap applied");
-        assertEquals(globalMaxCap, raid.getDifficultyMaxCap(), 1e-9, "unset MaxCap inherits the global");
+        assertEquals("Fixture_Land", raid.land(), "world Land applied");
+        assertEquals(0.5, raid.specialChance(), 1e-9, "world SpecialChance applied");
+        assertNull(raid.tiers(), "unset Tiers leaves the land's");
+        assertEquals(cfg.specials(), raid.specials(), "unset Specials inherits the global");
         assertTrue(raid.isWorldScalingEnabled(), "world Enabled=true keeps scaling on");
         // The per-world Pool gates + dials (1.0.2).
         assertFalse(raid.isRarityAllowed("Legendary"), "denied rarity is gated out (case-insensitive)");
@@ -541,24 +410,24 @@ class MobScalingConfigTest {
         Path dir = tmp.resolve("worlds");
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("myworld.json"),
-                "{ \"Where\": { \"Match\": [\"myworld_*\"] }, \"RaritySpawnChance\": 0.77 }");
+                "{ \"Where\": { \"Match\": [\"myworld_*\"] }, \"SpecialChance\": 0.77 }");
         Files.writeString(dir.resolve("dungeonoffear_iii.json"),
-                "{ \"Where\": { \"Match\": [\"instance-dungeon_of_fear_iii*\"] }, \"RaritySpawnChance\": 0.77 }");
+                "{ \"Where\": { \"Match\": [\"instance-dungeon_of_fear_iii*\"] }, \"SpecialChance\": 0.77 }");
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.setOwnerDir(dir);
         worlds.refold();
 
         // Owner's new world takes effect.
-        assertEquals(0.77, cfg.spawnSettingsFor("myworld_1").getRaritySpawnChance(), 1e-9, "owner's new world file applies");
+        assertEquals(0.77, cfg.spawnSettingsFor("myworld_1").specialChance(), 1e-9, "owner's new world file applies");
         // The shipped dungeon files NOT touched by the owner still resolve.
         assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_i-9f3a").isWorldScalingEnabled(),
                 "shipped _i file survives an owner adding other files (still scaling-off)");
         // Owner's same-id file REPLACES the shipped _iii wholesale: its own chance stands there, and the
-        // shipped file's escalation-off policy is GONE because the owner body does not carry it.
-        assertEquals(0.77, cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").getRaritySpawnChance(), 1e-9,
+        // shipped file's Land is GONE because the owner body does not carry it.
+        assertEquals(0.77, cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").specialChance(), 1e-9,
                 "owner same-id file beats the shipped _iii file");
-        assertTrue(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").isDistanceEscalationEnabled(),
-                "the replace is WHOLESALE: the shipped file's escalation-off does not leak into the owner body");
+        assertNull(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").land(),
+                "the replace is WHOLESALE: the shipped file's Land does not leak into the owner body");
     }
 
     @Test
@@ -584,7 +453,7 @@ class MobScalingConfigTest {
         assertTrue(Files.exists(tmp.resolve("worlds").resolve("arena.json")),
                 "the sanitized match (wildcard + trailing separators dropped) becomes the file stem");
         SpawnScalingSettings arena = cfg.spawnSettingsFor("arena_1");
-        assertEquals(0.77, arena.getRaritySpawnChance(), 1e-9, "the migrated entry's leaves apply in its world");
+        assertEquals(0.77, arena.specialChance(), 1e-9, "the migrated entry's leaves apply in its world");
         // The owner file keeps its other keys but the array is stripped; a second boot is a no-op.
         String body = Files.readString(configFile, StandardCharsets.UTF_8);
         assertTrue(body.contains("\"Intensity\": 2.0"), "sibling owner keys survive the strip: " + body);
@@ -608,12 +477,12 @@ class MobScalingConfigTest {
             assertTrue(Files.exists(reference), "and writes the full schema beside it for copy-paste");
 
             // A hand-edited owner file must survive a second boot AND take effect.
-            String edited = "{ \"Difficulty\": { \"Floor\": 3.0 } }";
+            String edited = "{ \"Pace\": { \"Health\": 3.0 } }";
             Files.writeString(owner, edited, StandardCharsets.UTF_8);
             cfg.load();
             assertEquals(edited, Files.readString(owner, StandardCharsets.UTF_8),
                     "the scaffold never clobbers an existing owner file");
-            assertEquals(3.0, cfg.getDifficultyFloor(), 1e-9, "the hand-edited override folds over the defaults");
+            assertEquals(3.0, cfg.pace().health(), 1e-9, "the hand-edited override folds over the defaults");
         } finally {
             cfg.setConfigPath(null);
             cfg.load();

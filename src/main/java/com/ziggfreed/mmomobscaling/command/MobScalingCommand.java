@@ -9,7 +9,6 @@ import javax.annotation.Nullable;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.command.system.CommandContext;
 import com.hypixel.hytale.server.core.command.system.arguments.system.OptionalArg;
@@ -26,9 +25,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.ziggfreed.common.health.HealthUtil;
+import com.ziggfreed.common.i18n.NativeNames;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
+import com.ziggfreed.mmomobscaling.config.LandConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
@@ -39,8 +40,12 @@ import com.ziggfreed.common.ui.hud.HudPosition;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage;
+import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
+import com.ziggfreed.mmomobscaling.rarity.Rarity;
+import com.ziggfreed.mmomobscaling.roster.Rosters;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
-import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
+import com.ziggfreed.mmomobscaling.world.LandResolver;
+import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
  * {@code /mobscaling <purge|inspect|hud|preset|worlds|ui>} - the admin maintenance + tuning
@@ -57,12 +62,10 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *       registers OUTSIDE the zero-cost gate (a command carries no per-tick cost): disable scaling,
  *       run {@code /mobscaling purge} per world, then uninstall clean. Only LOADED mobs are swept;
  *       run it near the areas that matter (unloaded residue self-heals if the mod is re-enabled).</li>
- *   <li>{@code inspect} - report the difficulty inputs at the caller's position: the world floor +
- *       kill-switch, the zone's own floor and the distance bonus on it, how far from the world's spawn
- *       point they stand, the difficulty a spawn HERE would roll at (the same
- *       {@code MobScalingSpawnHook.resolveSpawnScaling} read a spawn takes), the world's {@code Pace} (the
- *       multipliers on the base game's health and hits a plain mob here takes), then the rarity spawn
- *       chance.</li>
+ *   <li>{@code inspect} - report what a spawn at the caller's position rolls from: whether scaling is on in this
+ *       world, the land (the same {@code LandResolver.landFor} read a spawn takes), the world's {@code Pace} (the
+ *       multipliers on the base game's health and hits a plain mob here takes), then the chance a mob is special
+ *       and each tier's share of the special ones, or that they are off here.</li>
  *   <li>{@code hud --hudTarget=<zone|inspector> --hudValue=<on|off|POSITION> [--hudOffsetX=<n>] [--hudOffsetY=<n>]} - LIVE-tune the two
  *       player-facing overlays: flip one on/off for everyone, or re-anchor it to a named corner
  *       preset with optional pixel offsets, applied to all online players without a reconnect.
@@ -71,9 +74,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  *       survives a restart (the command says so).</li>
  *   <li>{@code preset [--presetName=<name>]} - with no name, report the active preset + the presets available in
  *       the loaded settings store. With a name, LIVE-swap the active preset (re-folds config from
- *       that preset asset over the jar {@code Default}), clears the memoized zone-difficulty floors
- *       so new spawns pick up the new numbers immediately, and refreshes both HUDs for all online
- *       players. The swap is saved to the {@code ActivePreset} key of
+ *       that preset asset over the jar {@code Default}), so new spawns pick up the new numbers
+ *       immediately, and refreshes both HUDs for all online players. The swap is saved to the {@code ActivePreset} key of
  *       {@code mods/MmoMobScaling/mob-scaling.json}, so it survives a restart (the command says so), and the
  *       same write takes the file's own {@code Pace} numbers out, which would win over the preset's.</li>
  *   <li>{@code worlds} - list the folded per-world settings rules ({@code Worlds/*.json} across jar +
@@ -166,7 +168,6 @@ public final class MobScalingCommand extends CommandBase {
                     .param("1", String.join(", ", available)));
             return;
         }
-        ZoneDifficultyResolver.get().clearAll();
         // Each HUD re-resolves the corner its own world configures (a preset moves the global one).
         ZoneDifficultyHud.refreshPositionForAllOnline();
         MobInspectorHud.refreshPositionForAllOnline();
@@ -351,7 +352,7 @@ public final class MobScalingCommand extends CommandBase {
         });
     }
 
-    /** Report the difficulty inputs at the caller's position (the tuning diagnostic). */
+    /** Report what a spawn at the caller's position rolls from (the tuning diagnostic). */
     private void inspect(@Nonnull CommandContext ctx) {
         if (!(ctx.sender() instanceof PlayerRef player)) {
             ctx.sendMessage(Message.translation("mmomobscaling.command.players_only"));
@@ -373,38 +374,53 @@ public final class MobScalingCommand extends CommandBase {
                     return;
                 }
                 MobScalingConfig cfg = MobScalingConfig.getInstance();
-                // Resolve against the per-world view so inspect reports the world's ACTUAL numbers
-                // (1.0.2: the kill-switch + baseline floor live on the view, not on hyMMO WorldRules).
+                // Resolve against the per-world view so inspect reports the world's ACTUAL numbers.
                 SpawnScalingSettings spawn = cfg.spawnSettingsFor(world);
-                int chunkX = ChunkUtil.chunkCoordinate(transform.getPosition().x);
-                int chunkZ = ChunkUtil.chunkCoordinate(transform.getPosition().z);
-                MobScalingSpawnHook.SpawnScaling scaling =
-                        MobScalingSpawnHook.resolveSpawnScaling(world, chunkX, chunkZ, spawn);
+                String land = LandResolver.get().landFor(world, transform, spawn);
 
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.header"));
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.world")
-                        .param("floor", spawn.getDifficultyFloor())
                         .param("enabled", cfg.isEnabled() && spawn.isWorldScalingEnabled()));
-                // The layered floor breakdown: native zone (or a dash where there is none), the
-                // mapping-layer base, and the distance-from-spawn escalation riding on it.
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.zone")
-                        .param("zone", scaling.zoneName().isEmpty() ? "-" : scaling.zoneName())
-                        .param("base", scaling.baseFloor())
-                        .param("bonus", scaling.escalationBonus())
-                        .param("floor", scaling.difficulty()));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.distance")
-                        .param("distance", scaling.distanceFromSpawn()));
+                        .param("land", land.isEmpty()
+                                ? Message.translation("mmomobscaling.command.inspect.no_land")
+                                : NativeNames.zoneNameMsg(land)));
                 // How strong a plain mob of this world is; a rarity's and a variant's Step multiply on top.
                 Pace pace = spawn.pace();
                 player.sendMessage(Message.translation("mmomobscaling.command.inspect.pace")
                         .param("health", pace.health())
                         .param("damage", pace.damage()));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance")
-                        .param("chance", scaling.raritySpawnChance()));
+                sendSpecials(player, spawn, land);
             } catch (Throwable t) {
                 safeWarn("inspect failed: " + t);
             }
         });
+    }
+
+    /** The chance a mob is special here and each tier's share of the special ones, or that they are off here. */
+    private static void sendSpecials(@Nonnull PlayerRef player, @Nonnull SpawnScalingSettings spawn,
+            @Nonnull String land) {
+        if (!spawn.specials()) {
+            player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance_off"));
+            return;
+        }
+        LandTable table = LandConfig.getInstance().tableFor(land, spawn);
+        player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance")
+                .param("chance", percent(table.specialChance())));
+        List<Rarity> rolled = Rosters.rarity().ladder().stream()
+                .filter(tier -> table.shareOf(tier.id()) > 0.0 && spawn.isRarityAllowed(tier.id()))
+                .toList();
+        double total = rolled.stream().mapToDouble(tier -> table.shareOf(tier.id())).sum();
+        for (Rarity tier : rolled) {
+            player.sendMessage(Message.translation("mmomobscaling.command.inspect.tier")
+                    .param("tier", Message.translation(MobScalingTextUtil.rarityNameKey(tier)))
+                    .param("share", percent(table.shareOf(tier.id()) / total)));
+        }
+    }
+
+    /** A share of one as a percentage, to one decimal: the client writes the number. */
+    private static double percent(double share) {
+        return Math.round(share * 1000.0) / 10.0;
     }
 
     private static void safeInfo(@Nonnull String message) {

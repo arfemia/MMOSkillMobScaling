@@ -39,16 +39,11 @@ affix.rallying.desc = Pousse un cri de guerre qui jette lui-même et les créatu
 name.decorated = {base} {rarity}
 name.variant_decorated = {variant} {inner}
 
-command.desc = Outils d'administration de la mise à l'échelle des créatures : purger les résidus, inspecter la difficulté locale, régler les superpositions HUD.
-command.arg.sub = Sous-commande : purge retire les résidus de mise à l'échelle des créatures chargées ; inspect affiche les valeurs de difficulté à votre position ; hud règle les superpositions ; preset bascule vers le préréglage actif ; worlds liste les fichiers de paramètres par monde ; ui ouvre la page de configuration d'administration.
 command.usage = Utilisation : /mobscaling <purge|inspect|hud|preset|worlds|ui>
 command.players_only = Cette commande doit être exécutée par un joueur.
 command.purge.start = Suppression des résidus de mise à l'échelle des créatures chargées dans ce monde...
 command.purge.done = Résidus de mise à l'échelle retirés de {count} créatures chargées.
 command.inspect.header = Mise à l'échelle des créatures à votre position :
-command.inspect.world = Plancher de difficulté du monde : {floor} (mise à l'échelle active : {enabled})
-command.inspect.zone = Zone {zone} : plancher de base {base}, bonus de distance +{bonus}, plancher effectif {floor}
-command.inspect.chance = Chance de rareté à l'apparition : {chance}
 
 command.hud.usage = Utilisation : /mobscaling hud <zone|inspector> <on|off|POSITION> [offsetX] [offsetY]. Positions : TOP_LEFT, TOP_CENTER, TOP_RIGHT, CENTER_LEFT, CENTER, CENTER_RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT.
 command.hud.enabled = HUD activé pour tous les joueurs : {target}
@@ -85,7 +80,6 @@ ui.tab.global = Global
 ui.tab.zone_hud = HUD de zone
 ui.tab.inspector = Inspecteur
 ui.tab.worlds = Mondes
-ui.tab.floors = Planchers
 
 ui.toggle.on = ON
 ui.toggle.off = OFF
@@ -100,19 +94,6 @@ ui.button.remove = Supprimer
 ui.global.enabled = Mise à l'échelle activée
 ui.global.enabled_note = Prend effet au redémarrage (le mod enregistre ses systèmes au démarrage).
 ui.global.preset = Préréglage actif
-ui.global.rarity = Probabilité d'apparition de rareté
-ui.global.difficulty_header = Difficulté
-ui.global.floor = Plancher de difficulté de base
-ui.global.min_cap = Difficulté minimale
-ui.global.max_cap = Difficulté maximale
-ui.global.esc_header = Escalade de rareté et distance
-ui.global.esc_enabled = Escalade activée
-ui.global.esc_origin_x = Origine X (blocs)
-ui.global.esc_origin_z = Origine Z (blocs)
-ui.global.esc_start = Distance de départ (blocs)
-ui.global.esc_blocks = Blocs par point
-ui.global.esc_max_bonus = Bonus maximum
-ui.global.esc_rarity = Rareté par point
 ui.global.party_header = Taille du groupe
 ui.global.party_enabled = Échelle selon le groupe
 ui.global.party_radius = Rayon du groupe (blocs)
@@ -123,8 +104,6 @@ ui.global.party_boss_per_player = Santé du boss par joueur en plus
 ui.global.party_boss_most = Joueurs maximum comptés pour un boss
 ui.global.party_skip_groups = Groupes qui s'adaptent seuls
 
-ui.number = {n}
-
 # Shared HUD tab rows.
 ui.hud.position = Position
 ui.hud.offset_x = Décalage X
@@ -133,7 +112,6 @@ ui.hud.offset_y = Décalage Y
 # Zone HUD tab.
 ui.zone.enabled = HUD de zone activé
 ui.zone.show_location = Afficher le nom de l'emplacement
-ui.zone.zone_name_prefix = Préfixe de clé de nom de zone
 ui.zone.biome_name_prefix = Préfixe de clé de nom de biome
 
 # Inspector HUD tab.
@@ -154,8 +132,6 @@ ui.world.gameplay_configs = Configurations de jeu
 ui.world.exclude_match = Exclure des mondes
 ui.world.enabled = Mise à l'échelle dans ce monde
 ui.world.tuning_header = Réglage
-ui.world.floor = Plancher de difficulté de base
-ui.world.rarity = Probabilité de rareté
 ui.world.pool_header = Pool d'apparition
 ui.world.pool_rarities_allow = Raretés autorisées
 ui.world.pool_rarities_deny = Raretés interdites
@@ -168,20 +144,8 @@ ui.world.pool_extra_slots = Emplacements d'affix supplémentaires
 ui.world.zone_hud_header = HUD de zone
 ui.world.inspector_hud_header = HUD inspecteur
 ui.world.inherits = Hérité de : {value}
-ui.world.inherits_spawn = le point de génération du monde
 ui.world.inherits_all = (tous)
 ui.world.inherits_none = (aucun)
-ui.floor.empty = Aucun plancher de zone ou de biome n'est encore chargé.
-ui.floor.editor_header = Ajouter / modifier un plancher
-ui.floor.new = Nouveau plancher
-ui.floor.id = Nom de fichier
-ui.floor.type = S'applique à
-ui.floor.type_zone = Zone
-ui.floor.type_biome = Biome
-ui.floor.type_inherit = Hériter
-ui.floor.target = Nom de zone ou de biome
-ui.floor.value = Difficulté plancher
-ui.floor.row_sub = {type} {target}, plancher {floor}
 
 # ============================================================================
 # Inline setting hints (round-2 admin-UX hardening). ONE qualitative sentence each, no digits.
@@ -189,15 +153,6 @@ ui.floor.row_sub = {type} {target}, plancher {floor}
 
 # Global tab.
 ui.hint.enabled = Interrupteur maître des systèmes de mise à l'échelle. Le désactiver supprime tous les effets de mise à l'échelle au redémarrage.
-ui.hint.min_cap = La difficulté effective minimale qu'une créature peut jamais atteindre, après tous les bonus appliqués.
-ui.hint.max_cap = La difficulté effective maximale qu'une créature peut jamais atteindre, après tous les bonus appliqués.
-ui.hint.rarity = Probabilité qu'une créature hostile soit générée en rareté ou supérieure au lieu de normal.
-ui.hint.esc_enabled = Si la difficulté augmente à mesure qu'un joueur s'éloigne du point de génération du monde.
-ui.hint.esc_origin_x = La coordonnée X en blocs depuis laquelle l'escalade de distance est mesurée. Laissez vide pour mesurer depuis le point de génération du monde ; le signe moins est accepté.
-ui.hint.esc_start = Distance depuis l'origine qu'un joueur peut parcourir avant que l'escalade de distance n'ajoute de la difficulté.
-ui.hint.esc_blocks = Nombre de blocs au-delà de la distance de départ qui ajoutent un point de difficulté.
-ui.hint.esc_max_bonus = Bonus de difficulté maximum que l'escalade de distance peut jamais ajouter.
-ui.hint.esc_rarity = Augmentation supplémentaire de la probabilité d'apparition rare pour chaque point d'escalade de distance.
 ui.hint.party_radius = À quelle distance du monstre un joueur compte dans son groupe ; un joueur tout au bord compte.
 ui.hint.party_two = Le multiplicateur de santé du monstre quand exactement deux joueurs sont près de lui.
 ui.hint.party_three = Le multiplicateur de santé du monstre quand exactement trois joueurs sont près de lui.
@@ -210,7 +165,6 @@ ui.hint.party_skip_groups = Groupes de PNJ dont les membres grandissent déjà s
 ui.hint.hud_position = Coin de l'écran auquel la superposition s'ancre.
 ui.hint.hud_offset_x = Ajustement fin en pixels depuis le bord horizontal ancré.
 ui.hint.hud_offset_y = Ajustement fin en pixels depuis le bord vertical ancré.
-ui.hint.zone_name_prefix = Préfixe de clé de langue utilisé pour rechercher un nom convivial pour la zone actuelle.
 ui.hint.biome_name_prefix = Préfixe de clé de langue utilisé pour rechercher un nom convivial pour le biome actuel. Le jeu de base ne nomme aucun biome : laissez-le vide pour que le biome n'apparaisse pas sur la superposition, ou définissez-le et ajoutez une clé pour chaque biome.
 
 # Inspector HUD tab.
@@ -225,7 +179,6 @@ ui.hint.world_parent = Autre fichier de monde dont hériter les paramètres avan
 ui.hint.world_gameplay_configs = Clés de configuration de jeu auxquelles ce fichier s'applique, séparées par des virgules. La seule prise stable sur un monde d'instance, dont le nom change à chaque création.
 ui.hint.world_exclude_match = Noms ou motifs de mondes auxquels ce fichier ne doit jamais s'appliquer, séparés par des virgules, même quand une correspondance ci-dessus les attraperait.
 ui.hint.w_enabled = Si la mise à l'échelle des créatures s'exécute du tout dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
-ui.hint.w_esc_enabled = Si l'escalade de distance s'applique dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
 ui.hint.w_party_enabled = Si les monstres deviennent plus coriaces pour les joueurs qui les entourent dans ce monde. Désactivez-le là où le monde amène déjà plus d'ennemis pour un groupe plus grand. Héritage suit le fichier parent, puis le paramètre global.
 ui.hint.pool_rarities_allow = Niveaux de rareté autorisés à être générés ici; laissez vide pour autoriser tous les niveaux.
 ui.hint.pool_rarities_deny = Niveaux de rareté interdits à la génération ici; l'interdiction l'emporte toujours.
@@ -237,10 +190,6 @@ ui.hint.pool_affixes_deny = Affixes interdits à la génération ici; l'interdic
 ui.hint.pool_extra_slots = Emplacements d'affix supplémentaires accordés en plus de ce que la rareté et la variante autorisent déjà.
 ui.hint.w_inspector_hud = Si la superposition d'inspecteur de créature est autorisée à s'afficher dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
 ui.hint.w_insp_portrait = Si la carte d'inspection affiche le portrait de la cible dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
-ui.hint.floor_id = Le fichier sous lequel ce plancher est enregistré dans mods/MmoMobScaling/difficulty. Nommez-le comme une correspondance fournie pour la réajuster ; laissez-le vide pour le nommer d'après la zone ou le biome.
-ui.hint.floor_type = Si le nom ci-dessous est une zone ou un biome. Hériter garde la réponse de la correspondance fournie.
-ui.hint.floor_target = Le nom de zone ou de biome propre au jeu, comme Zone2_Tier1 ou Ocean1. Un nom de famille comme Zone2 couvre chaque sous-zone Zone2_, et * couvre ce que les autres correspondances manquent.
-ui.hint.floor_value = La difficulté dont part une apparition à cet endroit. L'escalade selon la distance s'ajoute par-dessus, puis le minimum et le maximum la bornent.
 
 # Status line.
 ui.status.saved = Enregistré.
@@ -249,19 +198,11 @@ ui.status.world_deleted = Fichier de monde supprimé. Un fichier fourni portant 
 ui.status.invalid_parent = Choisissez un autre fichier comme parent (un fichier ne peut pas hériter de lui-même).
 ui.status.save_failed = Impossible d'écrire le fichier de monde.
 ui.status.invalid_field = Entrez une valeur valide pour {field}. Les nombres doivent être 0 ou supérieur, les chances doivent être entre 0 et 1, et les champs numéro entier doivent être un entier.
-ui.status.invalid_origin = Entrez une coordonnée de bloc pour {field}, avec un signe moins si besoin, ou laissez le champ vide pour mesurer depuis le point de génération du monde.
-ui.status.invalid_caps = Le maximum doit être au moins le minimum.
 ui.status.unknown_preset = Préréglage inconnu.
 ui.status.id_or_match_required = Entrez d'abord un nom de fichier, un motif de monde ou une clé de configuration de jeu.
-ui.status.floor_deleted = Fichier de plancher supprimé. La correspondance fournie s'applique de nouveau.
-ui.status.floor_incomplete = Un nouveau plancher a besoin des trois : à quoi il s'applique, le nom de zone ou de biome, et le plancher.
-ui.status.floor_id_required = Entrez d'abord un nom de fichier ou un nom de zone ou de biome.
-ui.status.floor_save_failed = Impossible d'écrire le fichier de plancher.
-ui.status.floor_delete_failed = Impossible de supprimer le fichier de plancher.
 ui.owner.section = Mise à l'échelle des créatures
 form.cries.weight = Poids
 form.cries.weight.hint = À quelle fréquence cet affixe est tiré pour un emplacement face aux autres affixes qui peuvent l'y prendre. Zéro ne le tire jamais.
-form.cries.min_difficulty = Difficulté minimale
 form.cries.heading.cry = Le cri de guerre
 form.cries.windup = Avertissement (secondes)
 form.cries.windup.hint = Combien de temps le monstre reste là à crier avant que le bonus tombe : le temps dont disposent les joueurs pour reculer ou frapper les premiers.
@@ -306,10 +247,6 @@ form.affix.icon_texture.hint = Un chemin de texture dessiné comme son icône qu
 form.affix.kind.stat = Statistique
 form.affix.kind.behavioral = Comportemental
 form.affix.kind.hybrid = Hybride
-form.rarity.weight = Poids
-form.rarity.weight.hint = À quelle fréquence ce palier est tiré face aux autres paliers ouverts à un monstre. Zéro ne le tire jamais.
-form.rarity.min_difficulty = Difficulté minimale
-form.rarity.heading.roll = Fréquence du tirage
 form.rarity.loot_mult = Passes de butin
 form.rarity.loot_mult.hint = Combien de fois le butin de mort du palier est tiré : la partie entière est certaine, le reste est une chance d'une passe de plus.
 form.rarity.affix_slots = Emplacements d'affixe
@@ -341,11 +278,8 @@ form.rarity.fam_force_roles.hint = Noms de rôle de monstres qui reçoivent touj
 form.rarity.heading.families = Sur quels monstres il peut tomber
 form.rarity.note.families = Des listes vides signifient aucune limite. Forcer l'emporte sur interdire, et interdire sur autoriser.
 form.rarity.title = Raretés
-form.rarity.desc = Les paliers de monstres spéciaux : à quelle fréquence chacun est tiré, sa puissance, combien d'affixes il porte, son apparence et sur quels monstres il peut tomber.
 form.variant.chance = Chance
 form.variant.chance.hint = La chance qu'une apparition éligible devienne cette variante, de nulle à certaine. Zéro ne la tire jamais.
-form.variant.min_difficulty = Difficulté minimale
-form.variant.min_difficulty.hint = La difficulté la plus basse à laquelle cette variante peut être tirée.
 form.variant.rarities = Se superpose à ces paliers
 form.variant.rarities.hint = Les paliers de rareté sur lesquels elle peut se superposer, séparés par des virgules. Une étoile autorise tout palier, monstre ordinaire compris.
 form.variant.heading.roll = Fréquence du tirage
@@ -410,8 +344,6 @@ form.ability.ability_id.hint = L'id d'une capacité que le monstre lance. Rempli
 form.ability.native_chain = Enchaînement d'attaque
 form.ability.native_chain.hint = L'id d'un enchaînement d'attaque natif que le monstre prend à la place de son attaque habituelle. Remplissez ceci ou l'id de capacité, jamais les deux.
 form.ability.heading.when = Quand il se déclenche
-form.ability.min_difficulty = Difficulté minimale
-form.ability.min_difficulty.hint = La difficulté la plus basse dont un monstre a besoin pour que cette capacité s'arme.
 form.ability.rarities = Paliers
 form.ability.rarities.hint = Les paliers sur lesquels elle se déclenche, séparés par des virgules. Vide : tout palier, monstre ordinaire compris.
 form.ability.scope = Quels monstres

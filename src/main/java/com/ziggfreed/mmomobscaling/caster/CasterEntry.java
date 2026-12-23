@@ -32,7 +32,6 @@ public record CasterEntry(
         @Nonnull Kind kind,
         @Nullable String abilityId,
         @Nullable String nativeChain,
-        double minDifficulty,
         @Nonnull List<String> rarities,
         @Nonnull Scope scope,
         boolean scopeUnknown,
@@ -47,9 +46,9 @@ public record CasterEntry(
 
     /** An entry whose scope was read, so {@link #scopeRaw} has nothing to keep. */
     public CasterEntry(@Nonnull Kind kind, @Nullable String abilityId, @Nullable String nativeChain,
-            double minDifficulty, @Nonnull List<String> rarities, @Nonnull Scope scope, boolean scopeUnknown,
+            @Nonnull List<String> rarities, @Nonnull Scope scope, boolean scopeUnknown,
             long cadenceMs, long jitterMs, @Nullable Windup windup) {
-        this(kind, abilityId, nativeChain, minDifficulty, rarities, scope, scopeUnknown, cadenceMs, jitterMs, windup,
+        this(kind, abilityId, nativeChain, rarities, scope, scopeUnknown, cadenceMs, jitterMs, windup,
                 null);
     }
 
@@ -122,13 +121,11 @@ public record CasterEntry(
     }
 
     /**
-     * The full per-mob eligibility gate: the mob's scaled difficulty clears {@link #minDifficulty},
-     * its rolled rarity id is allowed, and its classification {@code scope} byte satisfies
+     * The full per-mob eligibility gate: the mob's rolled rarity id is allowed, and its classification {@code scope} byte satisfies
      * {@link #scope}. Pure; called once per candidate mob at arm time.
      */
-    public boolean isEligible(float difficulty, @Nonnull String rarityId, byte scopeByte) {
+    public boolean isEligible(@Nonnull String rarityId, byte scopeByte) {
         return kind != Kind.INVALID
-                && difficulty >= minDifficulty
                 && allowsRarity(rarityId)
                 && scope.matches(scopeByte);
     }

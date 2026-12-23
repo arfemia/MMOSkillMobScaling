@@ -16,7 +16,7 @@ import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 
 /**
  * The per-world form's round trip for a TEXT leaf whose empty string is a value: a world file that
- * deliberately authors an empty zone or biome name-key prefix keeps it across a Save, while a blank
+ * deliberately authors an empty biome name-key prefix keeps it across a Save, while a blank
  * field over an authored NON-empty prefix (or over nothing) still means inherit.
  */
 class WorldFormLeavesTest {
@@ -25,59 +25,61 @@ class WorldFormLeavesTest {
         return WorldSettings.CODEC.decodeJson(RawJsonReader.fromJsonString(json), new ExtraInfo());
     }
 
-    /** What {@code SettingsForm.collectLeaves(true)} hands over for the two prefix fields left blank. */
-    private static Map<String, Object> blankPrefixes() {
+    /** What {@code SettingsForm.collectLeaves(true)} hands over for the prefix field left blank. */
+    private static Map<String, Object> blankPrefix() {
         Map<String, Object> leaves = new LinkedHashMap<>();
-        leaves.put(WorldFormLeaves.ZONE_PREFIX_LEAF, null);
         leaves.put(WorldFormLeaves.BIOME_PREFIX_LEAF, null);
-        leaves.put("Difficulty.Floor", 45.0);
+        leaves.put("SpecialChance", 0.45);
         return leaves;
     }
 
     @Test
     void anAuthoredEmptyPrefixSurvivesASaveWithTheFieldLeftBlank() throws Exception {
         WorldSettings file = authored("{ \"Where\": { \"Match\": [\"a_*\"] },"
-                + " \"ZoneHud\": { \"ZoneNameKeyPrefix\": \"\", \"BiomeNameKeyPrefix\": \"my.biome.\" } }");
-        Map<String, Object> leaves = blankPrefixes();
+                + " \"ZoneHud\": { \"BiomeNameKeyPrefix\": \"\" } }");
+        Map<String, Object> leaves = blankPrefix();
         WorldFormLeaves.keepAuthoredEmptyText(leaves, file);
-        assertEquals("", leaves.get(WorldFormLeaves.ZONE_PREFIX_LEAF),
-                "the authored empty zone prefix is written back as the empty string, not removed");
-        assertTrue(leaves.containsKey(WorldFormLeaves.BIOME_PREFIX_LEAF));
-        assertNull(leaves.get(WorldFormLeaves.BIOME_PREFIX_LEAF),
-                "a blank over an authored NON-empty biome prefix still means inherit (the leaf is removed)");
-        assertEquals(45.0, leaves.get("Difficulty.Floor"), "every other leaf is untouched");
+        assertEquals("", leaves.get(WorldFormLeaves.BIOME_PREFIX_LEAF),
+                "the authored empty prefix is written back as the empty string, not removed");
+        assertEquals(0.45, leaves.get("SpecialChance"), "every other leaf is untouched");
+
+        Map<String, Object> overWords = blankPrefix();
+        WorldFormLeaves.keepAuthoredEmptyText(overWords,
+                authored("{ \"ZoneHud\": { \"BiomeNameKeyPrefix\": \"my.biome.\" } }"));
+        assertTrue(overWords.containsKey(WorldFormLeaves.BIOME_PREFIX_LEAF));
+        assertNull(overWords.get(WorldFormLeaves.BIOME_PREFIX_LEAF),
+                "a blank over an authored NON-empty prefix still means inherit (the leaf is removed)");
     }
 
     @Test
     void aTypedPrefixIsNeverOverridden() throws Exception {
-        WorldSettings file = authored("{ \"ZoneHud\": { \"ZoneNameKeyPrefix\": \"\" } }");
+        WorldSettings file = authored("{ \"ZoneHud\": { \"BiomeNameKeyPrefix\": \"\" } }");
         Map<String, Object> leaves = new LinkedHashMap<>();
-        leaves.put(WorldFormLeaves.ZONE_PREFIX_LEAF, "server.map.region.");
+        leaves.put(WorldFormLeaves.BIOME_PREFIX_LEAF, "my.biome.");
         WorldFormLeaves.keepAuthoredEmptyText(leaves, file);
-        assertEquals("server.map.region.", leaves.get(WorldFormLeaves.ZONE_PREFIX_LEAF),
+        assertEquals("my.biome.", leaves.get(WorldFormLeaves.BIOME_PREFIX_LEAF),
                 "a value the admin typed wins over the file");
     }
 
     @Test
     void nothingAuthoredMeansBlankStaysInherit() throws Exception {
-        Map<String, Object> fresh = blankPrefixes();
+        Map<String, Object> fresh = blankPrefix();
         WorldFormLeaves.keepAuthoredEmptyText(fresh, null);
-        assertNull(fresh.get(WorldFormLeaves.ZONE_PREFIX_LEAF), "a brand-new file has nothing to keep");
+        assertNull(fresh.get(WorldFormLeaves.BIOME_PREFIX_LEAF), "a brand-new file has nothing to keep");
 
-        WorldSettings noHud = authored("{ \"Where\": { \"Match\": [\"b_*\"] }, \"Difficulty\": { \"Floor\": 3.0 } }");
-        Map<String, Object> leaves = blankPrefixes();
+        WorldSettings noHud = authored("{ \"Where\": { \"Match\": [\"b_*\"] }, \"SpecialChance\": 0.3 }");
+        Map<String, Object> leaves = blankPrefix();
         WorldFormLeaves.keepAuthoredEmptyText(leaves, noHud);
-        assertNull(leaves.get(WorldFormLeaves.ZONE_PREFIX_LEAF), "no ZoneHud group authored: inherit");
-        assertNull(leaves.get(WorldFormLeaves.BIOME_PREFIX_LEAF));
+        assertNull(leaves.get(WorldFormLeaves.BIOME_PREFIX_LEAF), "no ZoneHud group authored: inherit");
     }
 
     @Test
     void aFieldTheFormDidNotCollectIsNotInvented() throws Exception {
-        WorldSettings file = authored("{ \"ZoneHud\": { \"ZoneNameKeyPrefix\": \"\" } }");
+        WorldSettings file = authored("{ \"ZoneHud\": { \"BiomeNameKeyPrefix\": \"\" } }");
         Map<String, Object> leaves = new LinkedHashMap<>();
-        leaves.put("Difficulty.Floor", 1.0);
+        leaves.put("SpecialChance", 1.0);
         WorldFormLeaves.keepAuthoredEmptyText(leaves, file);
-        assertFalse(leaves.containsKey(WorldFormLeaves.ZONE_PREFIX_LEAF),
+        assertFalse(leaves.containsKey(WorldFormLeaves.BIOME_PREFIX_LEAF),
                 "only a leaf the form collected as blank is reconciled");
     }
 }

@@ -14,14 +14,13 @@ import com.ziggfreed.common.util.SplitMix64;
 /**
  * The rollable variant pool, prepared once at asset load and rolled at spawn - the SECOND (overlay) axis
  * beside {@link com.ziggfreed.mmomobscaling.rarity.RarityRoster}. Built from the folded {@link Variant} set
- * (dropping non-rollable {@code Chance <= 0}), sorted ascending by {@code minDifficulty} then id (a total,
- * content-determined order, so the roll is a pure function of the asset SET).
+ * (dropping non-rollable {@code Chance <= 0}), sorted by id (a content-determined order, so the roll is a pure
+ * function of the asset SET).
  *
  * <p>The roll is a SINGLE deterministic draw whose outcome the eligible variants' ABSOLUTE chances partition:
  * an eligible variant occupies its {@code chance} slice of {@code [0,1)}, and the leftover {@code 1 - sum} is
- * "no variant" (so at most one variant lands, per the design). Eligibility = {@code minDifficulty <=
- * effDifficulty} AND the per-mob family gate. Consuming exactly one draw (regardless of how many variants are
- * eligible) keeps the seed-&gt;result mapping stable, so a chunk reload re-rolls the same variant. Authors
+ * "no variant" (so at most one variant lands, per the design). Eligibility = the base rarity it allows AND the per-mob family
+ * gate. Consuming exactly one draw (regardless of how many variants there are or are eligible) keeps the seed-&gt;result mapping stable, so a chunk reload re-rolls the same variant. Authors
  * should keep the chances of co-occurring variants summing to at most 1.0 (a larger sum saturates: the tail
  * variants and the no-variant outcome get squeezed).
  */
@@ -42,27 +41,25 @@ public final class VariantRoster {
                 list.add(v);
             }
         }
-        list.sort(Comparator.comparingDouble(Variant::minDifficulty).thenComparing(Variant::id));
+        list.sort(Comparator.comparing(Variant::id));
         return new VariantRoster(list.toArray(new Variant[0]));
     }
 
     /**
-     * Roll at most one variant for a mob at {@code effDifficulty} whose base rarity is {@code baseRarityId},
-     * with a neutral (1.0) chance scale. Retained for callers/tests without a per-world scale; the spawn hook
-     * uses {@link #pick(double, String, double, SplitMix64, Predicate)}.
+     * Roll at most one variant for a mob whose base rarity is {@code baseRarityId}, with a neutral (1.0) chance scale. Retained for callers/tests without a per-world scale; the spawn hook
+     * uses {@link #pick(String, double, SplitMix64, Predicate)}.
      */
     @Nullable
-    public Variant pick(double effDifficulty, @Nonnull String baseRarityId, @Nonnull SplitMix64 rng,
+    public Variant pick(@Nonnull String baseRarityId, @Nonnull SplitMix64 rng,
             @Nonnull Predicate<Variant> familyEligible) {
-        return pick(effDifficulty, baseRarityId, 1.0, rng, familyEligible);
+        return pick(baseRarityId, 1.0, rng, familyEligible);
     }
 
     /**
-     * Roll at most one variant for a mob at {@code effDifficulty} whose base rarity is {@code baseRarityId}.
+     * Roll at most one variant for a mob whose base rarity is {@code baseRarityId}.
      * Returns {@code null} for NO variant (the common case): no variant is eligible, or the single draw landed
      * in the leftover "no variant" slice.
      *
-     * @param effDifficulty  the resolved effective difficulty (gates which variants are eligible)
      * @param baseRarityId   the rolled base rarity id ({@code ""} for a plain mob), for the requires-rarity gate
      * @param chanceScale    per-world multiplier on every eligible variant's absolute chance (1.0.2
      *                       {@code Pool.Variants.ChanceMultiplier}; clamped {@code >= 0}, applied inside the
@@ -73,21 +70,18 @@ public final class VariantRoster {
      *                       allow/deny): {@code true} = this variant may apply to this mob
      */
     @Nullable
-    public Variant pick(double effDifficulty, @Nonnull String baseRarityId, double chanceScale,
+    public Variant pick(@Nonnull String baseRarityId, double chanceScale,
             @Nonnull SplitMix64 rng, @Nonnull Predicate<Variant> familyEligible) {
-        if (entries.length == 0) {
-            return null;
-        }
         double scale = Math.max(0.0, chanceScale);
-        // Draw ONCE up front (before any eligibility branching) so the draw count is a constant - the mob's
-        // seed maps to the same variant across reloads regardless of content/eligibility changes elsewhere.
+        // Draw ONCE up front (before any eligibility branching, an empty roster included) so the draw count is a
+        // constant - the affixes after it read the same numbers off the mob's seed whatever content is loaded.
         double u = rng.nextDouble();
         if (scale <= 0.0) {
             return null; // world scaled variants out entirely (the draw is still consumed, above)
         }
         double acc = 0.0;
         for (Variant v : entries) {
-            if (v.minDifficulty() > effDifficulty || !v.allowsRarity(baseRarityId) || !familyEligible.test(v)) {
+            if (!v.allowsRarity(baseRarityId) || !familyEligible.test(v)) {
                 continue;
             }
             acc += v.chance() * scale;

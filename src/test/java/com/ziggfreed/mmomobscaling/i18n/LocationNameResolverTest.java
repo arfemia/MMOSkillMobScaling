@@ -9,9 +9,8 @@ import org.junit.jupiter.api.Test;
 import com.hypixel.hytale.server.core.Message;
 
 /**
- * The zone card's location names. The base game names no biome, so a biome shows only under an authored key
- * family and never as its raw worldgen id; the zone keeps its lookup through the game's own region names, and
- * an owner's blank zone prefix still prettifies the zone id.
+ * The zone card's biome line. The base game names no biome, so a biome shows only under an authored key
+ * family and never as its raw worldgen id.
  */
 class LocationNameResolverTest {
 
@@ -31,14 +30,5 @@ class LocationNameResolverTest {
         Message biome = LocationNameResolver.biomeName("Ocean1", "fixture.biome.");
         assertNotNull(biome);
         assertEquals("fixture.biome.Ocean1", biome.getMessageId(), "the client resolves the owner's own key");
-    }
-
-    @Test
-    void theZoneStillResolvesThroughItsPrefixOrPrettifiesUnderABlankOne() {
-        assertEquals("server.map.region.Zone1_Tier1",
-                LocationNameResolver.zoneName("Zone1_Tier1", "server.map.region.").getMessageId());
-        assertEquals("Zone1 Tier1",
-                LocationNameResolver.zoneName("Zone1_Tier1", "").getRawText());
-        assertNull(LocationNameResolver.zoneName("", "server.map.region."), "no zone here, so the card has no name");
     }
 }

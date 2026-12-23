@@ -37,7 +37,6 @@ public record Variant(
         @Nonnull String id,
         @Nonnull String displayNameKey,
         double chance,
-        double minDifficulty,
         @Nonnull Step step,
         double lootMult,
         int affixSlots,
@@ -61,10 +60,10 @@ public record Variant(
      * death loot (defaults: any base rarity, no aura, white, {@link FamilyFilter#ALLOW_ALL}, no
      * {@link #loot}).
      */
-    public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance, double minDifficulty,
+    public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance,
             @Nonnull Step step, double lootMult,
             int affixSlots, @Nonnull List<String> allowedAffixes) {
-        this(id, displayNameKey, chance, minDifficulty, step, lootMult,
+        this(id, displayNameKey, chance, step, lootMult,
                 affixSlots, allowedAffixes, List.of("*"), null, "", FamilyFilter.ALLOW_ALL, null);
     }
 
@@ -72,11 +71,11 @@ public record Variant(
      * Convenience constructor with a display colour + family filter but no requires-rarity gate / aura /
      * death loot (any base rarity, no aura, no {@link #loot}).
      */
-    public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance, double minDifficulty,
+    public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance,
             @Nonnull Step step, double lootMult,
             int affixSlots, @Nonnull List<String> allowedAffixes, @Nonnull String nameColor,
             @Nonnull FamilyFilter familyFilter) {
-        this(id, displayNameKey, chance, minDifficulty, step, lootMult,
+        this(id, displayNameKey, chance, step, lootMult,
                 affixSlots, allowedAffixes, List.of("*"), null, nameColor, familyFilter, null);
     }
 
@@ -84,11 +83,11 @@ public record Variant(
      * Convenience constructor with the full requires-rarity gate / aura / display colour / family filter
      * but no death loot ({@link #loot} = none).
      */
-    public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance, double minDifficulty,
+    public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance,
             @Nonnull Step step, double lootMult,
             int affixSlots, @Nonnull List<String> allowedAffixes, @Nonnull List<String> allowedRarities,
             @Nullable String auraEffectId, @Nonnull String nameColor, @Nonnull FamilyFilter familyFilter) {
-        this(id, displayNameKey, chance, minDifficulty, step, lootMult,
+        this(id, displayNameKey, chance, step, lootMult,
                 affixSlots, allowedAffixes, allowedRarities, auraEffectId, nameColor,
                 familyFilter, null);
     }

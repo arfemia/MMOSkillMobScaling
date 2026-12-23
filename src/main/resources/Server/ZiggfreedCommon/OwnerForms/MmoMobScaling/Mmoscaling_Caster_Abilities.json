@@ -1,5 +1,5 @@
 {
-  "$Comment": "Mob Scaling's Caster Abilities screen on the owner menu (/zigadmin): one row per ability in a caster roster's list, named by the roster and its place (Demo_Boss_Caster_01 is its first ability). Each opens which ability or native attack chain it arms, the least difficulty, the rarities and scope it fires on, how often it casts and its wind-up. The list is saved whole into mods/MmoMobScaling/casters.json under the roster's id, so after the first change the roster's abilities are yours and no longer follow the packs. An ability the packs ship is reset, never removed; one you added is removed. An ability that names both an ability id and a chain, or neither, is refused. Every word is a key of mmomobscaling.lang.",
+  "$Comment": "Mob Scaling's Caster Abilities screen on the owner menu (/zigadmin): one row per ability in a caster roster's list, named by the roster and its place (Demo_Boss_Caster_01 is its first ability). Each opens which ability or native attack chain it arms, the rarities and scope it fires on, how often it casts and its wind-up. The list is saved whole into mods/MmoMobScaling/casters.json under the roster's id, so after the first change the roster's abilities are yours and no longer follow the packs. An ability the packs ship is reset, never removed; one you added is removed. An ability that names both an ability id and a chain, or neither, is refused. Every word is a key of mmomobscaling.lang.",
   "Title": "mmomobscaling.form.caster_abilities.title",
   "Description": "mmomobscaling.form.caster_abilities.desc",
   "Icon": "Weapon_Staff_Crystal_Ice",
@@ -32,14 +32,6 @@
     {
       "Heading": "mmomobscaling.form.ability.heading.when",
       "Fields": [
-        {
-          "Path": "MinDifficulty",
-          "Kind": "Number",
-          "Label": "mmomobscaling.form.ability.min_difficulty",
-          "Hint": "mmomobscaling.form.ability.min_difficulty.hint",
-          "Min": 0,
-          "Max": 10000
-        },
         {
           "Path": "Rarities",
           "Kind": "List",

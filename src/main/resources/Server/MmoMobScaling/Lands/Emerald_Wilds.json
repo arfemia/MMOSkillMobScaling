@@ -1,0 +1,9 @@
+{
+  "$Comment": "The first land, and the one that stands in for the rest: a place in no land (a dungeon, an instance, a world another mod adds), a land with no file here and any key a land's file leaves out all read this one. SpecialChance is how many of the land's hostile monsters are special, 0 to 1, so 0.12 is 12 in 100. Tiers splits the special ones between the rarities by share, whatever the shares add up to: a rarity at 0, or left out, never appears. The file name is the game's own name for the land. Keep comments up here, since Tiers holds numbers alone. An owner changes a land in mods/MmoMobScaling/lands/<Land>.json, one key at a time; a pack's file of the same name replaces this one whole, so write both keys there. A world file can name a Land, or set its own SpecialChance or Tiers, and those win in its worlds.",
+  "SpecialChance": 0.12,
+  "Tiers": {
+    "Rare": 100.0,
+    "Epic": 0.0,
+    "Legendary": 0.0
+  }
+}

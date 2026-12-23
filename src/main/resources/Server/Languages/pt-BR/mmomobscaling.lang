@@ -39,16 +39,11 @@ affix.rallying.desc = Solta um grito de guerra que joga a si mesmo e as criatura
 name.decorated = {base} {rarity}
 name.variant_decorated = {variant} {inner}
 
-command.desc = Ferramentas de administração do escalonamento de criaturas: limpar resíduos, inspecionar a dificuldade local, ajustar as sobreposições de HUD.
-command.arg.sub = Subcomando: purge remove os resíduos de escalonamento das criaturas carregadas; inspect mostra os valores de dificuldade na sua posição; hud ajusta as sobreposições; preset alterna a predefinição ativa; worlds lista os arquivos de configuração por mundo; ui abre a página de configuração do administrador.
 command.usage = Uso: /mobscaling <purge|inspect|hud|preset|worlds|ui>
 command.players_only = Este comando só pode ser executado por um jogador.
 command.purge.start = Removendo resíduos de escalonamento das criaturas carregadas neste mundo...
 command.purge.done = Resíduos de escalonamento removidos de {count} criaturas carregadas.
 command.inspect.header = Escalonamento de criaturas na sua posição:
-command.inspect.world = Piso de dificuldade do mundo: {floor} (escalonamento ativo: {enabled})
-command.inspect.zone = Zona {zone}: piso base {base}, bônus de distância +{bonus}, piso efetivo {floor}
-command.inspect.chance = Chance de raridade ao surgir: {chance}
 
 command.preset.active = Predefinição ativa: {0}
 command.preset.available = Predefinições disponíveis: {0}
@@ -85,7 +80,6 @@ ui.tab.global = Global
 ui.tab.zone_hud = HUD de Zona
 ui.tab.inspector = Inspetor
 ui.tab.worlds = Mundos
-ui.tab.floors = Pisos
 
 ui.toggle.on = ATIVADO
 ui.toggle.off = DESATIVADO
@@ -100,19 +94,6 @@ ui.button.remove = Remover
 ui.global.enabled = Escalonamento ativado
 ui.global.enabled_note = Entra em vigor na reinicialização (o mod registra seus sistemas na inicialização).
 ui.global.preset = Predefinição ativa
-ui.global.rarity = Chance de raridade ao surgir
-ui.global.difficulty_header = Dificuldade
-ui.global.floor = Piso de dificuldade base
-ui.global.min_cap = Dificuldade mínima
-ui.global.max_cap = Dificuldade máxima
-ui.global.esc_header = Raridade e escalação de distância
-ui.global.esc_enabled = Escalação ativada
-ui.global.esc_origin_x = Origem X (blocos)
-ui.global.esc_origin_z = Origem Z (blocos)
-ui.global.esc_start = Distância inicial (blocos)
-ui.global.esc_blocks = Blocos por ponto
-ui.global.esc_max_bonus = Bônus máximo
-ui.global.esc_rarity = Raridade por ponto
 ui.global.party_header = Tamanho do grupo
 ui.global.party_enabled = Escala por grupo
 ui.global.party_radius = Raio do grupo (blocos)
@@ -123,8 +104,6 @@ ui.global.party_boss_per_player = Vida do chefe por jogador extra
 ui.global.party_boss_most = Máximo de jogadores que um chefe conta
 ui.global.party_skip_groups = Grupos que escalam sozinhos
 
-ui.number = {n}
-
 # Shared HUD tab rows.
 ui.hud.position = Posição
 ui.hud.offset_x = Deslocamento X
@@ -133,7 +112,6 @@ ui.hud.offset_y = Deslocamento Y
 # Zone HUD tab.
 ui.zone.enabled = HUD de zona ativado
 ui.zone.show_location = Mostrar nome do local
-ui.zone.zone_name_prefix = Prefixo de chave de nome de zona
 ui.zone.biome_name_prefix = Prefixo de chave de nome de bioma
 
 # Inspector HUD tab.
@@ -154,8 +132,6 @@ ui.world.gameplay_configs = Configurações de jogo
 ui.world.exclude_match = Excluir mundos
 ui.world.enabled = Escalonamento neste mundo
 ui.world.tuning_header = Ajuste
-ui.world.floor = Piso de dificuldade base
-ui.world.rarity = Chance de raridade
 ui.world.pool_header = Pool de surgimento
 ui.world.pool_rarities_allow = Raridades permitidas
 ui.world.pool_rarities_deny = Raridades negadas
@@ -168,20 +144,8 @@ ui.world.pool_extra_slots = Slots de afixo extra
 ui.world.zone_hud_header = HUD de zona
 ui.world.inspector_hud_header = HUD de inspetor
 ui.world.inherits = Herda: {value}
-ui.world.inherits_spawn = o ponto de surgimento do mundo
 ui.world.inherits_all = (todos)
 ui.world.inherits_none = (nenhum)
-ui.floor.empty = Nenhum piso de zona ou bioma carregado ainda.
-ui.floor.editor_header = Adicionar / editar piso
-ui.floor.new = Novo piso
-ui.floor.id = Nome do arquivo
-ui.floor.type = Aplica-se a
-ui.floor.type_zone = Zona
-ui.floor.type_biome = Bioma
-ui.floor.type_inherit = Herdar
-ui.floor.target = Nome da zona ou do bioma
-ui.floor.value = Dificuldade do piso
-ui.floor.row_sub = {type} {target}, piso {floor}
 
 # ============================================================================
 # Inline setting hints. ONE qualitative sentence each, no digits.
@@ -189,15 +153,6 @@ ui.floor.row_sub = {type} {target}, piso {floor}
 
 # Global tab.
 ui.hint.enabled = Chave mestre para os sistemas de escalonamento. Desativá-la remove todo efeito de escalonamento na reinicialização.
-ui.hint.min_cap = A dificuldade mínima efetiva para a qual uma criatura pode chegar após todos os bônus serem adicionados.
-ui.hint.max_cap = A dificuldade máxima efetiva para a qual uma criatura pode chegar após todos os bônus serem adicionados.
-ui.hint.rarity = A chance de uma criatura hostil surgir com raridade ou camada superior em vez de comum.
-ui.hint.esc_enabled = Se a dificuldade aumenta quanto mais longe um jogador se afasta do ponto de surgimento do mundo.
-ui.hint.esc_origin_x = A coordenada X em blocos a partir da qual a escalação de distância é medida. Deixe em branco para medir a partir do ponto de surgimento do mundo; o sinal de menos é permitido.
-ui.hint.esc_start = A distância da origem que um jogador pode viajar antes da escalação de distância começar a adicionar dificuldade.
-ui.hint.esc_blocks = Quantos blocos além da distância inicial adicionam um ponto a mais de dificuldade.
-ui.hint.esc_max_bonus = A dificuldade extra máxima que a escalação de distância pode adicionar.
-ui.hint.esc_rarity = Quanto de chance de raridade extra a escalação de distância adiciona por ponto de escalação.
 ui.hint.party_radius = A que distância do mob um jogador conta para o grupo dele; um jogador bem na borda conta.
 ui.hint.party_two = O multiplicador de vida do mob quando exatamente dois jogadores estão perto dele.
 ui.hint.party_three = O multiplicador de vida do mob quando exatamente três jogadores estão perto dele.
@@ -210,7 +165,6 @@ ui.hint.party_skip_groups = Grupos de NPCs cujos membros já crescem com o grupo
 ui.hint.hud_position = Qual canto da tela a sobreposição se ancora.
 ui.hint.hud_offset_x = Ajuste fino em pixels a partir da borda horizontal ancorada.
 ui.hint.hud_offset_y = Ajuste fino em pixels a partir da borda vertical ancorada.
-ui.hint.zone_name_prefix = O prefixo de chave de idioma usado para procurar um nome amigável para a zona atual.
 ui.hint.biome_name_prefix = O prefixo de chave de idioma usado para procurar um nome amigável para o bioma atual. O jogo base não dá nome a nenhum bioma, então deixe em branco para manter o bioma fora da sobreposição, ou defina-o e adicione uma chave para cada bioma.
 
 # Inspector HUD tab.
@@ -225,7 +179,6 @@ ui.hint.world_parent = Outro arquivo de mundo para herdar configurações antes 
 ui.hint.world_gameplay_configs = Chaves de configuração de jogo às quais este arquivo se aplica, separadas por vírgula. O único identificador estável de um mundo de instância, cujo nome muda a cada criação.
 ui.hint.world_exclude_match = Nomes ou padrões de mundo aos quais este arquivo nunca deve se aplicar, separados por vírgula, mesmo quando uma correspondência acima os pegaria.
 ui.hint.w_enabled = Se o escalonamento de criaturas é executado neste mundo. Herdar segue o arquivo pai e depois a configuração global.
-ui.hint.w_esc_enabled = Se a escalação de distância se aplica neste mundo. Herdar segue o arquivo pai e depois a configuração global.
 ui.hint.w_party_enabled = Se os mobs ficam mais duros para os jogadores perto deles neste mundo. Desligue onde o mundo já traz mais inimigos para um grupo maior. Herdar segue o arquivo pai e depois a configuração global.
 ui.hint.pool_rarities_allow = Camadas de raridade permitidas para rolar aqui; deixe em branco para permitir todas as camadas.
 ui.hint.pool_rarities_deny = Camadas de raridade proibidas de rolar aqui; negação sempre vence a permissão.
@@ -237,10 +190,6 @@ ui.hint.pool_affixes_deny = Afixos proibidos de rolar aqui; negação sempre ven
 ui.hint.pool_extra_slots = Slots de afixo extra concedidos além do que a raridade e variante já permitem.
 ui.hint.w_inspector_hud = Se a sobreposição do inspetor de criaturas é permitida aparecer neste mundo. Herdar segue o arquivo pai e depois a configuração global.
 ui.hint.w_insp_portrait = Se o cartão de inspeção mostra o retrato do alvo neste mundo. Herdar segue o arquivo pai e depois a configuração global.
-ui.hint.floor_id = O arquivo sob o qual este piso é salvo em mods/MmoMobScaling/difficulty. Nomeie-o como um mapeamento incluído para reajustá-lo; deixe em branco para nomeá-lo pela zona ou pelo bioma.
-ui.hint.floor_type = Se o nome abaixo é uma zona ou um bioma. Herdar mantém a resposta do mapeamento incluído.
-ui.hint.floor_target = O nome de zona ou bioma do próprio jogo, como Zone2_Tier1 ou Ocean1. Um nome de família como Zone2 cobre cada subzona Zone2_, e * cobre o que os outros mapeamentos deixam passar.
-ui.hint.floor_value = A dificuldade de onde um surgimento parte ali. A escalada por distância soma por cima, e então o mínimo e o máximo a limitam.
 
 # Status line.
 ui.status.saved = Salvo.
@@ -249,19 +198,11 @@ ui.status.world_deleted = Arquivo do mundo removido. Um arquivo padrão com o me
 ui.status.invalid_parent = Informe um arquivo diferente como pai (um arquivo não pode herdar de si mesmo).
 ui.status.save_failed = Não foi possível gravar o arquivo do mundo.
 ui.status.invalid_field = Informe um valor válido para {field}. Números devem ser 0 ou superior, chances devem estar entre 0 e 1, e campos de números inteiros devem ser um número inteiro.
-ui.status.invalid_origin = Informe uma coordenada de bloco para {field}, com sinal de menos se precisar, ou deixe em branco para medir a partir do ponto de surgimento do mundo.
-ui.status.invalid_caps = O máximo deve ser pelo menos o mínimo.
 ui.status.unknown_preset = Predefinição desconhecida.
 ui.status.id_or_match_required = Informe primeiro um nome de arquivo, um padrão de mundo ou uma chave de configuração de jogo.
-ui.status.floor_deleted = Arquivo de piso removido. O mapeamento incluído volta a valer.
-ui.status.floor_incomplete = Um piso novo precisa dos três: a que se aplica, o nome da zona ou do bioma e o piso.
-ui.status.floor_id_required = Informe primeiro um nome de arquivo ou um nome de zona ou bioma.
-ui.status.floor_save_failed = Não foi possível gravar o arquivo do piso.
-ui.status.floor_delete_failed = Não foi possível remover o arquivo do piso.
 ui.owner.section = Mob Scaling
 form.cries.weight = Peso
 form.cries.weight.hint = Com que frequência este afixo é escolhido para uma vaga contra os outros afixos que podem ocupá-la ali. Zero nunca o escolhe.
-form.cries.min_difficulty = Menor dificuldade
 form.cries.heading.cry = O grito de guerra
 form.cries.windup = Aviso (segundos)
 form.cries.windup.hint = Quanto tempo o mob fica parado gritando antes de o buff pegar: o tempo que os jogadores têm para recuar ou atacar primeiro.
@@ -306,10 +247,6 @@ form.affix.icon_texture.hint = Um caminho de textura desenhado como ícone quand
 form.affix.kind.stat = Atributo
 form.affix.kind.behavioral = Comportamental
 form.affix.kind.hybrid = Híbrido
-form.rarity.weight = Peso
-form.rarity.weight.hint = Com que frequência este nível é escolhido contra os outros níveis abertos a um mob. Zero nunca o escolhe.
-form.rarity.min_difficulty = Menor dificuldade
-form.rarity.heading.roll = Com que frequência sai
 form.rarity.loot_mult = Passes de loot
 form.rarity.loot_mult.hint = Quantas vezes o loot de morte do nível é sorteado: a parte inteira é certa, o resto é a chance de mais um.
 form.rarity.affix_slots = Vagas de afixo
@@ -341,11 +278,8 @@ form.rarity.fam_force_roles.hint = Nomes de função de mob que sempre recebem p
 form.rarity.heading.families = Em quais mobs pode ser sorteado
 form.rarity.note.families = Listas em branco significam sem limite. Forçar vence negar, e negar vence permitir.
 form.rarity.title = Raridades
-form.rarity.desc = Os níveis de mob especial: com que frequência cada um é sorteado, quão forte é, quantos afixos carrega, como parece e em quais mobs pode ser sorteado.
 form.variant.chance = Chance
 form.variant.chance.hint = A chance de um surgimento que qualifica virar esta variante, de nenhuma a certa. Zero nunca a sorteia.
-form.variant.min_difficulty = Menor dificuldade
-form.variant.min_difficulty.hint = A menor dificuldade em que esta variante pode ser sorteada.
 form.variant.rarities = Sobrepõe estes níveis
 form.variant.rarities.hint = Os níveis de raridade sobre os quais ela pode ser posta, separados por vírgulas. Uma estrela permite qualquer nível, mob comum incluído.
 form.variant.heading.roll = Com que frequência sai
@@ -410,8 +344,6 @@ form.ability.ability_id.hint = O id de uma habilidade que o mob lança. Preencha
 form.ability.native_chain = Sequência de ataque
 form.ability.native_chain.hint = O id de uma cadeia de ataque nativa que o mob usa no lugar do ataque normal. Preencha este ou o id da habilidade, nunca os dois.
 form.ability.heading.when = Quando dispara
-form.ability.min_difficulty = Menor dificuldade
-form.ability.min_difficulty.hint = A menor dificuldade de que um mob precisa para esta habilidade se armar.
 form.ability.rarities = Níveis
 form.ability.rarities.hint = Os níveis em que ela dispara, separados por vírgulas. Em branco significa qualquer nível, mob comum incluído.
 form.ability.scope = Quais mobs

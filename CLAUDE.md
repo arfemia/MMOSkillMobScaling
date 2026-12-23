@@ -1,6 +1,6 @@
 # MMO Mob Scaling
 
-Open-world mob difficulty scaling (rarity ladder, affixes, two HUD overlays). The family-wide rules apply here; this file adds only what is specific to this mod.
+Open-world mob scaling (one pace for every mob, special monsters by land, affixes, two HUD overlays). The family-wide rules apply here; this file adds only what is specific to this mod.
 
 ## Build and lockstep
 
@@ -19,7 +19,10 @@ Open-world mob difficulty scaling (rarity ladder, affixes, two HUD overlays). Th
 
 - The spawn lock has two halves: `MobScalingSpawnHook` stamps `PendingRollComponent` pre-add and `MobScalingRollSystem` rolls the tick after. The roll skips `ManualTrigger` spawn-marker spawns and encounter-bound subjects. A stamp onto a live entity fires no `RefSystem`, so the roll calls the effect and caster-arm bodies directly. A holder already carrying `ScaledMobComponent` is never re-rolled.
 - Strength is `scaling/MobStrength.of` and nothing else: health is `Pace.Health` times the tier's and the variant's `Step.Health`, hits likewise with `Pace.Damage` and `Step.Hits`, loot the two loot multipliers. `Pace` is the settings', or a world file's own in that world; the party share multiplies health after it (`ScaledMobComponent.healthMult`). Each number is held to its range by `StrengthRange`, silently, and `ScalingContentValidator` names one that is out. Nothing here reads a player's power, and no trait carries a health or damage number.
-- The place's difficulty (zone or biome floor, else `Difficulty.Floor`, plus the distance escalation, inside the caps; `MobScalingSpawnHook.resolveSpawnScaling`) is a gate alone: it decides the rarity, variant and affix picks and the caster gate, and feeds the `mob_difficulty` factor (`MobScaleResult.difficulty`). No strength reads it.
+- Which special monsters appear is the land's to say, and no strength reads the land. `world/LandResolver.landFor` answers it (a world file's `Land`, else the major zone's own discovery title, `Emerald_Wilds` and the like, else none) and `LandConfig.tableFor` its `LandTable`: a chance and each tier's share, the world file's `SpecialChance` and `Tiers` laid over the `Lands/<Land>.json` file's. No land, or a land no file covers, has `LandConfig.FIRST_LAND`'s. A place has no difficulty number: never add one back.
+- `LandTable.with` is the one place a chance or a share is held to its bounds. The settings' `RaritySpawnChance`, where an owner or a preset writes it, is the first land's chance; the owner's `lands/Emerald_Wilds.json` wins over it.
+- `Specials` false (settings, or a world file for its worlds) rolls no tier, variant or trait; a forced tier keeps its tier, step, aura and loot, and gets no trait.
+- `RarityRoster.pick` spends both its draws before it can answer plain, and `VariantRoster.pick` its one, so a retune of a land never moves the numbers a mob's variant and traits are rolled with; keep any new draw in front of its first return. Rosters are ordered by id (tiers by `Rank` first), never by load order.
 - Tiers are ordered by their authored `Rank`, ties by id (`Rarity.compareStrength`); Boss ranks highest, so a rolled tier never replaces a forced Boss.
 - `MobClassifier` rolls a hostile creature only when it can fight, zc's `FightingRoles` (its built behaviour), never a list of roles here; `Mmoscaling_Excluded` is the owner's own opt-out and is asked first. Pace reaches every world: a dungeon we want harder authors its own `Pace` in a `Worlds/*.json`, and one that must play as authored sets `"Enabled": false` there.
 - `Mmoscaling_Bosses` holds ambient world bosses only, by including zc's `Zig_World_Bosses`, the group zc's `Zig_Boss_Or_Elite` includes too, so a boss this mod forces is a boss to every boss rule (R672, R858); a new roaming boss goes in zc's group, never a list here. Encounter-raised or bound bosses are skipped before classification.
@@ -27,13 +30,13 @@ Open-world mob difficulty scaling (rarity ladder, affixes, two HUD overlays). Th
 
 ## Config
 
-- Per-world consumers read `MobScalingConfig.spawnSettingsFor(world)`, never the global getters; prefer the `World` overload. Under `Parent`, a world file's `Where` replaces wholesale, never per leaf.
+- Per-world consumers read `MobScalingConfig.spawnSettingsFor(world)`, never the global getters; prefer the `World` overload. Under `Parent`, a world file's `Where` and `Tiers` replace wholesale, never per leaf.
 - Every runtime edit persists through `config/MobScalingOwnerWriter`; pages and commands never write owner files or mutate `MobScalingConfig`.
 - A settings leaf nothing reads is deleted from codec, fold, page and lang together, and gets its row in `config/RetiredLeavesReport.TABLE`, which names it at boot to an owner or a pack still carrying it. No owner file is rewritten for it.
 
 ## Effects and damage
 
-- Kept mod-side on purpose: difficulty and factors on the transient `ScaledMobComponent`; the hit multiply (`event/MobScalingHitStep`, attacker side, before armour, recorded through `NativeOutgoing.scaleHit`); the health factor as one additive amount through `HealthUtil.reconcileMaxHealthAdditive`, worked out again on every re-add, after `MobScalingHealthHold` has zeroed a negative amount so the engine's write of the role's maximum cannot kill the mob; Vampiric lifesteal and the on-hit effects (Freezing, Venomous) in `MobScalingOnHitSystem`, where a tick of an effect is no hit. Scaling changes no hit a mob takes.
+- Kept mod-side on purpose: the roll's result on the transient `ScaledMobComponent`; the hit multiply (`event/MobScalingHitStep`, attacker side, before armour, recorded through `NativeOutgoing.scaleHit`); the health factor as one additive amount through `HealthUtil.reconcileMaxHealthAdditive`, worked out again on every re-add, after `MobScalingHealthHold` has zeroed a negative amount so the engine's write of the role's maximum cannot kill the mob; Vampiric lifesteal and the on-hit effects (Freezing, Venomous) in `MobScalingOnHitSystem`, where a tick of an effect is no hit. Scaling changes no hit a mob takes.
 - The rarity aura owns the body-tint channel; affix effects carry no tint, and a variant's aura is only a fallback. An aura is the tints and the pulse (`ModelVFXId`) alone, never `Particles`: the game's `Drop_*` particles are an item drop's beam (R1513, `AuraLookTest`).
 - Speed effects author `HorizontalSpeedMultiplier` (NPCs) and `MovementEffects.SpeedMultiplier` (players) together.
 - The `mmoscaling_hp` modifier persists with saved mobs: run `/mobscaling purge` before an uninstall (the console sweeps every loaded world).

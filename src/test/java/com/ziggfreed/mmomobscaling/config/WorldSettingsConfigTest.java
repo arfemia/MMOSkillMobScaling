@@ -48,7 +48,8 @@ class WorldSettingsConfigTest {
                 "{ \"Name\": \"copy-pasted from a pack\", \"Payload\": { \"Where\": { \"Match\": [\"wrapped_*\"] } } }");
         WorldSettingsConfig worlds = scan(tmp);
 
-        assertEquals(0.2, worlds.effectiveById("bare").getRaritySpawnChance(), 1e-9, "bare body is canonical");
+        assertEquals(0.2, worlds.effectiveById("bare").getSpecialChance(), 1e-9,
+                "bare body is canonical, and the 1.x key for the chance still reads");
         assertNotNull(worlds.resolve("wrapped_7"), "a pack-style Payload wrapper is peeled");
         assertTrue(worlds.ownerAuthoredIds().containsAll(java.util.Set.of("bare", "wrapped")));
     }
@@ -68,24 +69,24 @@ class WorldSettingsConfigTest {
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.applyPackLayer(Map.of(
                 "Shared_Base", JsonParser.parseString(
-                        "{ \"Difficulty\": { \"DistanceEscalation\": { \"Enabled\": false } } }").getAsJsonObject(),
+                        "{ \"Specials\": false }").getAsJsonObject(),
                 "Shipped", JsonParser.parseString(
-                        "{ \"Where\": { \"Match\": [\"shipped_*\"] }, \"RaritySpawnChance\": 0.5 }").getAsJsonObject()));
+                        "{ \"Where\": { \"Match\": [\"shipped_*\"] }, \"SpecialChance\": 0.5 }").getAsJsonObject()));
         Files.writeString(tmp.resolve("mine.json"),
-                "{ \"Where\": { \"Match\": [\"mine_*\"] }, \"Parent\": \"Shared_Base\", \"RaritySpawnChance\": 0.2 }",
+                "{ \"Where\": { \"Match\": [\"mine_*\"] }, \"Parent\": \"Shared_Base\", \"SpecialChance\": 0.2 }",
                 StandardCharsets.UTF_8);
-        Files.writeString(tmp.resolve("shipped.json"), "{ \"Where\": { \"Match\": [\"shipped_*\"] }, \"RaritySpawnChance\": 0.15 }");
+        Files.writeString(tmp.resolve("shipped.json"), "{ \"Where\": { \"Match\": [\"shipped_*\"] }, \"SpecialChance\": 0.15 }");
         worlds.setOwnerDir(tmp);
         worlds.refold();
 
-        // Cross-layer Parent: the OWNER file inherits the PACK base's escalation-off leaf.
+        // Cross-layer Parent: the OWNER file inherits the PACK base's Specials leaf.
         WorldSettings mine = worlds.effectiveById("mine");
-        assertEquals(0.2, mine.getRaritySpawnChance(), 1e-9);
-        assertEquals(Boolean.FALSE, mine.getDifficulty().getDistanceEscalation().getEnabled(),
+        assertEquals(0.2, mine.getSpecialChance(), 1e-9);
+        assertEquals(Boolean.FALSE, mine.getSpecials(),
                 "the pack base's leaf is inherited across layers");
         assertEquals("Shared_Base", worlds.parentOf("mine"), "the authored Parent is exposed for the UI");
         // Owner replaces pack wholesale by id.
-        assertEquals(0.15, worlds.effectiveById("shipped").getRaritySpawnChance(), 1e-9,
+        assertEquals(0.15, worlds.effectiveById("shipped").getSpecialChance(), 1e-9,
                 "the owner file replaces the same-id pack body wholesale");
         // A base with no Match is never emitted as a matcher entry.
         assertNull(worlds.resolve("shared_base"), "a pool-only base never matches a world");
@@ -96,20 +97,20 @@ class WorldSettingsConfigTest {
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.applyPackLayer(Map.of(
                 "Shared_Base", JsonParser.parseString(
-                        "{ \"Difficulty\": { \"DistanceEscalation\": { \"Enabled\": false } } }").getAsJsonObject()));
+                        "{ \"Specials\": false }").getAsJsonObject()));
         Files.writeString(tmp.resolve("mine.json"),
-                "{ \"Where\": { \"Match\": [\"mine_*\"] }, \"Parent\": \"Shared_Base\", \"RaritySpawnChance\": 0.2 }",
+                "{ \"Where\": { \"Match\": [\"mine_*\"] }, \"Parent\": \"Shared_Base\", \"SpecialChance\": 0.2 }",
                 StandardCharsets.UTF_8);
         worlds.setOwnerDir(tmp);
         worlds.refold();
 
         WorldSettings authored = worlds.authoredById("mine");
         assertNotNull(authored, "the child's own body decodes");
-        assertEquals(0.2, authored.getRaritySpawnChance(), 1e-9, "the child's own leaf survives");
-        assertNull(authored.getDifficulty(), "the parent's leaf is NOT merged in (authored-only)");
+        assertEquals(0.2, authored.getSpecialChance(), 1e-9, "the child's own leaf survives");
+        assertNull(authored.getSpecials(), "the parent's leaf is NOT merged in (authored-only)");
 
         WorldSettings effective = worlds.effectiveById("mine");
-        assertEquals(Boolean.FALSE, effective.getDifficulty().getDistanceEscalation().getEnabled(),
+        assertEquals(Boolean.FALSE, effective.getSpecials(),
                 "effectiveById (unlike authoredById) shows the Parent-merged view");
     }
 

@@ -2,7 +2,7 @@
   "Name": "Vampiric",
   "DisplayNameKey": "mmomobscaling.affix.vampiric.name",
   "DescriptionKey": "mmomobscaling.affix.vampiric.desc",
-  "Roll": { "Weight": 1.0, "MinDifficulty": 25, "AllowedRarities": ["epic", "legendary"] },
+  "Roll": { "Weight": 1.0, "AllowedRarities": ["epic", "legendary"] },
   "Kind": "BEHAVIORAL",
   "BehaviorId": "vampiric",
   "Icon": { "ItemId": "Food_Wildmeat_Raw" }

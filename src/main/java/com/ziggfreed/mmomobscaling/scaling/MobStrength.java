@@ -21,7 +21,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * </ul>
  *
  * <p>A trait ({@link Affix}) adds nothing here: it works through its own effect or behaviour. Where the monster stands
- * adds nothing either; the difficulty the result carries only gates what it may roll. The party in front of it multiplies
+ * adds nothing either: its land only says which special monsters may roll. The party in front of it multiplies
  * its health later, on the component ({@code ScaledMobComponent.healthMult}). Kill XP follows the monster's maximum
  * health (R610), so no reward factor is worked out here.
  */
@@ -41,16 +41,16 @@ public final class MobStrength {
     }
 
     /**
-     * The frozen result of a monster rolled at {@code difficulty}. A null {@code rarity} and {@code variant} and no
+     * The frozen result of a rolled monster. A null {@code rarity} and {@code variant} and no
      * {@code affixes} is a plain monster, at the pace alone; a variant may sit on a plain one ("Horrific Spider").
      */
     @Nonnull
     public static MobScaleResult of(@Nonnull Pace pace, @Nullable Rarity rarity, @Nullable Variant variant,
-            @Nonnull List<Affix> affixes, double difficulty, byte scope) {
+            @Nonnull List<Affix> affixes, byte scope) {
         Step rarityStep = rarity == null ? Step.NONE : rarity.step();
         Step variantStep = variant == null ? Step.NONE : variant.step();
         double loot = (rarity == null ? 1.0 : rarity.lootMult()) * (variant == null ? 1.0 : variant.lootMult());
-        return new MobScaleResult((float) difficulty,
+        return new MobScaleResult(
                 rarity == null ? "" : rarity.id(),
                 variant == null ? "" : variant.id(),
                 affixes.stream().map(Affix::id).toArray(String[]::new),
@@ -67,9 +67,8 @@ public final class MobStrength {
      * @param damage whether the row opts its hits in ({@code Scale.Companion.Damage})
      */
     @Nonnull
-    public static MobScaleResult companion(@Nonnull Pace pace, boolean health, boolean damage, double difficulty,
-            byte scope) {
-        return new MobScaleResult((float) difficulty, "", "", new String[0],
+    public static MobScaleResult companion(@Nonnull Pace pace, boolean health, boolean damage, byte scope) {
+        return new MobScaleResult("", "", new String[0],
                 health ? (float) pace.health() : 1f, damage ? (float) pace.damage() : 1f, 1f, scope);
     }
 

@@ -2,14 +2,12 @@ package com.ziggfreed.mmomobscaling.config;
 
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
@@ -92,82 +90,28 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
         return allow == null || allow.contains(key);
     }
 
-    @Nullable private DistanceEscalation esc() {
-        Difficulty d = ws.getDifficulty();
-        return d == null ? null : d.getDistanceEscalation();
-    }
-
     @Override public boolean isWorldScalingEnabled() {
         Boolean v = ws.getEnabled();
         return v != null ? v : g.isWorldScalingEnabled();
     }
 
-    @Override public double getDifficultyFloor() {
-        Difficulty d = ws.getDifficulty();
-        return d != null && d.getFloor() != null ? Math.max(0.0, d.getFloor()) : g.getDifficultyFloor();
+    /** Trimmed; a blank one reads as unset. */
+    @Override @Nullable public String land() {
+        String land = ws.getLand();
+        return land == null || land.isBlank() ? null : land.trim();
     }
 
-    @Override public double getRaritySpawnChance() {
-        Double v = ws.getRaritySpawnChance();
-        return v != null ? Math.max(0.0, Math.min(1.0, v)) : g.getRaritySpawnChance();
+    @Override public boolean specials() {
+        Boolean v = ws.getSpecials();
+        return v != null ? v : g.specials();
     }
 
-    @Override public boolean isDistanceEscalationEnabled() {
-        DistanceEscalation e = esc();
-        return e != null && e.getEnabled() != null ? e.getEnabled() : g.isDistanceEscalationEnabled();
+    @Override @Nullable public Double specialChance() {
+        return ws.getSpecialChance();
     }
 
-    // The origin overlays per axis like every other leaf: world leaf ?? global, and a global that is unset
-    // too stays null (the world's own spawn point), so a world file may pin one axis and inherit the other.
-    @Override @Nullable public Double getEscalationOriginX() {
-        EscalationOrigin o = escalationOrigin();
-        return o != null && o.getX() != null ? o.getX() : g.getEscalationOriginX();
-    }
-
-    @Override @Nullable public Double getEscalationOriginZ() {
-        EscalationOrigin o = escalationOrigin();
-        return o != null && o.getZ() != null ? o.getZ() : g.getEscalationOriginZ();
-    }
-
-    @Nullable private EscalationOrigin escalationOrigin() {
-        DistanceEscalation e = esc();
-        return e == null ? null : e.getOrigin();
-    }
-
-    @Override public double getEscalationStartDistanceBlocks() {
-        DistanceEscalation e = esc();
-        return e != null && e.getStartDistanceBlocks() != null
-                ? Math.max(0.0, e.getStartDistanceBlocks()) : g.getEscalationStartDistanceBlocks();
-    }
-
-    @Override public double getEscalationBlocksPerPoint() {
-        DistanceEscalation e = esc();
-        return e != null && e.getBlocksPerPoint() != null
-                ? Math.max(1.0, e.getBlocksPerPoint()) : g.getEscalationBlocksPerPoint();
-    }
-
-    @Override public double getEscalationMaxBonus() {
-        DistanceEscalation e = esc();
-        return e != null && e.getMaxBonus() != null
-                ? Math.max(0.0, e.getMaxBonus()) : g.getEscalationMaxBonus();
-    }
-
-    @Override public double getEscalationRarityChancePerPoint() {
-        DistanceEscalation e = esc();
-        return e != null && e.getRarityChancePerPoint() != null
-                ? Math.max(0.0, e.getRarityChancePerPoint()) : g.getEscalationRarityChancePerPoint();
-    }
-
-    @Override public double getDifficultyMinCap() {
-        Difficulty d = ws.getDifficulty();
-        return d != null && d.getMinCap() != null ? d.getMinCap() : g.getDifficultyMinCap();
-    }
-
-    @Override public double getDifficultyMaxCap() {
-        double min = getDifficultyMinCap();
-        Difficulty d = ws.getDifficulty();
-        double max = d != null && d.getMaxCap() != null ? d.getMaxCap() : g.getDifficultyMaxCap();
-        return Math.max(min, max); // an inverted cap pair is a footgun
+    @Override @Nullable public Map<String, Double> tiers() {
+        return ws.getTiers();
     }
 
     @Nullable private Hud zoneHud() {
@@ -210,11 +154,6 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
     }
 
     // An EMPTY prefix is a real value (no lookup, and no biome line), so only an absent leaf inherits.
-    @Nonnull @Override public String getZoneNameKeyPrefix() {
-        Hud h = zoneHud();
-        return h != null && h.getZoneNameKeyPrefix() != null ? h.getZoneNameKeyPrefix() : g.getZoneNameKeyPrefix();
-    }
-
     @Nonnull @Override public String getBiomeNameKeyPrefix() {
         Hud h = zoneHud();
         return h != null && h.getBiomeNameKeyPrefix() != null ? h.getBiomeNameKeyPrefix() : g.getBiomeNameKeyPrefix();

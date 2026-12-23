@@ -1,0 +1,9 @@
+{
+  "$Comment": "The last land, the only one whose own monsters roll Legendary. SpecialChance is how many of the hostile monsters here are special, 0 to 1, and Tiers splits those between the rarities by share, so 60, 30 and 10 give one Legendary in ten: a rarity at 0, or left out, never appears. Emerald_Wilds.json beside this file says how a land file works and where an owner changes one.",
+  "SpecialChance": 0.18,
+  "Tiers": {
+    "Rare": 60.0,
+    "Epic": 30.0,
+    "Legendary": 10.0
+  }
+}

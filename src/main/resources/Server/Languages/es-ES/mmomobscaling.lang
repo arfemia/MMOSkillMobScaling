@@ -39,16 +39,11 @@ affix.rallying.desc = Suelta un grito de guerra que enfurece a la criatura y a l
 name.decorated = {base} {rarity}
 name.variant_decorated = {variant} {inner}
 
-command.desc = Herramientas de administración del escalado de criaturas: purgar residuos, inspeccionar la dificultad local, ajustar las superposiciones del HUD.
-command.arg.sub = Subcomando: purge elimina los residuos de escalado de las criaturas cargadas; inspect muestra los valores de dificultad en tu posición; hud ajusta las superposiciones; preset cambia el preset activo; worlds lista los archivos de configuración por mundo; ui abre la página de configuración del administrador.
 command.usage = Uso: /mobscaling <purge|inspect|hud|preset|worlds|ui>
 command.players_only = Este comando solo puede ejecutarlo un jugador.
 command.purge.start = Eliminando residuos de escalado de las criaturas cargadas en este mundo...
 command.purge.done = Residuos de escalado eliminados de {count} criaturas cargadas.
 command.inspect.header = Escalado de criaturas en tu posición:
-command.inspect.world = Dificultad mínima del mundo: {floor} (escalado activo: {enabled})
-command.inspect.zone = Zona {zone}: mínimo base {base}, bono por distancia +{bonus}, mínimo efectivo {floor}
-command.inspect.chance = Probabilidad de rareza al aparecer: {chance}
 
 command.preset.active = Preset activo: {0}
 command.preset.available = Presets disponibles: {0}
@@ -86,7 +81,6 @@ ui.tab.global = Global
 ui.tab.zone_hud = HUD de Zona
 ui.tab.inspector = Inspector
 ui.tab.worlds = Mundos
-ui.tab.floors = Pisos
 
 ui.toggle.on = SÍ
 ui.toggle.off = NO
@@ -101,19 +95,6 @@ ui.button.remove = Eliminar
 ui.global.enabled = Escalado habilitado
 ui.global.enabled_note = Entra en efecto al reiniciar (el mod registra sus sistemas al iniciarse).
 ui.global.preset = Preset activo
-ui.global.rarity = Probabilidad de rareza al aparecer
-ui.global.difficulty_header = Dificultad
-ui.global.floor = Piso de dificultad base
-ui.global.min_cap = Dificultad mínima
-ui.global.max_cap = Dificultad máxima
-ui.global.esc_header = Escalación de rareza y distancia
-ui.global.esc_enabled = Escalación habilitada
-ui.global.esc_origin_x = Origen X (bloques)
-ui.global.esc_origin_z = Origen Z (bloques)
-ui.global.esc_start = Distancia de inicio (bloques)
-ui.global.esc_blocks = Bloques por punto
-ui.global.esc_max_bonus = Bonificación máxima
-ui.global.esc_rarity = Rareza por punto
 ui.global.party_header = Tamaño del grupo
 ui.global.party_enabled = Escalado por grupo
 ui.global.party_radius = Radio del grupo (bloques)
@@ -123,8 +104,6 @@ ui.global.party_four = Salud con cuatro o más
 ui.global.party_boss_per_player = Salud del jefe por jugador extra
 ui.global.party_boss_most = Máximo de jugadores que cuenta un jefe
 ui.global.party_skip_groups = Grupos que se escalan solos
-
-ui.number = {n}
 
 # Valores de curva de estadísticas de dificultad (compartidos por la pestaña Global y el editor por mundo).
 
@@ -136,7 +115,6 @@ ui.hud.offset_y = Desplazamiento Y
 # Pestaña de HUD de Zona.
 ui.zone.enabled = HUD de zona habilitado
 ui.zone.show_location = Mostrar nombre de ubicación
-ui.zone.zone_name_prefix = Prefijo de clave de nombre de zona
 ui.zone.biome_name_prefix = Prefijo de clave de nombre de bioma
 
 # Pestaña de Inspector HUD.
@@ -157,8 +135,6 @@ ui.world.gameplay_configs = Configuraciones de juego
 ui.world.exclude_match = Excluir mundos
 ui.world.enabled = Escalado en este mundo
 ui.world.tuning_header = Ajuste
-ui.world.floor = Dificultad mínima base
-ui.world.rarity = Probabilidad de rareza
 ui.world.pool_header = Grupo de aparición
 ui.world.pool_rarities_allow = Rarezas permitidas
 ui.world.pool_rarities_deny = Rarezas denegadas
@@ -173,20 +149,8 @@ ui.world.inspector_hud_header = HUD de Inspector
 # Se añade a la sugerencia de un campo en blanco/Heredar (una línea calculada, {value} es DATOS); muestra lo que actualmente
 # se resuelve en (el archivo padre, luego el ajuste global) para que un campo en blanco nunca sea un misterio.
 ui.world.inherits = Hereda: {value}
-ui.world.inherits_spawn = el punto de aparición del mundo
 ui.world.inherits_all = (todos)
 ui.world.inherits_none = (ninguno)
-ui.floor.empty = Aún no hay pisos de zona o bioma cargados.
-ui.floor.editor_header = Añadir / editar piso
-ui.floor.new = Nuevo piso
-ui.floor.id = Nombre de archivo
-ui.floor.type = Se aplica a
-ui.floor.type_zone = Zona
-ui.floor.type_biome = Bioma
-ui.floor.type_inherit = Heredar
-ui.floor.target = Nombre de zona o bioma
-ui.floor.value = Dificultad del piso
-ui.floor.row_sub = {type} {target}, piso {floor}
 
 # Línea de estado.
 ui.status.saved = Guardado.
@@ -195,19 +159,11 @@ ui.status.world_deleted = Archivo de mundo eliminado. Un archivo incluido con el
 ui.status.invalid_parent = Ingrese un archivo diferente como padre (un archivo no puede heredar de sí mismo).
 ui.status.save_failed = No se pudo escribir el archivo de mundo.
 ui.status.invalid_field = Ingrese un valor válido para {field}. Los números deben ser 0 o superior, las probabilidades deben estar entre 0 y 1, y los campos de número entero deben ser un número entero.
-ui.status.invalid_origin = Ingrese una coordenada de bloque para {field}, con signo menos si lo necesita, o déjelo en blanco para medir desde el punto de aparición del mundo.
-ui.status.invalid_caps = El máximo debe ser al menos el mínimo.
 ui.status.unknown_preset = Preset desconocido.
 ui.status.id_or_match_required = Ingrese primero un nombre de archivo, un patrón de mundo o una clave de configuración de juego.
-ui.status.floor_deleted = Archivo de piso eliminado. La asignación incluida vuelve a aplicarse.
-ui.status.floor_incomplete = Un piso nuevo necesita las tres cosas: a qué se aplica, el nombre de zona o bioma y el piso.
-ui.status.floor_id_required = Ingrese primero un nombre de archivo o un nombre de zona o bioma.
-ui.status.floor_save_failed = No se pudo escribir el archivo del piso.
-ui.status.floor_delete_failed = No se pudo eliminar el archivo del piso.
 ui.owner.section = Mob Scaling
 form.cries.weight = Peso
 form.cries.weight.hint = Cada cuánto se elige este afijo para una ranura frente a los otros afijos que pueden ocuparla. Cero nunca lo elige.
-form.cries.min_difficulty = Dificultad mínima
 form.cries.heading.cry = El grito de guerra
 form.cries.windup = Aviso (segundos)
 form.cries.windup.hint = Cuánto tiempo se queda el mob gritando antes de que caiga la mejora: el tiempo que tienen los jugadores para retroceder o golpear primero.
@@ -252,10 +208,6 @@ form.affix.icon_texture.hint = Una ruta de textura dibujada como su icono cuando
 form.affix.kind.stat = Estadística
 form.affix.kind.behavioral = De comportamiento
 form.affix.kind.hybrid = Híbrido
-form.rarity.weight = Peso
-form.rarity.weight.hint = Cada cuánto se elige este nivel frente a los otros niveles abiertos a un mob. Cero nunca lo elige.
-form.rarity.min_difficulty = Dificultad mínima
-form.rarity.heading.roll = Con qué frecuencia sale
 form.rarity.loot_mult = Tiradas de botín
 form.rarity.loot_mult.hint = Cuántas veces se tira el botín del nivel al morir: la parte entera es segura, el resto es la probabilidad de una más.
 form.rarity.affix_slots = Ranuras de afijo
@@ -287,11 +239,8 @@ form.rarity.fam_force_roles.hint = Nombres de rol de mob que siempre reciben al 
 form.rarity.heading.families = En qué mobs puede salir
 form.rarity.note.families = Las listas en blanco no ponen límite. Forzar pesa más que denegar, y denegar pesa más que permitir.
 form.rarity.title = Rarezas
-form.rarity.desc = Los niveles de mobs especiales: cada cuánto sale cada uno, lo fuerte que es, cuántos afijos lleva, cómo se ve y en qué mobs puede salir.
 form.variant.chance = Probabilidad
 form.variant.chance.hint = La probabilidad de que una aparición que cumple se convierta en esta variante, de ninguna a segura. Cero nunca la saca.
-form.variant.min_difficulty = Dificultad mínima
-form.variant.min_difficulty.hint = La dificultad mínima a la que puede salir esta variante.
 form.variant.rarities = Se superpone a estos niveles
 form.variant.rarities.hint = Los niveles de rareza sobre los que puede ponerse, separados por comas. Una estrella permite cualquier nivel, un mob normal incluido.
 form.variant.heading.roll = Con qué frecuencia sale
@@ -356,8 +305,6 @@ form.ability.ability_id.hint = El id de una habilidad que lanza el mob. Rellena 
 form.ability.native_chain = Cadena de ataque
 form.ability.native_chain.hint = El id de una cadena de ataque nativa que usa el mob en lugar de su ataque habitual. Rellena este o el id de habilidad, nunca ambos.
 form.ability.heading.when = Cuándo se activa
-form.ability.min_difficulty = Dificultad mínima
-form.ability.min_difficulty.hint = La dificultad mínima que necesita un mob para que se arme esta habilidad.
 form.ability.rarities = Niveles
 form.ability.rarities.hint = Los niveles en que se dispara, separados por comas. En blanco significa cualquier nivel, un mob normal incluido.
 form.ability.scope = Qué criaturas
@@ -382,15 +329,6 @@ form.ability.position.hint = Dónde está esta habilidad en la lista de su roste
 
 # Pestaña Global.
 ui.hint.enabled = Interruptor maestro del sistema de escalado de criaturas. Desactivarlo elimina todos los efectos de escalado al reiniciar.
-ui.hint.min_cap = La dificultad efectiva más baja a la que una criatura puede resolverse, después de agregar todos los bonificadores.
-ui.hint.max_cap = La dificultad efectiva más alta a la que una criatura puede resolverse, después de agregar todos los bonificadores.
-ui.hint.rarity = La probabilidad de que una criatura hostil aparezca con un nivel raro o superior en lugar de simple.
-ui.hint.esc_enabled = Si la dificultad aumenta cuanto más lejos se aleja un jugador del punto de aparición del mundo.
-ui.hint.esc_origin_x = La coordenada X en bloques desde la que se mide la escalación de distancia. Déjala en blanco para medir desde el punto de aparición del mundo; se permite el signo menos.
-ui.hint.esc_start = La distancia desde el origen que un jugador puede viajar antes de que la escalación de distancia comience a añadir dificultad.
-ui.hint.esc_blocks = Cuántos bloques después de la distancia de inicio agregan un punto más de dificultad.
-ui.hint.esc_max_bonus = La dificultad extra máxima que la escalación de distancia puede añadir.
-ui.hint.esc_rarity = Cuánta probabilidad de rareza adicional agrega la escalación de distancia por punto de escalación.
 ui.hint.party_radius = A qué distancia del mob cuenta un jugador para su grupo; un jugador justo en el borde cuenta.
 ui.hint.party_two = El multiplicador de salud del mob cuando hay exactamente dos jugadores cerca.
 ui.hint.party_three = El multiplicador de salud del mob cuando hay exactamente tres jugadores cerca.
@@ -403,7 +341,6 @@ ui.hint.party_skip_groups = Grupos de NPC cuyos miembros ya crecen con el grupo 
 ui.hint.hud_position = En qué esquina de la pantalla se ancla la superposición.
 ui.hint.hud_offset_x = Ajuste fino en píxeles desde el borde horizontal anclado.
 ui.hint.hud_offset_y = Ajuste fino en píxeles desde el borde vertical anclado.
-ui.hint.zone_name_prefix = El prefijo de clave de idioma utilizado para buscar un nombre amistoso de la zona actual.
 ui.hint.biome_name_prefix = El prefijo de clave de idioma utilizado para buscar un nombre amistoso del bioma actual. El juego base no da nombre a ningún bioma, así que déjalo en blanco para que el bioma no aparezca en la superposición, o defínelo y añade una clave para cada bioma.
 
 # Pestaña HUD del Inspector.
@@ -418,7 +355,6 @@ ui.hint.world_parent = Otro archivo de mundo del que heredar ajustes antes de qu
 ui.hint.world_gameplay_configs = Claves de configuración de juego a las que se aplica este archivo, separadas por comas. El único asidero estable de un mundo de instancia, cuyo nombre cambia cada vez que se crea.
 ui.hint.world_exclude_match = Nombres o patrones de mundo a los que este archivo nunca debe aplicarse, separados por comas, aunque una coincidencia de arriba los capture.
 ui.hint.w_enabled = Si el escalado de criaturas se ejecuta en este mundo en absoluto. Heredar sigue el archivo padre, luego el ajuste global.
-ui.hint.w_esc_enabled = Si la escalación de distancia se aplica en este mundo. Heredar sigue el archivo padre, luego el ajuste global.
 ui.hint.w_party_enabled = Si los mobs se vuelven más duros para los jugadores que tienen cerca en este mundo. Apágalo donde el mundo ya trae más enemigos para un grupo mayor. Heredar sigue el archivo padre, luego el ajuste global.
 ui.hint.pool_rarities_allow = Niveles de rareza permitidos para tirar aquí; dejar en blanco para permitir todos los niveles.
 ui.hint.pool_rarities_deny = Niveles de rareza prohibidos para tirar aquí; la denegación siempre prevalece sobre la permitida.
@@ -430,7 +366,3 @@ ui.hint.pool_affixes_deny = Afijos prohibidos para tirar aquí; la denegación s
 ui.hint.pool_extra_slots = Espacios de afijo adicionales otorgados además de lo que la rareza y variante ya permiten.
 ui.hint.w_inspector_hud = Si se permite que la superposición del inspector de criaturas se muestre en este mundo. Heredar sigue el archivo padre, luego el ajuste global.
 ui.hint.w_insp_portrait = Si la tarjeta del inspector muestra el retrato del objetivo en este mundo. Heredar sigue el archivo padre, luego el ajuste global.
-ui.hint.floor_id = El archivo bajo el que se guarda este piso en mods/MmoMobScaling/difficulty. Nómbrelo como una asignación incluida para reajustarla; déjelo en blanco para nombrarlo según la zona o el bioma.
-ui.hint.floor_type = Si el nombre de abajo es una zona o un bioma. Heredar conserva la respuesta de la asignación incluida.
-ui.hint.floor_target = El nombre de zona o bioma propio del juego, como Zone2_Tier1 u Ocean1. Un nombre de familia como Zone2 cubre cada subzona Zone2_, y * cubre lo que las demás asignaciones no alcanzan.
-ui.hint.floor_value = La dificultad desde la que parte allí una aparición. La escalada por distancia se suma encima, y luego el mínimo y el máximo la acotan.

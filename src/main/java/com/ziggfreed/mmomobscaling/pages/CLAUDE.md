@@ -6,4 +6,4 @@
 - Editors seed from the authored body (`authoredById`), never the `Parent`-merged view, or a save materializes inherited leaves.
 - The page shows settings, never computed consequences: no preview panel and no per-field computed rows.
 - Namespace every element id `#Mmoscaling*` (the client UI id namespace is flat across mods).
-- The escalation-origin fields stay `TEXT` (`NUMBER` rejects a minus sign, `INT` cannot be blank on the Global form); do not generalize blank-is-inherit to the Global tab.
+- The Global tab's first-land chance (`RaritySpawnChance`) stays `TEXT`: a blank there means no settings file writes it, and a blank `CHANCE` fails the Global save. A save that writes 0 writes `Specials` beside it, so the 0 is the first land's alone. Do not generalize blank-is-inherit to the rest of the Global tab.

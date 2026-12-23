@@ -29,7 +29,6 @@ import com.ziggfreed.mmomobscaling.component.PendingRollComponent;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
-import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
 /**
  * The spawn-lock: a {@link HolderSystem} over the structural {@code Archetype.of(NPCComponent, EntityStatMap)}
@@ -57,11 +56,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * reconciles a retune onto a saved mob.) The residue cleanup runs BEFORE that guard, so a mod- or
  * world-disabled mob and a newly excluded one are still stripped on every load.
  *
- * <p><b>Difficulty scope:</b> one number, the PLACE's: the LAYERED floor (native zone &gt; biome &gt; the
- * per-world/global {@code Difficulty.Floor} baseline, via {@link ZoneDifficultyResolver}) plus the
- * distance-from-spawn escalation. It decides what a mob may roll, whoever stands nearby (see
- * {@link #resolveSpawnScaling}), resolved by the roll system on its tick; its health and damage read none of it.
- * The whole body is one defensive try/catch so a throw never breaks chunk loading.
+ * <p>What a mob may roll is its place's (the land it spawned in), read by the roll system on its tick; nothing
+ * here asks for it. The whole body is one defensive try/catch so a throw never breaks chunk loading.
  */
 public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
 
@@ -115,7 +111,7 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
                 return;
             }
             // ONE per-world settings resolve (cached view; the GLOBAL config when no Worlds/*.json rule
-            // matches): the kill-switch, the floor, the caps, the pool gates - everything reads off it.
+            // matches): the kill-switch reads off it here, and the roll reads the rest.
             SpawnScalingSettings spawn = cfg.spawnSettingsFor(world);
             if (!spawn.isWorldScalingEnabled()) {
                 cleanupResidue(holder); // per-world kill-switch flipped off: strip stale scaling
@@ -175,30 +171,6 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
                 holder.getComponent(EffectControllerComponent.getComponentType()))) {
             holder.putComponent(ScaledMobComponent.getComponentType(), ScaledMobComponent.ofStripped());
         }
-    }
-
-    /**
-     * One fully-resolved spawn-scaling read: the spot's difficulty (the escalated, cap-clamped floor: what a
-     * mob's rarity, variant, affixes and casters roll at), the escalation-boosted rarity spawn chance, and the diagnostic breakdown ({@code /mobscaling inspect} prints
-     * every field so owners can see exactly which layer produced a number).
-     */
-    public record SpawnScaling(double difficulty, double raritySpawnChance, @Nonnull String zoneName,
-            double baseFloor, double escalationBonus, @Nonnull String biomeName, double distanceFromSpawn) {
-    }
-
-    /**
-     * The chunk-coordinate form of the spawn-scaling resolve, shared by the roll system, the HUD and the
-     * {@code /mobscaling inspect} diagnostic so all three report EXACTLY what a spawn at that spot
-     * resolves: {@link ZoneDifficultyResolver}'s layered floor (native zone &gt; biome &gt; world baseline)
-     * plus the distance escalation, which also boosts the rarity chance. The place alone decides it; no
-     * player's power moves it.
-     */
-    public static SpawnScaling resolveSpawnScaling(@Nonnull World world,
-            int chunkX, int chunkZ, @Nonnull SpawnScalingSettings settings) {
-        ZoneDifficultyResolver.ResolvedFloor floor =
-                ZoneDifficultyResolver.get().resolve(world, chunkX, chunkZ, settings);
-        return new SpawnScaling(floor.effectiveFloor(), floor.raritySpawnChance(), floor.zoneName(),
-                floor.baseFloor(), floor.escalationBonus(), floor.biomeName(), floor.distanceFromSpawn());
     }
 
     private static void safeWarn(@Nonnull String message) {

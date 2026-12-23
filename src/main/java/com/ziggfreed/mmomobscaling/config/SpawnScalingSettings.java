@@ -1,5 +1,7 @@
 package com.ziggfreed.mmomobscaling.config;
 
+import java.util.Map;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -7,17 +9,16 @@ import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
- * The spawn-time settings surface a mob-scaling spawn resolves against - the exact getters
- * {@code ZoneDifficultyResolver.resolve} + {@code MobScalingSpawnHook.resolveSpawnScaling}
- * (+ the HUD tick) read per world. {@link MobScalingConfig}
+ * The spawn-time settings surface a mob-scaling spawn resolves against - the exact getters the roll,
+ * {@code LandResolver.landFor}, {@link LandConfig#tableFor} and the HUD tick read per world. {@link MobScalingConfig}
  * implements it (the GLOBAL folded values); {@code MobScalingConfig.spawnSettingsFor(worldName)}
  * returns a per-world OVERLAY view ({@link ResolvedWorldSettings}) for a world matched by a
  * {@code Worlds/*.json} rule (1.0.2), or the config itself when nothing matches (zero-alloc
  * common case).
  *
- * <p>This is the ONLY seam the per-world overlay flows through: the resolver + hook take a
+ * <p>This is the ONLY seam the per-world overlay flows through: the resolver + roll take a
  * {@code SpawnScalingSettings} rather than the {@code MobScalingConfig} singleton, so an authored
- * world file tunes a dungeon's kill-switch / baseline floor / rarity chance / difficulty caps /
+ * world file tunes a dungeon's kill-switch / land / special monsters /
  * pace / HUD placement and visibility /
  * rarity-variant-affix pool without touching the global config.
  */
@@ -31,50 +32,22 @@ public interface SpawnScalingSettings {
     boolean isWorldScalingEnabled();
 
     /**
-     * The WORLD-BASELINE difficulty floor (1.0.2; absorbs the removed hyMMO
-     * {@code WorldRules.MobScaling.DifficultyFloor}): the LOWEST-precedence floor under the authored
-     * zone/biome {@code Difficulty/*.json} mappings - used only when no mapping matches, and never added to
-     * one. It only decides which specials may roll; ships at the lowest difficulty, so a dungeon or instance
-     * world nobody wrote a {@code Worlds/*.json} for rolls the lowest ones alone.
-     */
-    double getDifficultyFloor();
-
-    /** Chance a hostile mob rolls a non-plain rarity (before the distance-escalation bonus), clamped [0,1]. */
-    double getRaritySpawnChance();
-
-    /** Whether the distance-from-spawn escalation applies in this world. */
-    boolean isDistanceEscalationEnabled();
-
-    /**
-     * The authored block X of the point distance escalation is measured from
-     * ({@code Difficulty.DistanceEscalation.Origin.X}), or {@code null} when unset at every layer: the
-     * resolver then reads the world's own spawn point on that axis. Per axis, so one axis may be pinned
-     * while the other follows the spawn point.
+     * The land this world's file says it counts as; {@code null} when it says none (always, for the global view),
+     * and a place's own land then stands.
      */
     @Nullable
-    Double getEscalationOriginX();
+    String land();
 
-    /** The authored block Z of the escalation origin, or {@code null} for the world's spawn point (see {@link #getEscalationOriginX()}). */
+    /** Whether any mob rolls a tier, a variant or a trait here; a forced tier (a roaming boss's) stands either way. */
+    boolean specials();
+
+    /** The world file's own special chance, over its land's; {@code null} when it writes none. */
     @Nullable
-    Double getEscalationOriginZ();
+    Double specialChance();
 
-    /** Escalation-free radius around the escalation origin (blocks, XZ Euclidean). */
-    double getEscalationStartDistanceBlocks();
-
-    /** Blocks per +1 difficulty past the start radius (>= 1). */
-    double getEscalationBlocksPerPoint();
-
-    /** Ceiling on the additive distance-escalation difficulty bonus. */
-    double getEscalationMaxBonus();
-
-    /** Rarity-spawn-chance bonus per escalation point. */
-    double getEscalationRarityChancePerPoint();
-
-    /** Lower clamp on the resolved effective difficulty. */
-    double getDifficultyMinCap();
-
-    /** Upper clamp on the resolved effective difficulty. */
-    double getDifficultyMaxCap();
+    /** The world file's own tier shares, over its land's; {@code null} when it writes none. */
+    @Nullable
+    Map<String, Double> tiers();
 
     /**
      * Whether the zone card shows in this world (1.0.2). A per-world {@code false} HIDES the
@@ -101,10 +74,6 @@ public interface SpawnScalingSettings {
 
     /** Whether the zone card may name the zone (and biome, when keyed) here; without a name it hides. */
     boolean isZoneShowLocationName();
-
-    /** Lang-key prefix the zone name is looked up under in this world (blank = prettify the raw id). */
-    @Nonnull
-    String getZoneNameKeyPrefix();
 
     /** Lang-key prefix the biome name is looked up under in this world (blank = no biome line). */
     @Nonnull

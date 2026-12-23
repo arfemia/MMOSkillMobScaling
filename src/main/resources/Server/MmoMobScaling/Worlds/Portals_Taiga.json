@@ -1,0 +1,10 @@
+{
+  "Name": "Portals_Taiga",
+  "Payload": {
+    "$Comment": "The taiga a portal opens onto (the game's instance Portals/Portals_Taiga). Each one is a world named instance-Portals-Portals_Taiga, a dash and an id of its own, so this prefix pattern reaches every copy. A portal world is in no land of its own, so Land names the one its creatures come from: its special mobs come as often, and in the same rarities, as in Whisperfrost_Frontiers (Lands/Whisperfrost_Frontiers.json). Name another land to change that, or set SpecialChance or Tiers here to give the world its own. Its mobs are as strong as the server's own Pace makes them; give this file a Pace of its own to change them here alone.",
+    "Where": {
+      "Match": ["instance-Portals-Portals_Taiga-*"]
+    },
+    "Land": "Whisperfrost_Frontiers"
+  }
+}
