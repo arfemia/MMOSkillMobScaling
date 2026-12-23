@@ -97,13 +97,8 @@ ui.global.enabled_note = Wirkt sich beim Neustart aus (das Mod registriert seine
 ui.global.preset = Aktives Preset
 ui.global.party_header = Gruppengröße
 ui.global.party_enabled = Gruppenskalierung
-ui.global.party_radius = Gruppenradius (Blöcke)
-ui.global.party_two = Gesundheit bei zwei Spielern
-ui.global.party_three = Gesundheit bei drei Spielern
-ui.global.party_four = Gesundheit bei vier oder mehr
 ui.global.party_boss_per_player = Boss-Gesundheit pro zusätzlichem Spieler
 ui.global.party_boss_most = Höchstzahl Spieler, die für einen Boss zählen
-ui.global.party_skip_groups = Gruppen, die sich selbst skalieren
 
 # Shared HUD tab rows.
 ui.hud.position = Position
@@ -159,13 +154,6 @@ ui.world.inherits_none = (keine)
 
 # Global tab.
 ui.hint.enabled = Hauptschalter für die Mob-Skalierungssysteme. Das Ausschalten entfernt alle Skalierungseffekte beim Neustart.
-ui.hint.party_radius = Wie weit vom Mob ein Spieler noch zu seiner Gruppe zählt; ein Spieler genau am Rand zählt mit.
-ui.hint.party_two = Der Gesundheitsmultiplikator des Mobs, wenn genau zwei Spieler in seiner Nähe stehen.
-ui.hint.party_three = Der Gesundheitsmultiplikator des Mobs, wenn genau drei Spieler in seiner Nähe stehen.
-ui.hint.party_four = Der Gesundheitsmultiplikator des Mobs, wenn vier Spieler oder mehr in seiner Nähe stehen.
-ui.hint.party_boss_per_player = Für einen Boss oder Elite anstelle der drei oben: der Anteil seiner Gesundheit, den jeder Spieler nach dem ersten hinzufügt.
-ui.hint.party_boss_most = Für einen Boss oder Elite: die meisten Spieler, die er zählt. Spieler darüber fügen nichts hinzu.
-ui.hint.party_skip_groups = NPC-Gruppen, deren Mitglieder schon von selbst mit der Gruppe wachsen, durch Kommas getrennt. Sie bleiben, wie sie sind, damit eine Gruppe nie doppelt zahlt.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = Welche Bildschirmecke die Anzeige verankert.
@@ -185,7 +173,6 @@ ui.hint.world_parent = Eine andere Weltdatei, von der Einstellungen geerbt werde
 ui.hint.world_gameplay_configs = Gameplay-Config-Schlüssel, für die diese Datei gilt, durch Kommas getrennt. Der einzige stabile Griff an einer Instanzwelt, deren Name sich bei jeder Erstellung ändert.
 ui.hint.world_exclude_match = Weltnamen oder Muster, für die diese Datei nie gelten darf, durch Kommas getrennt, auch wenn ein Match oben sie erfassen würde.
 ui.hint.w_enabled = Ob die Mob-Skalierung in dieser Welt überhaupt läuft. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
-ui.hint.w_party_enabled = Ob Mobs in dieser Welt zäher werden für die Spieler in ihrer Nähe. Schalte es aus, wo die Welt für eine größere Gruppe schon mehr Gegner bringt. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
 ui.hint.pool_rarities_allow = Seltenheitsstufen, die hier rollen dürfen; leer lassen, um jede Stufe zuzulassen.
 ui.hint.pool_rarities_deny = Seltenheitsstufen, die hier nicht rollen dürfen; Verbot siegt immer über Erlaubnis.
 ui.hint.pool_variants_allow = Varianten-Overlays, die hier rollen dürfen; leer lassen, um jede Variante zuzulassen.

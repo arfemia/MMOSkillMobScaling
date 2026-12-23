@@ -118,9 +118,8 @@ public interface SpawnScalingSettings {
     Pace pace();
 
     /**
-     * The party rule for this world ({@code Party}, every leaf per world): how a mob's health grows with the players
-     * standing near it the first time it turns on one of them. A per-world {@code Enabled: false} keeps a world (a
-     * dungeon that sizes its foes by party itself) out of it.
+     * The party rule for this world ({@code Party}, every leaf per world): how a roaming boss's health grows with the
+     * players who have hurt it, read as each one joins. No other mob has one.
      */
     @Nonnull
     PartyRule partyRule();

@@ -597,22 +597,22 @@ class MobScalingAssetCodecTest {
     }
 
     @Test
-    void aWorldFileSwitchesThePartyRuleOffAndKeepsEveryOtherLeaf() throws Exception {
-        MobScalingSettingsAsset global = decodeJson("{ \"Party\": { \"Enabled\": true, \"Radius\": 30.0,"
-                + " \"TwoPlayers\": 1.4, \"ThreePlayers\": 1.8, \"FourPlayers\": 2.2, \"BossPerPlayer\": 0.3,"
-                + " \"BossMostPlayers\": 5, \"SkipGroups\": [\"Some_Pack\"] } }", MobScalingSettingsAsset.CODEC);
-        MobScalingSettingsAsset.Party g = global.getParty();
-        PartyRule base = new PartyRule(g.getEnabled(), g.getRadius(), g.getTwoPlayers(), g.getThreePlayers(),
-                g.getFourPlayers(), g.getBossPerPlayer(), g.getBossMostPlayers(), List.of(g.getSkipGroups()));
+    void thePartyLeavesDecodeAndAWorldFileLaysItsOwnOverThem() throws Exception {
+        // FIXTURE bodies, never the shipped numbers.
+        PartyRule base = MobScalingConfig.overlayParty(decodeJson(
+                "{ \"Party\": { \"Enabled\": true, \"BossPerPlayer\": 0.3, \"BossMostPlayers\": 5 } }",
+                MobScalingSettingsAsset.CODEC).getParty(), PartyRule.NONE);
+        assertEquals(new PartyRule(true, 0.3, 5), base, "all three leaves reach the rule");
 
-        WorldSettingsAsset asset = decode("/Server/MmoMobScaling/Worlds/Shifting_Deep.json", WorldSettingsAsset.CODEC);
-        WorldSettings ws = WorldSettings.CODEC.decodeJson(
-                RawJsonReader.fromJsonString(asset.getPayloadAsJsonObject().toString()), new ExtraInfo());
-        PartyRule there = MobScalingConfig.overlayParty(ws.getParty(), base);
-        assertFalse(there.enabled(), "the dungeon's own file switches the party rule off");
-        assertEquals(base.radius(), there.radius(), 1e-9, "an unwritten leaf keeps the global's");
-        assertEquals(base.skipGroups(), there.skipGroups(), "an unwritten list keeps the global's");
+        WorldSettings world = WorldSettings.CODEC.decodeJson(RawJsonReader.fromJsonString(
+                "{ \"Party\": { \"BossPerPlayer\": 7.0, \"BossMostPlayers\": 0 } }"), new ExtraInfo());
+        assertEquals(new PartyRule(true, 1.0, 1), MobScalingConfig.overlayParty(world.getParty(), base),
+                "a number out of range is held, and an unwritten leaf keeps the global's");
         assertSame(base, MobScalingConfig.overlayParty(null, base), "a file with no Party group is the global rule");
+
+        List<String> findings = ScalingContentValidator.validateSettings(Map.of("fixture", decodeJson(
+                "{ \"Party\": { \"BossPerPlayer\": 7.0, \"BossMostPlayers\": 0 } }", MobScalingSettingsAsset.CODEC)));
+        assertEquals(2, findings.size(), "each number written out of range is named: " + findings);
     }
 
     @Test

@@ -598,13 +598,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("rarity", numOrBlank(cfg.getRaritySpawnChance()));
         PartyRule party = cfg.partyRule();
         seed.put("partyEnabled", onOff(party.enabled()));
-        seed.put("partyRadius", num(party.radius()));
-        seed.put("partyTwo", num(party.twoPlayers()));
-        seed.put("partyThree", num(party.threePlayers()));
-        seed.put("partyFour", num(party.fourPlayers()));
         seed.put("partyBossPer", num(party.bossPerPlayer()));
         seed.put("partyBossMost", String.valueOf(party.bossMostPlayers()));
-        seed.put("partySkip", String.join(", ", party.skipGroups()));
         globalForm.seed(seed);
     }
 
@@ -659,13 +654,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("wSpecialChance", numOrBlank(ws == null ? null : ws.getSpecialChance()));
         Party party = ws == null ? null : ws.getParty();
         seed.put("wPartyEnabled", triOrInherit(party == null ? null : party.getEnabled()));
-        seed.put("wPartyRadius", numOrBlank(party == null ? null : party.getRadius()));
-        seed.put("wPartyTwo", numOrBlank(party == null ? null : party.getTwoPlayers()));
-        seed.put("wPartyThree", numOrBlank(party == null ? null : party.getThreePlayers()));
-        seed.put("wPartyFour", numOrBlank(party == null ? null : party.getFourPlayers()));
         seed.put("wPartyBossPer", numOrBlank(party == null ? null : party.getBossPerPlayer()));
         seed.put("wPartyBossMost", intOrBlank(party == null ? null : party.getBossMostPlayers()));
-        seed.put("wPartySkip", csvOrBlank(party == null ? null : party.getSkipGroups()));
         seed.put("wRarAllow", csvOrBlank(rarities == null ? null : rarities.getAllow()));
         seed.put("wRarDeny", csvOrBlank(rarities == null ? null : rarities.getDeny()));
         seed.put("wVarAllow", csvOrBlank(variants == null ? null : variants.getAllow()));
@@ -778,14 +768,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         // world view itself uses, so the hint and the spawn read alike.
         PartyRule party = MobScalingConfig.overlayParty(eff == null ? null : eff.getParty(), cfg.partyRule());
         m.put("wPartyEnabled", onOffDisplay(party.enabled()));
-        m.put("wPartyRadius", Message.raw(num(party.radius())));
-        m.put("wPartyTwo", Message.raw(num(party.twoPlayers())));
-        m.put("wPartyThree", Message.raw(num(party.threePlayers())));
-        m.put("wPartyFour", Message.raw(num(party.fourPlayers())));
         m.put("wPartyBossPer", Message.raw(num(party.bossPerPlayer())));
         m.put("wPartyBossMost", Message.raw(String.valueOf(party.bossMostPlayers())));
-        m.put("wPartySkip", csvOrFallback(party.skipGroups().toArray(new String[0]),
-                "mmomobscaling.ui.world.inherits_none"));
         m.put("wRarAllow", csvOrFallback(rarities == null ? null : rarities.getAllow(), "mmomobscaling.ui.world.inherits_all"));
         m.put("wRarDeny", csvOrFallback(rarities == null ? null : rarities.getDeny(), "mmomobscaling.ui.world.inherits_none"));
         m.put("wVarAllow", csvOrFallback(variants == null ? null : variants.getAllow(), "mmomobscaling.ui.world.inherits_all"));
@@ -1025,26 +1009,16 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     /**
-     * The {@code Party} leaves past its switch (the radius, the three rungs, the boss rule, the skip groups), appended
+     * The {@code Party} leaves past its switch (a boss's share per player and the most it counts), appended
      * the same way as {@link #addPaceSpecs}: once for the Global form, once for the per-world form, a plain leaf
      * reusing the global label and hint keys. The switch itself is a toggle on the Global form and a tri-state on the
      * per-world one, so each form adds its own.
      */
     private static void addPartySpecs(@Nonnull List<FieldSpec> s, @Nonnull String prefix) {
-        s.add(FieldSpec.number(fieldId(prefix, "partyRadius"), "Party.Radius",
-                "mmomobscaling.ui.global.party_radius").withHint("mmomobscaling.ui.hint.party_radius"));
-        s.add(FieldSpec.number(fieldId(prefix, "partyTwo"), "Party.TwoPlayers",
-                "mmomobscaling.ui.global.party_two").withHint("mmomobscaling.ui.hint.party_two"));
-        s.add(FieldSpec.number(fieldId(prefix, "partyThree"), "Party.ThreePlayers",
-                "mmomobscaling.ui.global.party_three").withHint("mmomobscaling.ui.hint.party_three"));
-        s.add(FieldSpec.number(fieldId(prefix, "partyFour"), "Party.FourPlayers",
-                "mmomobscaling.ui.global.party_four").withHint("mmomobscaling.ui.hint.party_four"));
         s.add(FieldSpec.number(fieldId(prefix, "partyBossPer"), "Party.BossPerPlayer",
                 "mmomobscaling.ui.global.party_boss_per_player").withHint("mmomobscaling.ui.hint.party_boss_per_player"));
         s.add(FieldSpec.integer(fieldId(prefix, "partyBossMost"), "Party.BossMostPlayers",
                 "mmomobscaling.ui.global.party_boss_most").withHint("mmomobscaling.ui.hint.party_boss_most"));
-        s.add(FieldSpec.csv(fieldId(prefix, "partySkip"), "Party.SkipGroups",
-                "mmomobscaling.ui.global.party_skip_groups").withHint("mmomobscaling.ui.hint.party_skip_groups"));
     }
 
     /** {@code "paceHealth"} on the Global form, {@code "wPaceHealth"} on the per-world form. */

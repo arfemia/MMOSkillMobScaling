@@ -96,13 +96,8 @@ ui.global.enabled_note = Az újraindítást követően lép érvénybe (a mod az
 ui.global.preset = Aktív előbeállítás
 ui.global.party_header = Csapat mérete
 ui.global.party_enabled = Csapatméretezés
-ui.global.party_radius = Csapat sugara (blokk)
-ui.global.party_two = Élet két játékossal
-ui.global.party_three = Élet három játékossal
-ui.global.party_four = Élet négy vagy több játékossal
 ui.global.party_boss_per_player = Főellenség élete minden extra játékosra
 ui.global.party_boss_most = Legtöbb játékos, akit egy főellenség számol
-ui.global.party_skip_groups = Magukat méretező csoportok
 
 # Megosztott HUD lap sorok.
 ui.hud.position = Pozíció
@@ -158,13 +153,6 @@ ui.world.inherits_none = (egyik sem)
 
 # Global tab.
 ui.hint.enabled = A Mob-méretezés rendszereinek főkapcsolója; kikapcsolása az újraindítást követően minden skálázási hatást eltávolít.
-ui.hint.party_radius = Milyen messze a mobtól számít egy játékos a csapatához; a pontosan a szélen álló játékos is számít.
-ui.hint.party_two = A mob életerő-szorzója, ha pontosan két játékos áll a közelében.
-ui.hint.party_three = A mob életerő-szorzója, ha pontosan három játékos áll a közelében.
-ui.hint.party_four = A mob életerő-szorzója, ha négy vagy több játékos áll a közelében.
-ui.hint.party_boss_per_player = Főellenségnél vagy elitnél a fenti három helyett: az életerejének az a része, amelyet minden első utáni játékos hozzáad.
-ui.hint.party_boss_most = Főellenségnél vagy elitnél: a legtöbb játékos, akit beszámít. Az efölöttiek nem adnak hozzá semmit.
-ui.hint.party_skip_groups = NPC-csoportok, amelyek tagjai már maguktól nőnek a csapattal, vesszővel elválasztva. Békén hagyja őket, így a csapat sosem fizet kétszer.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = A képernyő mely sarka rögzíti a kijelzőt.
@@ -184,7 +172,6 @@ ui.hint.world_parent = Egy másik világfájl, amely beállítások mellett ezt 
 ui.hint.world_gameplay_configs = Játékkonfiguráció-kulcsok, amelyekre ez a fájl vonatkozik, vesszővel elválasztva. Az egyetlen stabil fogódzó egy példányvilágon, amelynek neve minden létrehozáskor változik.
 ui.hint.world_exclude_match = Világnevek vagy minták, amelyekre ez a fájl sosem vonatkozhat, vesszővel elválasztva, akkor sem, ha egy fenti egyezés elkapná őket.
 ui.hint.w_enabled = A Mob-méretezés egyáltalán működik-e ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
-ui.hint.w_party_enabled = Erősebbé válnak-e a mobok a közelükben lévő játékosok miatt ebben a világban. Kapcsold ki ott, ahol a világ már amúgy is több ellenfelet hoz egy nagyobb csapatnak. Az Öröklés a szülő fájlt követi, majd a globális beállítást.
 ui.hint.pool_rarities_allow = Ritkaságok, amelyek itt dobhatók; hagyd üresen, hogy minden ritkaságot engedélyezz.
 ui.hint.pool_rarities_deny = Ritkaságok, amelyek tiltottak ebben a világban; a tiltás mindig nyer az engedélyezéssel szemben.
 ui.hint.pool_variants_allow = Változatrétegek, amelyek itt dobhatók; hagyd üresen, hogy minden változatot engedélyezz.

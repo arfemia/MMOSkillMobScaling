@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +28,7 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
+import com.ziggfreed.mmomobscaling.scaling.StrengthRange;
 
 /**
  * The open-world mob-scaling configuration, driven ENTIRELY by an asset codec
@@ -147,8 +147,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     @Nullable private volatile String specialsOffBy;
     // How strong every scaled mob is (a spawn-path read, so volatile).
     @Nonnull private volatile Pace pace = Pace.BASE_GAME;
-    // The party rule, folded per leaf and built once as the record the engagement system reads (a mob's
-    // first-engagement read, so volatile). The fail-safe is the rule that counts no one.
+    // The party rule, folded per leaf and built once as the record a roaming boss reads when a player joins its
+    // fight (a world-thread read, so volatile). The fail-safe is the rule that counts no one.
     @Nonnull private volatile PartyRule partyRule = PartyRule.NONE;
     // HUD settings: read every tick by the HUD system + on install, so all volatile. /mobscaling hud and
     // the admin page change them only by writing the owner file through MobScalingOwnerWriter, which
@@ -441,24 +441,9 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         // leaves every mob as the engine made it.
         this.pace = overlayPace(paceOf(owner), overlayPace(paceOf(store), overlayPace(paceOf(jar), Pace.BASE_GAME)));
 
-        // Party group (nested). The fallbacks are the rule that counts no one, so a broken jar grows no
-        // mob's health for a party.
-        PartyRule noParty = PartyRule.NONE;
-        String[] skip = fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getSkipGroups);
-        this.partyRule = new PartyRule(
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getEnabled), noParty.enabled()),
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getRadius), noParty.radius()),
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getTwoPlayers),
-                        noParty.twoPlayers()),
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getThreePlayers),
-                        noParty.threePlayers()),
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getFourPlayers),
-                        noParty.fourPlayers()),
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getBossPerPlayer),
-                        noParty.bossPerPlayer()),
-                or(fold3(owner, store, jar, MobScalingSettingsAsset::getParty, Party::getBossMostPlayers),
-                        noParty.bossMostPlayers()),
-                skip == null ? noParty.skipGroups() : Arrays.asList(skip));
+        // Party, laid over the same way; it starts at the rule that counts no one, so a broken jar grows no boss.
+        this.partyRule = overlayParty(partyOf(owner),
+                overlayParty(partyOf(store), overlayParty(partyOf(jar), PartyRule.NONE)));
 
         // HUD groups (nested).
         this.zoneHudEnabled = or(
@@ -525,6 +510,11 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     @Nullable
     private static MobScalingSettingsAsset.Pace paceOf(@Nullable MobScalingSettingsAsset a) {
         return a == null ? null : a.getPace();
+    }
+
+    @Nullable
+    private static Party partyOf(@Nullable MobScalingSettingsAsset a) {
+        return a == null ? null : a.getParty();
     }
 
     // ---------------------------------------------------------------------
@@ -780,10 +770,10 @@ public final class MobScalingConfig implements SpawnScalingSettings {
     }
 
     /**
-     * The party rule a world file's {@code Party} group makes of {@code base}, per leaf: an authored leaf wins, an
-     * absent one keeps {@code base}'s (an authored {@code SkipGroups} replaces the list whole, as a {@code Pool} list
-     * does). {@code base} itself when the file writes no {@code Party}. Shared by the per-world overlay
-     * ({@link ResolvedWorldSettings}) and the admin page's inherited-value hints, so the two never drift.
+     * The party rule a file's {@code Party} group makes of {@code base}, per leaf: an authored leaf wins (the share held
+     * to its range, a value that is no number read as absent), an absent one keeps {@code base}'s. {@code base} itself
+     * when the file writes no {@code Party}. Like {@link #overlayPace}, the one step of the settings fold, the per-world
+     * overlay ({@link ResolvedWorldSettings}) and the admin page's inherited-value hints.
      */
     @Nonnull
     public static PartyRule overlayParty(@Nullable Party p, @Nonnull PartyRule base) {
@@ -792,13 +782,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
         }
         return new PartyRule(
                 p.getEnabled() != null ? p.getEnabled() : base.enabled(),
-                p.getRadius() != null ? p.getRadius() : base.radius(),
-                p.getTwoPlayers() != null ? p.getTwoPlayers() : base.twoPlayers(),
-                p.getThreePlayers() != null ? p.getThreePlayers() : base.threePlayers(),
-                p.getFourPlayers() != null ? p.getFourPlayers() : base.fourPlayers(),
-                p.getBossPerPlayer() != null ? p.getBossPerPlayer() : base.bossPerPlayer(),
-                p.getBossMostPlayers() != null ? p.getBossMostPlayers() : base.bossMostPlayers(),
-                p.getSkipGroups() != null ? Arrays.asList(p.getSkipGroups()) : base.skipGroups());
+                StrengthRange.BOSS_PER_PLAYER.hold(p.getBossPerPlayer(), base.bossPerPlayer()),
+                p.getBossMostPlayers() != null ? p.getBossMostPlayers() : base.bossMostPlayers());
     }
 
     // The GLOBAL HUD view; a world file overlays any of these per leaf through ResolvedWorldSettings.

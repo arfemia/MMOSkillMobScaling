@@ -14,6 +14,7 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.common.instance.effect.EntityEffectService;
+import com.ziggfreed.common.stats.condition.Nearby;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.affix.AffixBehavior;
@@ -60,27 +61,16 @@ public final class MobScalingOnHitSystem extends DamageEventSystem {
     public void handle(int index, @Nonnull ArchetypeChunk<EntityStore> chunk, @Nonnull Store<EntityStore> store,
             @Nonnull CommandBuffer<EntityStore> cb, @Nonnull Damage damage) {
         try {
-            if (damage.isCancelled()) {
-                return;
-            }
-            float dealt = damage.getAmount(); // FINAL applied damage (this group runs after ApplyDamage)
-            if (dealt <= 0f) {
-                return;
-            }
-
-            Ref<EntityStore> attackerRef = attackerOf(damage);
-            if (attackerRef == null || !attackerRef.isValid()) {
-                return;
-            }
             Ref<EntityStore> victimRef = chunk.getReferenceTo(index);
-            if (victimRef == null || !victimRef.isValid() || attackerRef == victimRef) {
-                return; // no self-behavioral
+            Ref<EntityStore> attackerRef = attackerOf(damage, victimRef);
+            if (attackerRef == null) {
+                return;
             }
             ScaledMobComponent attackerComp = store.getComponent(attackerRef, ScaledMobComponent.getComponentType());
             if (attackerComp == null || !attackerComp.result().hasAffixes()) {
                 return;
             }
-            applyBehavioral(store, cb, attackerRef, victimRef, attackerComp.result(), dealt);
+            applyBehavioral(store, cb, attackerRef, victimRef, attackerComp.result(), damage.getAmount());
         } catch (Throwable t) {
             safeWarn("on-hit affix failed: " + t);
         }
@@ -121,13 +111,22 @@ public final class MobScalingOnHitSystem extends DamageEventSystem {
         }
     }
 
-    /** Who landed the hit; null for a hit no creature dealt, a damage-over-time tick of an effect he put on included. */
+    /**
+     * Who hurt {@code victim} with this hit, a projectile's shooter included: the one test of a hit that counts, for
+     * every reaction of this mod in the inspect group, where the amount is the final one. Null for a cancelled hit, one
+     * that took nothing, one no living creature dealt (a damage-over-time tick of an effect he put on included), and
+     * one a creature dealt itself.
+     */
     @Nullable
-    private static Ref<EntityStore> attackerOf(@Nonnull Damage damage) {
-        if (damage.getSource() instanceof Damage.EntityEffectSource) {
+    static Ref<EntityStore> attackerOf(@Nonnull Damage damage, @Nullable Ref<EntityStore> victim) {
+        if (damage.isCancelled() || !(damage.getAmount() > 0f)
+                || damage.getSource() instanceof Damage.EntityEffectSource
+                || !(damage.getSource() instanceof Damage.EntitySource source)) {
             return null;
         }
-        return damage.getSource() instanceof Damage.EntitySource es ? es.getRef() : null;
+        Ref<EntityStore> attacker = source.getRef();
+        return attacker == null || !attacker.isValid() || victim == null || !victim.isValid()
+                || Nearby.same(attacker, victim) ? null : attacker;
     }
 
     private static void safeWarn(@Nonnull String message) {

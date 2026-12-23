@@ -31,6 +31,7 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 import com.ziggfreed.mmomobscaling.asset.LandAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
@@ -213,14 +214,15 @@ public final class ScalingContentValidator {
     }
 
     /**
-     * Name every {@code Pace} number and {@code RaritySpawnChance} written out of range, in each settings file as authored
-     * ({@code MobScalingConfig.settingsLayers}). The fold holds the number silently, since it runs on every refold.
+     * Name every {@code Pace} and {@code Party} number and {@code RaritySpawnChance} written out of range, in each settings
+     * file as authored ({@code MobScalingConfig.settingsLayers}). The fold holds the number silently, since it runs on every refold.
      */
     @Nonnull
     public static List<String> validateSettings(@Nonnull Map<String, MobScalingSettingsAsset> layers) {
         List<String> findings = new ArrayList<>();
         layers.forEach((at, asset) -> {
             findings.addAll(paceFindings(at, asset.getPace()));
+            findings.addAll(partyFindings(at, asset.getParty()));
             chanceFinding(findings, at, "RaritySpawnChance", asset.getRaritySpawnChance());
         });
         return findings;
@@ -272,6 +274,19 @@ public final class ScalingContentValidator {
     }
 
     @Nonnull
+    private static List<String> partyFindings(@Nonnull String at, @Nullable Party party) {
+        List<String> findings = new ArrayList<>();
+        if (party != null) {
+            rangeFinding(findings, at, "Party.BossPerPlayer", party.getBossPerPlayer(), StrengthRange.BOSS_PER_PLAYER);
+            Integer most = party.getBossMostPlayers();
+            if (most != null && most < 1) {
+                findings.add(at + ": Party.BossMostPlayers must be 1 or more (got " + most + "), and is read as 1");
+            }
+        }
+        return findings;
+    }
+
+    @Nonnull
     private static List<String> stepFindings(@Nonnull String at, @Nonnull Step step) {
         List<String> findings = new ArrayList<>();
         rangeFinding(findings, at, "Step.Health", step.health(), StrengthRange.STEP);
@@ -283,7 +298,7 @@ public final class ScalingContentValidator {
             @Nullable Double authored, @Nonnull StrengthRange range) {
         if (!range.holds(authored)) {
             out.add(at + ": " + field + " must be from " + range.min() + " to " + range.max() + " (got " + authored
-                    + "), and is held to that range");
+                    + "), and " + (authored.isNaN() ? "is read as left out" : "is held to that range"));
         }
     }
 
@@ -643,6 +658,7 @@ public final class ScalingContentValidator {
                 }
             }
             findings.addAll(paceFindings(at, ws.getPace()));
+            findings.addAll(partyFindings(at, ws.getParty()));
             chanceFinding(findings, at, "SpecialChance", ws.getSpecialChance());
             tierShareFindings(findings, at, ws.getTiers());
             WorldSettings.Pool pool = ws.getPool();

@@ -96,13 +96,8 @@ ui.global.enabled_note = Entra em vigor na reinicialização (o mod registra seu
 ui.global.preset = Predefinição ativa
 ui.global.party_header = Tamanho do grupo
 ui.global.party_enabled = Escala por grupo
-ui.global.party_radius = Raio do grupo (blocos)
-ui.global.party_two = Vida com dois jogadores
-ui.global.party_three = Vida com três jogadores
-ui.global.party_four = Vida com quatro ou mais
 ui.global.party_boss_per_player = Vida do chefe por jogador extra
 ui.global.party_boss_most = Máximo de jogadores que um chefe conta
-ui.global.party_skip_groups = Grupos que escalam sozinhos
 
 # Shared HUD tab rows.
 ui.hud.position = Posição
@@ -153,13 +148,6 @@ ui.world.inherits_none = (nenhum)
 
 # Global tab.
 ui.hint.enabled = Chave mestre para os sistemas de escalonamento. Desativá-la remove todo efeito de escalonamento na reinicialização.
-ui.hint.party_radius = A que distância do mob um jogador conta para o grupo dele; um jogador bem na borda conta.
-ui.hint.party_two = O multiplicador de vida do mob quando exatamente dois jogadores estão perto dele.
-ui.hint.party_three = O multiplicador de vida do mob quando exatamente três jogadores estão perto dele.
-ui.hint.party_four = O multiplicador de vida do mob quando quatro jogadores ou mais estão perto dele.
-ui.hint.party_boss_per_player = Para um chefe ou um elite, no lugar dos três acima: a parte da vida que cada jogador depois do primeiro soma.
-ui.hint.party_boss_most = Para um chefe ou um elite: o máximo de jogadores que ele conta. Jogadores além disso não somam nada.
-ui.hint.party_skip_groups = Grupos de NPCs cujos membros já crescem com o grupo por conta própria, separados por vírgulas. Ficam como estão, então um grupo nunca paga duas vezes.
 
 # Zone HUD tab.
 ui.hint.hud_position = Qual canto da tela a sobreposição se ancora.
@@ -179,7 +167,6 @@ ui.hint.world_parent = Outro arquivo de mundo para herdar configurações antes 
 ui.hint.world_gameplay_configs = Chaves de configuração de jogo às quais este arquivo se aplica, separadas por vírgula. O único identificador estável de um mundo de instância, cujo nome muda a cada criação.
 ui.hint.world_exclude_match = Nomes ou padrões de mundo aos quais este arquivo nunca deve se aplicar, separados por vírgula, mesmo quando uma correspondência acima os pegaria.
 ui.hint.w_enabled = Se o escalonamento de criaturas é executado neste mundo. Herdar segue o arquivo pai e depois a configuração global.
-ui.hint.w_party_enabled = Se os mobs ficam mais duros para os jogadores perto deles neste mundo. Desligue onde o mundo já traz mais inimigos para um grupo maior. Herdar segue o arquivo pai e depois a configuração global.
 ui.hint.pool_rarities_allow = Camadas de raridade permitidas para rolar aqui; deixe em branco para permitir todas as camadas.
 ui.hint.pool_rarities_deny = Camadas de raridade proibidas de rolar aqui; negação sempre vence a permissão.
 ui.hint.pool_variants_allow = Sobreposições de variante permitidas para rolar aqui; deixe em branco para permitir todas as variantes.

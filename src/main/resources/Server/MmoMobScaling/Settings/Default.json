@@ -24,14 +24,9 @@
     "PortraitEnabled": true
   },
   "Party": {
-    "$Comment": "A mob counts the party in front of it the way the game's goblin dungeon does (Component_Instruction_Dungeon_Goblin_Scale_Health): the first time it turns on a player, every player standing within Radius blocks of it is counted once, and its health is multiplied by the rung for that party, TwoPlayers for exactly two, ThreePlayers for exactly three, FourPlayers for four or more (the dungeon's own 1.55, 2.1 and 2.65), and refilled to the new maximum. One player, or none, changes nothing. A boss or an elite (CommonLib's boss rule: its Zig_Boss_Or_Elite group or a ZigRank tag on one of its groups) is additive per player instead, as the game's Gobliterator is: each counted player past the first adds BossPerPlayer of its health (the Gobliterator's 1000 on 5000 is 0.2), counting at most BossMostPlayers players. The rung multiplies whatever Pace and the monster's own steps made its health; what the players carry never counts. SkipGroups names NPC groups that already grow with the party by themselves, here the game's dungeon goblins, so a party never pays twice. A world file may set any of these for its own worlds; the Shifting Deep's world files switch it off, since a CommonLib dungeon already brings more foes for a bigger party.",
+    "$Comment": "A roaming boss gains health for each extra player who joins its fight. Roaming bosses are the monsters in the NPC group Mmoscaling_Bosses, such as the Scarak Broodmother. Every other monster is the same for one player or ten, and the boss of a scripted encounter grows by that encounter's own rules. A player counts from their first hit that does damage, and a pet's or a turret's hit counts its owner. How near anyone stands does not matter, and a player who dies or leaves stays counted. Each player past the first adds BossPerPlayer of the boss's health, held to 0 through 1, and BossMostPlayers is the most players it counts, the first included. With 0.2 and 4, a boss with 200 health for one player has 240 for two, 280 for three and 320 for four or more. The boss keeps its share of health when a player joins: at half of 200 it goes to half of 240, so it is never healed to full. Enabled false leaves every roaming boss at the health one player meets. A world file may set any of the three for its own worlds.",
     "Enabled": true,
-    "Radius": 40.0,
-    "TwoPlayers": 1.55,
-    "ThreePlayers": 2.1,
-    "FourPlayers": 2.65,
     "BossPerPlayer": 0.2,
-    "BossMostPlayers": 4,
-    "SkipGroups": ["Dungeon_Goblin_Pack"]
+    "BossMostPlayers": 4
   }
 }

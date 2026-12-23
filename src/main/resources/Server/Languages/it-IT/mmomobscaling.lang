@@ -98,13 +98,8 @@ ui.global.enabled_note = Entra in vigore al riavvio (il mod registra i suoi sist
 ui.global.preset = Preset attivo
 ui.global.party_header = Dimensione del gruppo
 ui.global.party_enabled = Scalatura per gruppo
-ui.global.party_radius = Raggio del gruppo (blocchi)
-ui.global.party_two = Salute con due giocatori
-ui.global.party_three = Salute con tre giocatori
-ui.global.party_four = Salute con quattro o più
 ui.global.party_boss_per_player = Salute del boss per giocatore extra
 ui.global.party_boss_most = Massimo di giocatori contati per un boss
-ui.global.party_skip_groups = Gruppi che scalano da soli
 
 # Shared HUD tab rows.
 ui.hud.position = Posizione
@@ -160,13 +155,6 @@ ui.world.inherits_none = (nessuno)
 
 # Global tab.
 ui.hint.enabled = Interruttore principale dei sistemi di ridimensionamento. Disattivarlo rimuove ogni effetto di ridimensionamento al riavvio.
-ui.hint.party_radius = A che distanza dal mob un giocatore conta per il suo gruppo; un giocatore proprio sul bordo conta.
-ui.hint.party_two = Il moltiplicatore di salute del mob quando vicino a lui ci sono esattamente due giocatori.
-ui.hint.party_three = Il moltiplicatore di salute del mob quando vicino a lui ci sono esattamente tre giocatori.
-ui.hint.party_four = Il moltiplicatore di salute del mob quando vicino a lui ci sono quattro giocatori o più.
-ui.hint.party_boss_per_player = Per un boss o un élite, al posto dei tre sopra: la quota di salute che aggiunge ogni giocatore dopo il primo.
-ui.hint.party_boss_most = Per un boss o un élite: il massimo di giocatori che conta. I giocatori oltre questo non aggiungono nulla.
-ui.hint.party_skip_groups = Gruppi di NPC i cui membri crescono già da soli con il gruppo, separati da virgole. Restano come sono, così un gruppo non paga due volte.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = A quale angolo dello schermo si ancora l'overlay.
@@ -186,7 +174,6 @@ ui.hint.world_parent = Un altro file di mondo da cui ereditare le impostazioni p
 ui.hint.world_gameplay_configs = Chiavi di configurazione di gioco a cui si applica questo file, separate da virgole. L'unico appiglio stabile su un mondo istanza, il cui nome cambia a ogni creazione.
 ui.hint.world_exclude_match = Nomi o schemi di mondo a cui questo file non deve mai applicarsi, separati da virgole, anche quando una corrispondenza sopra li catturerebbe.
 ui.hint.w_enabled = Se il ridimensionamento delle creature viene eseguito in questo mondo affatto. L'eredità segue il file principale, quindi l'impostazione globale.
-ui.hint.w_party_enabled = Se i mob diventano più duri per i giocatori vicini in questo mondo. Disattivalo dove il mondo porta già più nemici per un gruppo più grande. Eredita segue il file principale, poi l'impostazione globale.
 ui.hint.pool_rarities_allow = Livelli di rarità consentiti per la comparsa qui; lascia vuoto per consentire ogni livello.
 ui.hint.pool_rarities_deny = Livelli di rarità vietati per la comparsa qui; il diniego prevale sempre.
 ui.hint.pool_variants_allow = Overlay varianti consentiti per la comparsa qui; lascia vuoto per consentire ogni variante.
