@@ -143,8 +143,8 @@ class MobScalingConfigTest {
      */
     private static void loadJarWorlds() {
         Map<String, JsonObject> bodies = new LinkedHashMap<>();
-        for (String name : List.of("DungeonOfFear_I", "DungeonOfFear_II",
-                "DungeonOfFear_III", "KweebecNightmare")) {
+        for (String name : List.of("KweebecNightmare", "Hallows_Eve_Graveyard",
+                "Hallows_Eve_Graveyard_Hard")) {
             try (InputStream in = MobScalingConfigTest.class.getResourceAsStream(
                     "/Server/MmoMobScaling/Worlds/" + name + ".json")) {
                 JsonObject root = JsonParser.parseString(
@@ -322,18 +322,6 @@ class MobScalingConfigTest {
         MobScalingConfig cfg = freshDefaults();
         loadJarWorlds(); // the jar Worlds/*.json files (flat, self-contained; no shared Parent)
 
-        // Dungeon of Fear I and II simply turn open-world scaling OFF in their instances. The world names
-        // are the engine's own instance format, instance-<name>-<uuid>, which the shipped patterns target.
-        assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_i-9f3a").isWorldScalingEnabled(),
-                "Dungeon of Fear I turns scaling off");
-        assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_ii-9f3a").isWorldScalingEnabled(),
-                "Dungeon of Fear II turns scaling off");
-
-        // Dungeon of Fear III keeps scaling ON and names the land it counts as.
-        SpawnScalingSettings iii = cfg.spawnSettingsFor("instance-dungeon_of_fear_iii-9f3a");
-        assertTrue(iii.isWorldScalingEnabled(), "Dungeon of Fear III keeps scaling on");
-        assertNotNull(iii.land(), "Dungeon of Fear III is in no land of its own, so its file names one");
-
         // The Kweebec Nightmare world file is the per-world kill-switch (absorbed from hyMMO WorldRules).
         assertFalse(cfg.spawnSettingsFor("KweebecNightmare_run7").isWorldScalingEnabled(),
                 "the Kweebec world file turns scaling off there");
@@ -345,22 +333,20 @@ class MobScalingConfigTest {
     }
 
     @Test
-    void theDelimitedCoresKeepTheThreeDungeonsApart() {
+    void theDelimitedCoresKeepTheTwoGraveyardsApart() {
         MobScalingConfig cfg = freshDefaults();
         loadJarWorlds();
-        // Each tier's instance world (instance-<name>-<uuid>) resolves to its OWN entry and to nothing else:
-        // the '-' the engine puts after the instance name closes each core, so the _i rule's core is not the
-        // start of the _ii rule's core and no rule shadows another. I and II turn scaling off; III keeps it on,
-        // so a _iii mis-resolved to the _i or _ii rule would read scaling OFF.
-        assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_i-ab12").isWorldScalingEnabled(),
-                "the _i instance matches the _i entry (scaling off)");
-        assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_ii-ab12").isWorldScalingEnabled(),
-                "the _ii instance matches the _ii entry (scaling off)");
-        assertTrue(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii-ab12").isWorldScalingEnabled(),
-                "the _iii instance matches the _iii entry (scaling ON), not the shorter _i / _ii");
-        assertTrue(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii-ab12") != cfg.spawnSettingsFor("instance-dungeon_of_fear_i-ab12"),
-                "the three rules resolve to three distinct views");
-        assertTrue(cfg.spawnSettingsFor("instance-dungeon_of_fear_iv-ab12") == cfg,
+        // Each graveyard's copy (a world named <dungeon>-<number>) resolves to its OWN entry and to nothing
+        // else: the '-' before the number closes each core, so the plain rule's core is not the start of the
+        // hard rule's core and no rule shadows another. Only the hard file names a land, so a copy
+        // mis-resolved to the other rule reads the wrong one.
+        SpawnScalingSettings plain = cfg.spawnSettingsFor("hallows_eve_graveyard-1");
+        SpawnScalingSettings hard = cfg.spawnSettingsFor("hallows_eve_graveyard_hard-1");
+        assertTrue(plain != cfg, "the plain copy matches a rule");
+        assertNull(plain.land(), "the plain copy matches the plain entry (no land), not the hard one");
+        assertNotNull(hard.land(), "the hard copy matches the hard entry (it names a land), not the shorter plain one");
+        assertTrue(hard != plain, "the two rules resolve to two distinct views");
+        assertTrue(cfg.spawnSettingsFor("hallows_eve_graveyard_harder-1") == cfg,
                 "a name that only begins like a rule's core matches no rule at all (the global config answers)");
     }
 
@@ -411,22 +397,22 @@ class MobScalingConfigTest {
         Files.createDirectories(dir);
         Files.writeString(dir.resolve("myworld.json"),
                 "{ \"Where\": { \"Match\": [\"myworld_*\"] }, \"SpecialChance\": 0.77 }");
-        Files.writeString(dir.resolve("dungeonoffear_iii.json"),
-                "{ \"Where\": { \"Match\": [\"instance-dungeon_of_fear_iii*\"] }, \"SpecialChance\": 0.77 }");
+        Files.writeString(dir.resolve("hallows_eve_graveyard_hard.json"),
+                "{ \"Where\": { \"Match\": [\"hallows_eve_graveyard_hard-*\"] }, \"SpecialChance\": 0.77 }");
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.setOwnerDir(dir);
         worlds.refold();
 
         // Owner's new world takes effect.
         assertEquals(0.77, cfg.spawnSettingsFor("myworld_1").specialChance(), 1e-9, "owner's new world file applies");
-        // The shipped dungeon files NOT touched by the owner still resolve.
-        assertFalse(cfg.spawnSettingsFor("instance-dungeon_of_fear_i-9f3a").isWorldScalingEnabled(),
-                "shipped _i file survives an owner adding other files (still scaling-off)");
-        // Owner's same-id file REPLACES the shipped _iii wholesale: its own chance stands there, and the
-        // shipped file's Land is GONE because the owner body does not carry it.
-        assertEquals(0.77, cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").specialChance(), 1e-9,
-                "owner same-id file beats the shipped _iii file");
-        assertNull(cfg.spawnSettingsFor("instance-dungeon_of_fear_iii").land(),
+        // A shipped file NOT touched by the owner still resolves.
+        assertFalse(cfg.spawnSettingsFor("KweebecNightmare_run7").isWorldScalingEnabled(),
+                "the shipped Kweebec file survives an owner adding other files (still scaling-off)");
+        // Owner's same-id file REPLACES the shipped hard graveyard wholesale: its own chance stands there, and
+        // the shipped file's Land is GONE because the owner body does not carry it.
+        assertEquals(0.77, cfg.spawnSettingsFor("hallows_eve_graveyard_hard-1").specialChance(), 1e-9,
+                "owner same-id file beats the shipped hard graveyard file");
+        assertNull(cfg.spawnSettingsFor("hallows_eve_graveyard_hard-1").land(),
                 "the replace is WHOLESALE: the shipped file's Land does not leak into the owner body");
     }
 

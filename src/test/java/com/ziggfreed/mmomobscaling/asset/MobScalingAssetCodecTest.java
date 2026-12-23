@@ -84,16 +84,16 @@ class MobScalingAssetCodecTest {
     }
 
     @Test
-    void decodesShippedDungeonWorldFile() throws Exception {
-        WorldSettingsAsset asset = decode("/Server/MmoMobScaling/Worlds/DungeonOfFear_I.json",
+    void decodesShippedWorldFile() throws Exception {
+        WorldSettingsAsset asset = decode("/Server/MmoMobScaling/Worlds/KweebecNightmare.json",
                 WorldSettingsAsset.CODEC);
         JsonObject body = asset.getPayloadAsJsonObject();
         assertNotNull(body, "raw Payload survives for the pre-merge");
-        // Dungeon of Fear I ships as a flat, self-contained file (no Parent): it simply turns
+        // Kweebec Nightmare ships as a flat, self-contained file (no Parent): it simply turns
         // open-world mob scaling OFF in its instance worlds.
         WorldSettings ws = WorldSettings.CODEC.decodeJson(
                 RawJsonReader.fromJsonString(body.toString()), new ExtraInfo());
-        assertEquals("*dungeon_of_fear_i-*", ws.firstMatchPattern(), "Where.Match");
+        assertEquals("*KweebecNightmare_*", ws.firstMatchPattern(), "Where.Match");
         assertEquals(Boolean.FALSE, ws.getEnabled(), "Enabled kill-switch off");
     }
 
