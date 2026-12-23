@@ -21,16 +21,13 @@ import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.common.stats.damage.NativeOutgoing;
 import com.ziggfreed.common.stats.damage.TypedDamageBonusSystem;
-import com.ziggfreed.common.util.EntityIdentifierUtil;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
-import com.ziggfreed.mmomobscaling.pages.RoleBaseHitResolver;
 
 /**
  * The per-hit INCOMING damage multiply: a {@link DamageEventSystem} in {@code DamageModule.getFilterDamageGroup()}
  * (so it sees all damage) that scales a hit on a scaled VICTIM by the frozen {@code inDmgMult} on its
- * {@code ScaledMobComponent}, with zero affix walk. It also feeds the admin preview the hit a scaled ATTACKER
- * rolled ({@link #observeBaseHit}).
+ * {@code ScaledMobComponent}, with zero affix walk.
  *
  * <p><b>The split: outgoing is native, incoming is here.</b> A scaled mob's OUTGOING multiply
  * ({@code outDmgMult}) is a native {@code OutgoingDamage} effect the roll's effect reconcile puts on the mob
@@ -42,8 +39,8 @@ import com.ziggfreed.mmomobscaling.pages.RoleBaseHitResolver;
  * <p><b>Ordering ({@link #getDependencies}).</b> Pinned BEFORE ziggfreed-common's route step
  * ({@code TypedDamageBonusSystem}), which every consumer fold adding to the hit's sum orders itself after (MMO
  * Skill Tree's {@code CombatDamageEventSystem}, its talent and ability flats, among them), and BEFORE the vanilla
- * {@code ArmorDamageReduction}, so both the incoming multiply and the preview's observation see the hit as
- * the attacker rolled it. Armor then subtracts its flat amount after the multiply, so flat resistance weighs
+ * {@code ArmorDamageReduction}, so the incoming multiply sees the hit as the attacker
+ * rolled it. Armor then subtracts its flat amount after the multiply, so flat resistance weighs
  * more against a tough scaled mob than it would if the multiply came last (a raw 10 against flat 2 at a 0.45
  * scalar leaves 2.5 this way and 3.6 the other way); {@link #keepLandingHitsLanding} keeps the multiply itself
  * from scaling a landing hit to nothing. The edge names the library's class, never another mod's, so the
@@ -115,15 +112,6 @@ public final class MobScalingDamageFilter extends DamageEventSystem {
 
             Ref<EntityStore> victimRef = chunk.getReferenceTo(index);
             ScaledMobComponent victimComp = validComp(store, victimRef);
-            Ref<EntityStore> attackerRef = attackerOf(damage);
-
-            // A scaled attacker's hit as rolled, for the admin preview. A self-hit (a scaled mob caught in its
-            // own AoE) is not one of its attacks, so it is not observed. Identity compare is correct (Ref does
-            // not override equals; the chunk + engine source pass the canonical stored Ref instance).
-            if (attackerRef != victimRef && validComp(store, attackerRef) != null) {
-                observeBaseHit(store, attackerRef, amount);
-            }
-
             if (victimComp == null) {
                 return; // the victim is not a scaled mob: nothing to multiply here
             }
@@ -180,34 +168,12 @@ public final class MobScalingDamageFilter extends DamageEventSystem {
         return Math.max(0f, scaled);
     }
 
-    /**
-     * Feed the admin page's preview the hit a scaled mob dealt as the engine rolled it: {@code amount}
-     * here is the attacker's own number, before its outgoing-damage effect and before armor, which is
-     * the base the preview's "Hit" cell scales (see {@link RoleBaseHitResolver} for why it is observed
-     * and never read off the role template). Display-only; a failed role read simply records nothing.
-     */
-    private static void observeBaseHit(@Nonnull Store<EntityStore> store, @Nullable Ref<EntityStore> attackerRef,
-            float amount) {
-        if (attackerRef == null) {
-            return;
-        }
-        String roleName = EntityIdentifierUtil.roleName(store, attackerRef);
-        if (roleName != null) {
-            RoleBaseHitResolver.recordObserved(roleName, amount);
-        }
-    }
-
     @Nullable
     private static ScaledMobComponent validComp(@Nonnull Store<EntityStore> store, @Nullable Ref<EntityStore> ref) {
         if (ref == null || !ref.isValid()) {
             return null;
         }
         return store.getComponent(ref, ScaledMobComponent.getComponentType());
-    }
-
-    @Nullable
-    private static Ref<EntityStore> attackerOf(@Nonnull Damage damage) {
-        return damage.getSource() instanceof Damage.EntitySource es ? es.getRef() : null;
     }
 
     private static void safeWarn(@Nonnull String message) {

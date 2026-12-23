@@ -102,8 +102,7 @@ public final class MobScaleFold {
         /**
          * Whether {@code maxEffectiveHpMult} is what decides the tank axis at {@code difficulty}: the
          * line {@code 1 + (d - 1) * slope} has climbed past the rail, so every difficulty from here up
-         * folds to the same toughness and a steeper slope changes nothing here. What the admin preview
-         * marks so an owner can see a ceiling holding a number down.
+         * folds to the same toughness and a steeper slope changes nothing here.
          */
         public boolean effectiveHpRailed(double difficulty) {
             return unrailedEffectiveHp(difficulty) > Math.max(1.0, maxEffectiveHpMult);

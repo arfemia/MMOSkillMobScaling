@@ -10,9 +10,8 @@ $ZM = "../Common/ZigForm.ui";
 // runtime by the shared ziggfreed-common ui/form engine (Pages/ZigForm*Row.ui) from a Java FieldSpec
 // list - this file only lays out the STATIC shell (title, tabs, the five scrolling form containers, the
 // two-panel Worlds and Floors tabs, save/new/clear buttons, the status line) plus the ONE hand-built row
-// that cannot be a FieldSpec (the preset dropdown, whose entries are dynamic) and the Global tab's
-// hand-built preview column (nothing there is a leaf to persist). Every #Mmoscaling* id is mod-prefixed
-// (the client UI namespace is flat + cross-mod). ALL display text is pushed from Java on .TextSpans
+// that cannot be a FieldSpec (the preset dropdown, whose entries are dynamic). Every #Mmoscaling* id is
+// mod-prefixed (the client UI namespace is flat + cross-mod). ALL display text is pushed from Java on .TextSpans
 // (never .Text) as client-resolved Messages. EVERY labelled button is a RICH ZigRichButton (a Button
 // + inner #Label, label set via ZigRichButton.text) - NEVER a TextButton.Text sink. Smoke-test in-game
 // (.ui is not gradle-validated).
@@ -23,11 +22,8 @@ $ZM = "../Common/ZigForm.ui";
 // and size a ziggfreed-common token, text style or type step. This document spells no colour.
 
 // ---- local styles / templates ----
-// The preview column's wrapping notes (the skeleton preview, the ladder).
-@PreviewNoteStyle = LabelStyle(...$ZM.@ZigFormNoteStyle, Wrap: true);
-
-// A label + control row (used only by the hand-built preset row and the difficulty probe - every other
-// row comes from the shared ziggfreed-common ui/form row templates).
+// A label + control row (used only by the hand-built preset row - every other row comes from the shared
+// ziggfreed-common ui/form row templates).
 @Row = Group {
   LayoutMode: Left;
   Anchor: (Height: 32, Bottom: 5);
@@ -108,91 +104,19 @@ $F.@ZigDecoratedFrame {
       FlexWeight: 1;
       LayoutMode: Top;
 
-      // ================= GLOBAL (two-panel: settings left, the live preview column right) =================
+      // ================= GLOBAL (a static preset row, the scrolling spec-driven form, a static Save button) =================
       Group #MmoscalingSectionGlobal {
         FlexWeight: 1;
-        LayoutMode: Left;
+        LayoutMode: Top;
 
-        // ---- LEFT: static preset row, the scrolling spec-driven form, a static Save button ----
-        Group {
-          FlexWeight: 1;
-          LayoutMode: Top;
-
-          @Row {
-            Label #MmoscalingPresetLabel { FlexWeight: 1; Text: ""; Style: $ZM.@ZigFormLabelStyle; }
-            $C.@DropdownBox #MmoscalingPresetDropdown { Anchor: (Width: 200, Height: 30); Style: $ZM.@ZigFormDropdownStyle; }
-          }
-
-          @ScrollList #MmoscalingGlobalForm {}
-
-          @RichBtn #MmoscalingGlobalSave { @Style = $Z.@ZigRichPrimaryBtnStyle; Anchor: (Height: 32, Top: 6); }
+        @Row {
+          Label #MmoscalingPresetLabel { FlexWeight: 1; Text: ""; Style: $ZM.@ZigFormLabelStyle; }
+          $C.@DropdownBox #MmoscalingPresetDropdown { Anchor: (Width: 200, Height: 30); Style: $ZM.@ZigFormDropdownStyle; }
         }
 
-        // Thin vertical separator (matches the Worlds tab's list/editor divider).
-        @Separator {}
+        @ScrollList #MmoscalingGlobalForm {}
 
-        // ---- RIGHT: the preview column, SCROLLING (it outgrows the frame once the ladder is on it).
-        // A plain Skeleton through the difficulty stat curve on the left, exactly as
-        // the spawn fold would run it; a rarity or variant reads the same curve further along, which is
-        // what the ladder shows. Refreshed from Java on every Global-tab field/press/save/preset event
-        // (MobScalingAdminPage.refreshPreview); the probe's own event repaints only the probe row and
-        // the ladder (refreshProbeAndLadder).
-        Group {
-          Anchor: (Width: 300);
-          LayoutMode: TopScrolling;
-          ScrollbarStyle: $C.@DefaultScrollbarStyle;
-          Padding: (Left: 10, Right: 4);
-          KeepScrollPosition: true;
-
-          Label #MmoscalingPreviewTitle {
-            Text: "";
-            Anchor: (Height: 22, Bottom: 4);
-            Style: $ZM.@ZigFormHeaderStyle;
-          }
-          Label #MmoscalingPreviewNote {
-            Text: "";
-            Anchor: (Bottom: 8);
-            Style: @PreviewNoteStyle;
-          }
-          // Five appended Pages/MmoscalingPreviewRow.ui rows (two wrapping lines each): the samples.
-          Group #MmoscalingPreviewList {
-            LayoutMode: Top;
-          }
-
-          // Manual difficulty probe: type any difficulty >= 1 to preview it directly, UNCLAMPED to the
-          // live Min/Max cap band (the curve's own rails still bound the resulting factors) - wired
-          // OUTSIDE the spec-driven form, own "previewD" ValueChanged event
-          // (MobScalingAdminPage.buildPreviewPanel/handlePreviewDifficulty). #MmoscalingProbeList holds
-          // ONE appended preview row and is shown only while the field holds a parseable difficulty; the
-          // ladder below follows the same number.
-          @Row {
-            Anchor: (Height: 30, Top: 6, Bottom: 0);
-            Label #MmoscalingPreviewCustomLabel { FlexWeight: 1; Text: ""; Style: $ZM.@ZigFormLabelStyle; }
-            $C.@TextField #MmoscalingPreviewCustomField { Anchor: (Width: 80, Height: 28); Padding: (Horizontal: 8); }
-          }
-          Group #MmoscalingProbeList {
-            LayoutMode: Top;
-            Visible: false;
-            Anchor: (Top: 4);
-          }
-
-          // The rarity ladder at the probed difficulty (the highest floor on the Floors tab while nothing is
-          // typed): one appended preview row per rung, the plain mob first, then every folded tier weakest
-          // to strongest. Cleared + re-appended on every refresh (no bindings to redo).
-          Label #MmoscalingLadderTitle {
-            Text: "";
-            Anchor: (Height: 22, Top: 10, Bottom: 4);
-            Style: $ZM.@ZigFormHeaderStyle;
-          }
-          Label #MmoscalingLadderNote {
-            Text: "";
-            Anchor: (Bottom: 8);
-            Style: @PreviewNoteStyle;
-          }
-          Group #MmoscalingLadderList {
-            LayoutMode: Top;
-          }
-        }
+        @RichBtn #MmoscalingGlobalSave { @Style = $Z.@ZigRichPrimaryBtnStyle; Anchor: (Height: 32, Top: 6); }
       }
 
       // ================= ZONE HUD =================

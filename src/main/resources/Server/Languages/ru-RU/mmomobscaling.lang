@@ -135,20 +135,6 @@ ui.global.party_boss_per_player = Здоровье босса за каждог�
 ui.global.party_boss_most = Наибольшее число игроков для босса
 ui.global.party_skip_groups = Группы, которые масштабируются сами
 
-# Skeleton preview panel (Global tab, right column). {diff}/{hp}/{out}/{in} are DATA, not translated prose.
-ui.global.preview_title = Превью: Скелет
-ui.global.preview_note = Обычный скелет, прогнанный по кривой слева, на пяти сложностях между вашим минимумом и максимумом. Здоровье и удар показывают настоящее число, как только мод его видел: здоровье, с которым появился скелет, и последний удар, который один из них нанёс. Время убийства говорит, во сколько раз дольше его убивать, чем немасштабированного моба. Янтарная пометка о пределе значит, что потолок держит эту строку; поднимать наклон там бесполезно.
-ui.global.preview_row = С{diff}   ХП {hp}   Удар {out}   Получен {in}%
-ui.global.preview_custom = Проверить сложность
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Время убийства x{ttk}
-ui.global.preview_rail_hp = предел стойкости держит
-ui.global.preview_rail_out = предел удара держит
-ui.global.preview_rail_both = оба предела держат
-ui.global.ladder_title = Лестница редкости при С{diff}
-ui.global.ladder_row = {name} x{mult}   С{diff}   ХП {hp}   Удар {out}   Получен {in}%
-ui.global.ladder_plain = Обычный
 ui.number = {n}
 
 # Difficulty stat curve values (shared by the Global tab and the per-world editor).

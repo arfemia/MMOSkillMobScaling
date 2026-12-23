@@ -136,20 +136,6 @@ ui.global.party_boss_per_player = Salute del boss per giocatore extra
 ui.global.party_boss_most = Massimo di giocatori contati per un boss
 ui.global.party_skip_groups = Gruppi che scalano da soli
 
-# Skeleton preview panel (Global tab, right column). {diff}/{hp}/{out}/{in} are DATA, not translated prose.
-ui.global.preview_title = Anteprima: Scheletro
-ui.global.preview_note = Uno scheletro semplice fatto passare per la curva a sinistra, a cinque difficoltà tra il tuo minimo e il tuo massimo. Salute e colpo mostrano il numero reale appena la mod ne ha visto uno: la salute con cui è comparso uno scheletro e l'ultimo colpo che uno ha messo a segno. Il tempo per uccidere dice quante volte più a lungo ci vuole rispetto a una creatura non scalata. Un avviso ambra di limite significa che un tetto trattiene quella riga; alzare la pendenza lì non cambia nulla.
-ui.global.preview_row = D{diff}   PV {hp}   Colpo {out}   Assorbito {in}%
-ui.global.preview_custom = Prova una difficoltà
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Tempo per uccidere x{ttk}
-ui.global.preview_rail_hp = limite di robustezza attivo
-ui.global.preview_rail_out = limite di colpo attivo
-ui.global.preview_rail_both = entrambi i limiti attivi
-ui.global.ladder_title = Scala di rarità a D{diff}
-ui.global.ladder_row = {name} x{mult}   D{diff}   PV {hp}   Colpo {out}   Assorbito {in}%
-ui.global.ladder_plain = Semplice
 ui.number = {n}
 
 # Difficulty stat curve values (shared by the Global tab and the per-world editor).

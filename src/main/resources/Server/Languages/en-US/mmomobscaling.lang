@@ -145,26 +145,7 @@ ui.global.party_boss_per_player = Boss health per extra player
 ui.global.party_boss_most = Most players a boss counts
 ui.global.party_skip_groups = Groups that scale themselves
 
-# Skeleton preview panel (Global tab, right column). {diff}/{hp}/{out}/{in} are DATA, not translated prose.
-ui.global.preview_title = Preview: Skeleton
-ui.global.preview_note = A plain Skeleton through the curve on the left, at five difficulties between your minimum and maximum. Health and hit show the real number once the mod has seen one: the health a Skeleton spawned with, the last hit one landed. Kill time is how many times longer it takes to kill than an unscaled mob. An amber rail note means a ceiling is holding that row down, so raising the slope changes nothing there.
-ui.global.preview_row = D{diff}   HP {hp}   Hit {out}   Taken {in}%
-# Manual difficulty probe (round-3): a label beside the small TextField that previews one MORE row at
-# whatever difficulty is typed in, unclamped to the Min/Max cap band above.
-ui.global.preview_custom = Try a difficulty
-# The widened preview: a multiplier cell (with the real number once a base resolved), the detail line
-# (kill time relative to an unscaled mob + a rail marker), the rarity ladder, and a bare typed number frame.
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Kill time x{ttk}
-ui.global.preview_rail_hp = toughness rail holding
-ui.global.preview_rail_out = hit rail holding
-ui.global.preview_rail_both = both rails holding
-ui.global.ladder_title = Rarity ladder at D{diff}
-ui.global.ladder_note = Each tier reads the same curve at this difficulty times its own multiplier. Type a difficulty above to move the ladder; blank follows the highest floor on the Floors tab.
-ui.global.ladder_row = {name} x{mult}   D{diff}   HP {hp}   Hit {out}   Taken {in}%
-ui.global.ladder_plain = Plain
-
+# A bare typed number frame.
 ui.number = {n}
 
 # Difficulty stat curve values (shared by the Global tab and the per-world editor).
