@@ -15,12 +15,12 @@ import com.ziggfreed.common.util.SplitMix64;
 class AffixRosterTest {
 
     private static Affix affix(String id, double weight, double minDiff, List<String> allowedRarities, boolean resist) {
-        return new Affix(id, "", "", null, weight, minDiff, allowedRarities, 0, 0, 0, 0, Affix.KIND_STAT, null, resist);
+        return new Affix(id, "", "", null, weight, minDiff, allowedRarities, 0, 0, 0, Affix.KIND_STAT, null, resist);
     }
 
     /** An affix gated to VARIANTS only (empty AllowedRarities = no rarity may grant it). */
     private static Affix variantAffix(String id, List<String> allowedVariants) {
-        return new Affix(id, "", "", null, 5, 5, List.of(), allowedVariants, 0, 0, 0, 0, 0.0,
+        return new Affix(id, "", "", null, 5, 5, List.of(), allowedVariants, 0, 0, 0, 0.0,
                 Affix.KIND_STAT, null, false, null, null);
     }
 

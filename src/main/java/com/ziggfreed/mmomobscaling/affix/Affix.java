@@ -13,12 +13,11 @@ import javax.annotation.Nullable;
  * <p><b>Native-asset-first:</b> a stat-shaped affix's magnitude lives in the native {@link #effectId}
  * {@code EntityEffect} (Armored = {@code DamageResistance}, Swift = {@code HorizontalSpeedMultiplier}),
  * applied via {@code addInfiniteEffect} at spawn - zero Java. {@link #hpDelta} scales the mob's frozen
- * HP mult (Stalwart), and {@link #outDamageDelta}/{@link #inDamageDelta} scale the frozen pipeline mults
- * (for affixes with no native damage stat); each is a fraction the fold applies as {@code 1 + sum(delta)}
- * over the difficulty curve. {@link #resistancePercent} is the DECLARED mirror of the native effect's
- * percent {@code DamageResistance}: the fold cannot read the effect asset, so an affix that resists states
- * the fraction here and the effective-HP rail counts it ({@code ScalingContentValidator} reports any drift
- * between the two). A {@link #kind} of {@code BEHAVIORAL}/{@code HYBRID} dispatches to a mod-side
+ * HP mult (Stalwart), and {@link #outDamageDelta} the damage of its hits; each is a fraction the fold applies as
+ * {@code 1 + sum(delta)} over the difficulty curve. {@link #resistancePercent} is the DECLARED mirror of the
+ * native effect's percent {@code DamageResistance}, a statement in the affix file of what its effect grants: the
+ * engine applies the effect itself, the fold does not read the mirror, and {@code ScalingContentValidator} reports
+ * any drift between the two. A {@link #kind} of {@code BEHAVIORAL}/{@code HYBRID} dispatches to a mod-side
  * {@link AffixBehavior} by {@link #behaviorId} for the per-hit policy the engine has no native hook for
  * (Vampiric lifesteal; the Freezing on-hit trigger). An affix with a {@link #cry} gives its mob a telegraphed war
  * cry that rallies the creatures around it ({@link AffixCry}; Rallying is the shipped one): its whole behaviour is
@@ -34,7 +33,6 @@ public record Affix(
         @Nonnull List<String> allowedRarities,
         @Nonnull List<String> allowedVariants,
         double outDamageDelta,
-        double inDamageDelta,
         double hpDelta,
         double lootBonus,
         double resistancePercent,
@@ -62,11 +60,11 @@ public record Affix(
     public Affix(@Nonnull String id, @Nonnull String displayNameKey, @Nonnull String descriptionKey,
             @Nullable String effectId, double spawnWeight, double minDifficulty,
             @Nonnull List<String> allowedRarities, @Nonnull List<String> allowedVariants, double outDamageDelta,
-            double inDamageDelta, double hpDelta, double lootBonus, double resistancePercent, @Nonnull String kind,
+            double hpDelta, double lootBonus, double resistancePercent, @Nonnull String kind,
             @Nullable String behaviorId, boolean resistanceBearing, @Nullable String iconItemId,
             @Nullable String iconTexturePath) {
         this(id, displayNameKey, descriptionKey, effectId, spawnWeight, minDifficulty, allowedRarities,
-                allowedVariants, outDamageDelta, inDamageDelta, hpDelta, lootBonus, resistancePercent, kind, behaviorId,
+                allowedVariants, outDamageDelta, hpDelta, lootBonus, resistancePercent, kind, behaviorId,
                 resistanceBearing, iconItemId, iconTexturePath, null);
     }
 
@@ -84,22 +82,21 @@ public record Affix(
      */
     public Affix(@Nonnull String id, @Nonnull String displayNameKey, @Nonnull String descriptionKey,
             @Nullable String effectId, double spawnWeight, double minDifficulty,
-            @Nonnull List<String> allowedRarities, double outDamageDelta, double inDamageDelta,
-            double hpDelta, double lootBonus, @Nonnull String kind, @Nullable String behaviorId,
-            boolean resistanceBearing) {
+            @Nonnull List<String> allowedRarities, double outDamageDelta, double hpDelta,
+            double lootBonus, @Nonnull String kind, @Nullable String behaviorId, boolean resistanceBearing) {
         this(id, displayNameKey, descriptionKey, effectId, spawnWeight, minDifficulty, allowedRarities,
-                List.of(), outDamageDelta, inDamageDelta, hpDelta, lootBonus, 0.0, kind, behaviorId,
+                List.of(), outDamageDelta, hpDelta, lootBonus, 0.0, kind, behaviorId,
                 resistanceBearing, null, null, null);
     }
 
     /** Convenience constructor with an icon but the pre-variant gate list order (adds {@code allowedVariants}). */
     public Affix(@Nonnull String id, @Nonnull String displayNameKey, @Nonnull String descriptionKey,
             @Nullable String effectId, double spawnWeight, double minDifficulty,
-            @Nonnull List<String> allowedRarities, double outDamageDelta, double inDamageDelta,
-            double hpDelta, double lootBonus, @Nonnull String kind, @Nullable String behaviorId,
-            boolean resistanceBearing, @Nullable String iconItemId, @Nullable String iconTexturePath) {
+            @Nonnull List<String> allowedRarities, double outDamageDelta, double hpDelta,
+            double lootBonus, @Nonnull String kind, @Nullable String behaviorId, boolean resistanceBearing,
+            @Nullable String iconItemId, @Nullable String iconTexturePath) {
         this(id, displayNameKey, descriptionKey, effectId, spawnWeight, minDifficulty, allowedRarities,
-                List.of(), outDamageDelta, inDamageDelta, hpDelta, lootBonus, 0.0, kind, behaviorId,
+                List.of(), outDamageDelta, hpDelta, lootBonus, 0.0, kind, behaviorId,
                 resistanceBearing, iconItemId, iconTexturePath, null);
     }
 

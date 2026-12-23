@@ -32,8 +32,7 @@ Open-world mob difficulty scaling (rarity ladder, affixes, two HUD overlays). Th
 
 ## Effects and damage
 
-- Kept mod-side on purpose: difficulty and multipliers on the transient `ScaledMobComponent`, the incoming multiply in the pipeline (`MobScalingDamageFilter`: the engine's inbound lookup needs an exact type match), the folded `hpMult` (Stalwart's `FoldDeltas.Hp` included) on `HealthUtil`'s reconcile, Vampiric lifesteal in `MobScalingOnHitSystem`.
-- The outgoing multiply (`outDmgMult`, affix `FoldDeltas.OutDamage` folded in) rides a native `OutgoingDamage` effect from zc's runtime effect grid, put on at roll by the effect reconcile (`event/OutgoingDamageEffect`: `Mmoscaling_OutDamage_All_<percent>`, keyed on the `Physical`, `Projectile` and `Elemental` roots); the engine applies it after armour.
+- Kept mod-side on purpose: difficulty and multipliers on the transient `ScaledMobComponent`; the hit multiply (`event/MobScalingHitStep`, attacker side, before armour, recorded through `NativeOutgoing.scaleHit`); the folded `hpMult` (Stalwart's `FoldDeltas.Hp` included) as one additive amount through `HealthUtil.reconcileMaxHealthAdditive`, worked out again on every re-add, after `MobScalingHealthHold` has zeroed a negative amount so the engine's write of the role's maximum cannot kill the mob; Vampiric lifesteal in `MobScalingOnHitSystem`. Scaling changes no hit a mob takes.
 - The rarity aura owns the body-tint channel; affix effects carry no tint, and a variant's aura is only a fallback. An aura is the tints and the pulse (`ModelVFXId`) alone, never `Particles`: the game's `Drop_*` particles are an item drop's beam (R1513, `AuraLookTest`).
 - Speed effects author `HorizontalSpeedMultiplier` (NPCs) and `MovementEffects.SpeedMultiplier` (players) together.
 - The `mmoscaling_hp` modifier persists with saved mobs: run `/mobscaling purge` before an uninstall (the console sweeps every loaded world).

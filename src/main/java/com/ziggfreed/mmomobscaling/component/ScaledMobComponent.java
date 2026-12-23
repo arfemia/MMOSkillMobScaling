@@ -12,10 +12,10 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 
 /**
  * The FROZEN per-mob scaling data, stamped once at spawn by {@code MobScalingSpawnHook} and read (never
- * recomputed) by the damage filter + effect-apply + death path. A TRANSIENT component (registered with a
- * {@code Supplier}, no codec): it is re-derived identically on every {@code onEntityAdd} from the stable
- * spawn seed, so a chunk reload reproduces the same rarity/affixes without persistence (the gap-note
- * lifecycle decision).
+ * recomputed) by the hit step + effect-apply + death path. A TRANSIENT component (registered with a
+ * {@code Supplier}, no codec). A role change, a section waking and a world change re-add the live holder with
+ * this component still on it; only a load from disk drops it, and the mob is then rolled again from its stable
+ * spawn seed to the same rarity/affixes, so nothing here needs saving.
  *
  * <p>Holds an immutable {@link MobScaleResult}; {@link #clone()} shares that reference (safe - it is
  * immutable). The no-arg constructor (used by the engine's default {@code Supplier}) yields a benign plain
@@ -23,9 +23,10 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * IDEMPOTENT {@code Holder.putComponent} (never {@code addComponent}, which throws when a re-added holder
  * already carries the type).
  *
- * <p>The ONE mutable field is {@link #bonusLootDropped()}, a death-path latch so the bonus-loot ticking
- * system pays a corpse exactly once (mirrors the vanilla {@code Role.hasDroppedDeathItems} latch);
- * {@link #clone()} copies it so an archetype move mid-death cannot re-arm the drop.
+ * <p>What does change over a life is the death-path latch ({@link #bonusLootDropped()}, so the bonus-loot ticking
+ * system pays a corpse exactly once, as the vanilla {@code Role.hasDroppedDeathItems} latch does) and the party
+ * counted at the first engagement. {@link #clone()} copies both, so an archetype move cannot re-arm the drop or
+ * forget the party.
  *
  * <p>{@link #companion()} marks an encounter's boss scaled through his fight's binding row
  * ({@code event/EncounterSubjectScaling}) rather than rolled: he carries a health bar and a hit and nothing

@@ -193,7 +193,7 @@ public final class VariantAsset implements JsonAssetWithMap<String, DefaultAsset
 
     /**
      * The reward multiplier (absent = 1.0), multiplied with the base rarity's: how often the loot is rolled.
-     * The overlay's health, damage dealt and damage taken all follow from its top-level
+     * The overlay's health and damage dealt both follow from its top-level
      * {@code DifficultyMultiplier}, and kill XP follows the health.
      */
     public static final class Multipliers {

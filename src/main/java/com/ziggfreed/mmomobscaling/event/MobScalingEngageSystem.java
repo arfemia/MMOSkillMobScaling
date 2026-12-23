@@ -201,7 +201,7 @@ public final class MobScalingEngageSystem extends EntityTickingSystem<EntityStor
         double mult = rule.healthMultiplier(players, BossRules.isBossOrElite(store, ref));
         scaled.markParty(players, mult);
         if (mult > 1.0) {
-            HealthUtil.reconcileMaxHealth(store, ref, scaled.healthMult(), MobScalingSpawnHook.HP_KEY);
+            HealthUtil.reconcileMaxHealthAdditive(store, ref, scaled.healthMult(), MobScalingSpawnHook.HP_KEY);
             HealthUtil.fullHeal(store, ref);
         }
     }

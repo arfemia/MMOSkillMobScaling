@@ -79,7 +79,6 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
         Clamps k = ws.getDifficulty() == null ? null : ws.getDifficulty().getClamps();
         this.clamps = MobScalingConfig.buildClamps(
                 k != null && k.getMinHpMult() != null ? k.getMinHpMult() : g.getClampMinHpMult(),
-                k != null && k.getMaxInDamageMult() != null ? k.getMaxInDamageMult() : g.getClampMaxInDamageMult(),
                 k != null && k.getMinOutDamageMult() != null ? k.getMinOutDamageMult() : g.getClampMinOutDamageMult(),
                 k != null && k.getMinLootMult() != null ? k.getMinLootMult() : g.getClampMinLootMult(),
                 k != null && k.getMaxLootMult() != null ? k.getMaxLootMult() : g.getClampMaxLootMult());

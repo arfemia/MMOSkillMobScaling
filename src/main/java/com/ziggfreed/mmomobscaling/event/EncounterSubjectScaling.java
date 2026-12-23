@@ -41,16 +41,17 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  *
  * <p><b>What.</b> {@link MobScaleFold#anchored}: the plain fold (no rarity, no Boss multiplier, no affix, no
  * aura, no caster kit, no rename), each axis divided by its value at the spot's floor, so at the floor he is
- * what his role and his fight make him. {@code Health} writes the {@code mmoscaling_hp} multiplying modifier
- * as a first write, which fills the bar to its new top; {@code Damage} puts on the native outgoing-damage
- * effect. The engine folds a stat's additive modifiers (his role's maximum, the fight's per-player steps)
- * before its multiplying ones, so the multiplier lands on base plus steps, and the fight's own steps count
- * the party once while this counts the level once. The stamp is a {@link ScaledMobComponent#ofCompanion}
- * one, so his loot stays as it is (plain, 1.0) and the caster arm leaves him alone.
+ * what his role and his fight make him. {@code Health} writes the {@code mmoscaling_hp} amount as a first
+ * write, which fills the bar to its new top: the multiplier's share of what every other flat modifier on him
+ * makes at that moment (his role's maximum and the per-player steps his script has put on by the engage), so
+ * the fight's own steps count the party once while this counts the level once. {@code Damage} is the stamp
+ * alone: {@link MobScalingHitStep} reads it on every hit he deals. The stamp is a
+ * {@link ScaledMobComponent#ofCompanion} one, so his loot stays as it is (plain, 1.0) and the caster arm
+ * leaves him alone.
  *
- * <p><b>The throw to his feet.</b> An in-place role change re-adds the same holder: the stat map keeps the
- * modifier, the effect controller keeps the effect, and the spawn hook sees the stamp and never rolls him;
- * only the role's own maximum ({@code NPC_Max}) is replaced, and it is additive, under the multiplier.
+ * <p><b>The throw to his feet.</b> An in-place role change re-adds the same holder with the stamp on it, so the
+ * spawn hook never rolls him: it works the amount out again from the same multiplier on the new role's
+ * maximum, a replace that never heals him.
  *
  * <p><b>A reload mid-fight.</b> His stamp is transient, so a reloaded boss comes back through the roll's
  * skips; for an engaged fight that opts in they call {@link #rescaleReloaded} instead of stripping him, and
@@ -196,7 +197,8 @@ public final class EncounterSubjectScaling {
     }
 
     /**
-     * Stamp {@code result} and put its health and damage on {@code ref}. A first write (the engage) strips any
+     * Stamp {@code result} on {@code ref} (the hit step reads its damage off the stamp), put its health on, and
+     * sweep any aura an earlier save left. A first write (the engage) strips any
      * earlier {@code mmoscaling_hp} first, so the write is a first apply and fills the bar to its new top; a
      * reload's write only reconciles. {@code accessor} is the roll's command buffer, or the store on a task.
      */
@@ -204,9 +206,9 @@ public final class EncounterSubjectScaling {
             @Nonnull MobScaleResult result, @Nonnull ComponentAccessor<EntityStore> accessor, boolean firstWrite) {
         accessor.putComponent(ref, ScaledMobComponent.getComponentType(), ScaledMobComponent.ofCompanion(result));
         if (firstWrite) {
-            HealthUtil.reconcileMaxHealth(store, ref, 1.0, MobScalingSpawnHook.HP_KEY);
+            HealthUtil.reconcileMaxHealthAdditive(store, ref, 1.0, MobScalingSpawnHook.HP_KEY);
         }
-        HealthUtil.reconcileMaxHealth(store, ref, result.hpMult(), MobScalingSpawnHook.HP_KEY);
+        HealthUtil.reconcileMaxHealthAdditive(store, ref, result.hpMult(), MobScalingSpawnHook.HP_KEY);
         MobScalingEffectApplySystem.reconcile(ref, result, accessor);
     }
 

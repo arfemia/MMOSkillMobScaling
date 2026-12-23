@@ -201,7 +201,7 @@ public final class ScalingContentValidator {
             }
             // A pure-STAT affix with no native effect AND no fold deltas does literally nothing.
             if (stat && isBlank(a.effectId())
-                    && a.hpDelta() == 0 && a.outDamageDelta() == 0 && a.inDamageDelta() == 0 && a.lootBonus() == 0) {
+                    && a.hpDelta() == 0 && a.outDamageDelta() == 0 && a.lootBonus() == 0) {
                 findings.add(at + ": STAT affix with no EffectId and no fold deltas is a no-op");
             }
             // A behavioral/hybrid affix without a BehaviorId never dispatches its on-hit policy, unless its
@@ -221,8 +221,8 @@ public final class ScalingContentValidator {
                     findings.add(at + ": Cry.RepeatMaxSeconds must be above 0, or the mob cries again at once");
                 }
             }
-            // The declared resistance mirror is a fraction the effective-HP rail divides by; 1.0 or more
-            // would be outright immunity, which no rail can bound, and a negative one is nonsense.
+            // The declared resistance mirror is the fraction of a hit the effect turns away: 1.0 or more would be
+            // outright immunity, and a negative one is nonsense.
             if (a.resistancePercent() < 0 || a.resistancePercent() >= 1.0) {
                 findings.add(at + ": FoldDeltas.ResistancePercent must be in [0, 1) (got " + a.resistancePercent() + ")");
             }
@@ -237,12 +237,11 @@ public final class ScalingContentValidator {
     /**
      * Compare each affix's declared {@code FoldDeltas.ResistancePercent} against the percent
      * {@code DamageResistance} its native {@code EntityEffect} actually grants, and report drift either way:
-     * a mirror the effect does not back, an effect resistance the affix does not declare (the effective-HP
-     * rail then under-counts it), or two numbers that disagree. {@code effectResistance} answers the
-     * effect's LARGEST percent amount across its causes, {@code 0.0} for an effect with no percent
-     * resistance, and {@code null} when it cannot tell (the effect is missing, which
-     * {@link #validateAffixReferences} already reports, or the engine is absent), in which case the affix
-     * is skipped. Runs once at boot with the live effect map, like the other reference checks.
+     * a mirror the effect does not back, an effect resistance the affix does not declare, or two numbers that
+     * disagree. {@code effectResistance} answers the effect's LARGEST percent amount across its causes,
+     * {@code 0.0} for an effect with no percent resistance, and {@code null} when it cannot tell (the effect is
+     * missing, which {@link #validateAffixReferences} already reports, or the engine is absent), in which case
+     * the affix is skipped. Runs once at boot with the live effect map, like the other reference checks.
      */
     @Nonnull
     public static List<String> validateAffixResistanceMirrors(@Nonnull Collection<Affix> affixes,
@@ -260,12 +259,12 @@ public final class ScalingContentValidator {
             String at = "affix '" + a.id() + "'";
             if (declared > 0 && actual <= 0) {
                 findings.add(at + ": FoldDeltas.ResistancePercent " + declared + " has no backing - EntityEffect '"
-                        + a.effectId() + "' grants no percent DamageResistance, so the effective-HP rail counts a"
+                        + a.effectId() + "' grants no percent DamageResistance, so the affix states a"
                         + " resistance the mob does not have; remove the leaf or add the resistance to the effect");
             } else if (declared <= 0 && actual > 0) {
                 findings.add(at + ": EntityEffect '" + a.effectId() + "' grants " + actual
-                        + " percent DamageResistance but the affix declares no FoldDeltas.ResistancePercent, so the"
-                        + " effective-HP rail cannot count it; declare " + actual);
+                        + " percent DamageResistance but the affix declares no FoldDeltas.ResistancePercent;"
+                        + " declare " + actual);
             } else if (Math.abs(declared - actual) > 1e-6) {
                 findings.add(at + ": FoldDeltas.ResistancePercent " + declared + " drifts from EntityEffect '"
                         + a.effectId() + "', which grants " + actual + "; make the two equal");

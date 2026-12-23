@@ -16,18 +16,17 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
 
 /**
  * The fold's mechanics on test-authored curves: the rarity and variant multipliers on DIFFICULTY (a tier
- * at X folds exactly like a plain mob at X times its multiplier, never clamped to a zone cap), the
- * geometric split of one effective-HP curve ({@code hp / in == ehp} exactly for any share), the shaped
+ * at X folds exactly like a plain mob at X times its multiplier, never clamped to a zone cap), the shaped
  * damage axis (a shape of 1.0 is exactly the straight line; above it the curve bends upward and leaves the
- * tank axis alone), the multiplicative affix deltas, the safety clamps, and the composite rail that pulls
- * back {@code in} and never {@code hp}. No shipped number is restated here.
+ * tank axis alone), the multiplicative affix deltas and the safety clamps. No shipped number is restated
+ * here.
  */
 class MobScaleFoldTest {
 
     /** A steep test curve: effective HP +8%/pt, damage +20%/pt on a straight line, share 0.75, rails 20x / 60x. */
     private static final DifficultyStatCurve CURVE = new DifficultyStatCurve(0.08, 0.75, 0.20, 1.0, 20.0, 60.0);
     /** Test rails wide enough that the curve, not a clamp, decides every fold below. */
-    private static final Clamps RAILS = new Clamps(0.1, 1.0, 0.5, 0.5, 4.0);
+    private static final Clamps RAILS = new Clamps(0.1, 0.5, 0.5, 4.0);
 
     private static Rarity rarity(String id, double difficultyMultiplier, double loot) {
         return new Rarity(id, "", 25, 25, difficultyMultiplier, loot, 2, "aura", List.of("*"));
@@ -37,14 +36,9 @@ class MobScaleFoldTest {
         return new Variant("horrific", "", 0.15, 20, difficultyMultiplier, loot, 1, List.of("venomous"));
     }
 
-    private static Affix affix(double hpDelta, double outDelta, double inDelta, double lootBonus) {
-        return new Affix("x", "", "", null, 1, 5, List.of("*"), outDelta, inDelta, hpDelta, lootBonus,
+    private static Affix affix(double hpDelta, double outDelta, double lootBonus) {
+        return new Affix("x", "", "", null, 1, 5, List.of("*"), outDelta, hpDelta, lootBonus,
                 Affix.KIND_STAT, null, false);
-    }
-
-    private static Affix resisting(double resistancePercent) {
-        return new Affix("ward", "", "", "Mmoscaling_Ward", 1, 5, List.of("*"), List.of(),
-                0, 0, 0, 0, resistancePercent, Affix.KIND_STAT, null, true, null, null);
     }
 
     @Test
@@ -75,7 +69,6 @@ class MobScaleFoldTest {
         MobScaleResult plain = MobScaleFold.plain(12.0, MobScaleResult.SCOPE_HOSTILE, DifficultyStatCurve.NONE);
         assertEquals(1f, plain.hpMult());
         assertEquals(1f, plain.outDmgMult());
-        assertEquals(1f, plain.inDmgMult());
         assertEquals(1f, plain.lootMult());
         assertFalse(plain.hasRarity());
         assertFalse(plain.hasAffixes());
@@ -86,28 +79,7 @@ class MobScaleFoldTest {
                 MobScaleResult.SCOPE_HOSTILE, DifficultyStatCurve.NONE, Clamps.NONE);
         assertEquals(1f, tier.hpMult(), "no tuning hides in the fail-safe curve");
         assertEquals(1f, tier.outDmgMult());
-        assertEquals(1f, tier.inDmgMult());
         assertEquals(1.5f, tier.lootMult(), 1e-6f);
-    }
-
-    @Test
-    void visibleAndInvisibleHalvesMultiplyBackToTheEffectiveHpExactly() {
-        for (double share : new double[] {0.0, 0.25, 0.5, 0.85, 1.0}) {
-            DifficultyStatCurve c = new DifficultyStatCurve(0.05, share, 0.2, 1.0, 40.0, 60.0);
-            for (double d : new double[] {1, 7, 38, 120, 500}) {
-                double ehp = c.effectiveHp(d);
-                assertEquals(ehp, c.hpFactor(d) / c.inFactor(d), 1e-9,
-                        "hp / in is exactly the effective HP at share " + share + ", d " + d);
-                assertTrue(c.inFactor(d) <= 1.0 + 1e-12, "the invisible half never makes a mob softer");
-                assertTrue(c.hpFactor(d) >= 1.0 - 1e-12, "the visible half never shrinks a mob");
-            }
-        }
-        DifficultyStatCurve allVisible = new DifficultyStatCurve(0.05, 1.0, 0.2, 1.0, 40.0, 60.0);
-        assertEquals(1.0, allVisible.inFactor(80), 1e-12, "share 1.0 leaves every hit landing for full damage");
-        assertEquals(allVisible.effectiveHp(80), allVisible.hpFactor(80), 1e-12, "and puts it all on the bar");
-        DifficultyStatCurve even = new DifficultyStatCurve(0.05, 0.5, 0.2, 1.0, 40.0, 60.0);
-        assertEquals(Math.sqrt(even.effectiveHp(80)), even.hpFactor(80), 1e-12, "share 0.5 splits evenly");
-        assertEquals(1.0 / Math.sqrt(even.effectiveHp(80)), even.inFactor(80), 1e-12);
     }
 
     @Test
@@ -138,7 +110,6 @@ class MobScaleFoldTest {
         for (double d : new double[] {1, 7, 38, 120}) {
             assertEquals(line.effectiveHp(d), bent.effectiveHp(d), 1e-12, "the shape never touches the tank axis");
             assertEquals(line.hpFactor(d), bent.hpFactor(d), 1e-12);
-            assertEquals(line.inFactor(d), bent.inFactor(d), 1e-12);
         }
         DifficultyStatCurve railed = new DifficultyStatCurve(0.05, 0.85, 0.2, 1.4, 1_000.0, 9.0);
         assertEquals(9.0, railed.outFactor(10_000), 1e-12, "the damage rail still caps the bent curve");
@@ -160,7 +131,6 @@ class MobScaleFoldTest {
         MobScaleResult high = MobScaleFold.plain(200, MobScaleResult.SCOPE_HOSTILE, CURVE);
         assertTrue(high.hpMult() > mid.hpMult() && mid.hpMult() > low.hpMult(), "hp rises with difficulty");
         assertTrue(high.outDmgMult() > mid.outDmgMult() && mid.outDmgMult() > low.outDmgMult(), "out rises");
-        assertTrue(high.inDmgMult() < mid.inDmgMult() && mid.inDmgMult() < low.inDmgMult(), "in falls");
     }
 
     @Test
@@ -171,7 +141,6 @@ class MobScaleFoldTest {
             MobScaleResult plainFurtherAlong = MobScaleFold.plain(d * 2.4, MobScaleResult.SCOPE_HOSTILE, CURVE);
             assertEquals(plainFurtherAlong.hpMult(), rolled.hpMult(), 1e-6f, "hp at d " + d);
             assertEquals(plainFurtherAlong.outDmgMult(), rolled.outDmgMult(), 1e-6f, "out at d " + d);
-            assertEquals(plainFurtherAlong.inDmgMult(), rolled.inDmgMult(), 1e-6f, "in at d " + d);
             assertEquals((float) d, rolled.difficulty(), "the result carries the SPOT difficulty, not the product");
             assertTrue(rolled.hasRarity());
         }
@@ -211,21 +180,20 @@ class MobScaleFoldTest {
 
     @Test
     void affixDeltasMultiplyTheCurve() {
-        // Stalwart-like +15% hp; +20% out; -10% in; +20% loot passes.
+        // Stalwart-like +15% hp; +20% out; +20% loot passes.
         Rarity tier = rarity("epic", 2.0, 1.5);
-        MobScaleResult r = MobScaleFold.fold(tier, null, List.of(affix(0.15, 0.2, -0.1, 0.2)), 20,
+        MobScaleResult r = MobScaleFold.fold(tier, null, List.of(affix(0.15, 0.2, 0.2)), 20,
                 MobScaleResult.SCOPE_HOSTILE, CURVE, RAILS);
         double dEff = 40;
         assertEquals((float) (CURVE.hpFactor(dEff) * 1.15), r.hpMult(), 1e-5f, "hp = curve x (1 + delta)");
         assertEquals((float) (CURVE.outFactor(dEff) * 1.2), r.outDmgMult(), 1e-5f, "out = curve x (1 + delta)");
-        assertEquals((float) (CURVE.inFactor(dEff) * 0.9), r.inDmgMult(), 1e-5f, "in = curve x (1 + delta)");
         assertEquals(1.5f * 1.2f, r.lootMult(), 1e-5f, "loot passes x (1 + bonus)");
         assertEquals(1, r.affixIds().length);
     }
 
     @Test
     void anAffixOnAPlainMobStillFolds() {
-        MobScaleResult r = MobScaleFold.fold(null, null, List.of(affix(0.15, 0, 0, 0)), 30,
+        MobScaleResult r = MobScaleFold.fold(null, null, List.of(affix(0.15, 0, 0)), 30,
                 MobScaleResult.SCOPE_HOSTILE, CURVE, RAILS);
         assertEquals((float) (CURVE.hpFactor(30) * 1.15), r.hpMult(), 1e-5f, "the delta applies with no tier");
         assertTrue(r.hasAffixes());
@@ -234,14 +202,13 @@ class MobScaleFoldTest {
 
     @Test
     void theSafetyClampsBoundEachAxis() {
-        Clamps tight = new Clamps(0.5, 1.0, 0.9, 0.5, 2.0);
+        Clamps tight = new Clamps(0.5, 0.9, 0.5, 2.0);
         // A negative hp delta that would take hp under the floor; a negative out delta under its floor; a
-        // positive in delta over the 1.0 ceiling; a loot product over the ceiling.
+        // loot product over the ceiling.
         MobScaleResult r = MobScaleFold.fold(rarity("epic", 1.0, 3.0), null,
-                List.of(affix(-0.9, -0.9, 5.0, 0.0)), 1, MobScaleResult.SCOPE_HOSTILE, CURVE, tight);
+                List.of(affix(-0.9, -0.9, 0.0)), 1, MobScaleResult.SCOPE_HOSTILE, CURVE, tight);
         assertEquals(0.5f, r.hpMult(), 1e-6f, "MinHpMult");
         assertEquals(0.9f, r.outDmgMult(), 1e-6f, "MinOutDamageMult");
-        assertEquals(1.0f, r.inDmgMult(), 1e-6f, "MaxInDamageMult");
         assertEquals(2.0f, r.lootMult(), 1e-6f, "MaxLootMult");
         MobScaleResult little = MobScaleFold.fold(rarity("epic", 1.0, 0.1), null, List.of(), 1,
                 MobScaleResult.SCOPE_HOSTILE, CURVE, tight);
@@ -249,46 +216,9 @@ class MobScaleFoldTest {
 
         // The no-rail identity lets the same fold through untouched.
         MobScaleResult free = MobScaleFold.fold(rarity("epic", 1.0, 3.0), null,
-                List.of(affix(-0.9, -0.9, 5.0, 0.0)), 1, MobScaleResult.SCOPE_HOSTILE, CURVE, Clamps.NONE);
+                List.of(affix(-0.9, -0.9, 0.0)), 1, MobScaleResult.SCOPE_HOSTILE, CURVE, Clamps.NONE);
         assertEquals(0.1f, free.hpMult(), 1e-6f);
-        assertEquals(6.0f, free.inDmgMult(), 1e-6f);
         assertEquals(3.0f, free.lootMult(), 1e-6f);
-    }
-
-    @Test
-    void theCompositeRailPullsBackTheInvisibleTermAndNeverTheVisibleOne() {
-        // A curve whose rail the plain fold reaches exactly at the top: an affix's +hp then pushes
-        // hp / in past it, and the correction lands on `in`.
-        DifficultyStatCurve railed = new DifficultyStatCurve(0.1, 0.85, 0.1, 1.0, 10.0, 10.0);
-        double atRail = 91; // 1 + 90 * 0.1 = 10.0 = the rail
-        MobScaleResult plain = MobScaleFold.plain(atRail, MobScaleResult.SCOPE_HOSTILE, railed);
-        assertEquals(10.0, plain.hpMult() / plain.inDmgMult(), 1e-4, "the plain fold sits on the rail");
-
-        MobScaleResult stalwart = MobScaleFold.fold(null, null, List.of(affix(0.5, 0, 0, 0)), atRail,
-                MobScaleResult.SCOPE_HOSTILE, railed, Clamps.NONE);
-        assertEquals((float) (railed.hpFactor(atRail) * 1.5), stalwart.hpMult(), 1e-5f,
-                "hp keeps the affix bonus in full - the health bar is what the player reads");
-        assertTrue(stalwart.inDmgMult() > plain.inDmgMult(), "the invisible term is raised instead");
-        assertEquals(10.0, stalwart.hpMult() / stalwart.inDmgMult(), 1e-4, "and the product sits back on the rail");
-    }
-
-    @Test
-    void theCompositeRailCountsADeclaredResistanceMirror() {
-        DifficultyStatCurve railed = new DifficultyStatCurve(0.1, 0.85, 0.1, 1.0, 10.0, 10.0);
-
-        double atRail = 91;
-        MobScaleResult warded = MobScaleFold.fold(null, null, List.of(resisting(0.4)), atRail,
-                MobScaleResult.SCOPE_HOSTILE, railed, Clamps.NONE);
-        MobScaleResult plain = MobScaleFold.plain(atRail, MobScaleResult.SCOPE_HOSTILE, railed);
-        assertEquals(plain.hpMult(), warded.hpMult(), 1e-6f, "the mirror never touches hp");
-        assertEquals(10.0, warded.hpMult() / (warded.inDmgMult() * (1.0 - 0.4)), 1e-4,
-                "hp / (in x surviving fraction) is held at the rail");
-        assertTrue(warded.inDmgMult() > plain.inDmgMult(), "in is raised to pay for the resistance");
-
-        // Well under the rail the mirror changes nothing: it is bound arithmetic, not a stat.
-        MobScaleResult low = MobScaleFold.fold(null, null, List.of(resisting(0.4)), 5,
-                MobScaleResult.SCOPE_HOSTILE, railed, Clamps.NONE);
-        assertEquals(MobScaleFold.plain(5, MobScaleResult.SCOPE_HOSTILE, railed).inDmgMult(), low.inDmgMult(), 1e-6f);
     }
 
     @Test
@@ -324,25 +254,11 @@ class MobScaleFoldTest {
         MobScaleResult both = MobScaleFold.anchored(25, 15, MobScaleResult.SCOPE_HOSTILE, bent, true, true);
         assertFalse(both.hasRarity() || both.hasVariant() || both.hasAffixes(), "no tier, overlay or affix");
         assertEquals(1f, both.lootMult(), "kill loot as it is");
-        assertEquals(1f, both.inDmgMult(), "all the toughness it adds shows on the bar");
         MobScaleResult healthOnly = MobScaleFold.anchored(25, 15, MobScaleResult.SCOPE_HOSTILE, bent, true, false);
         assertEquals(both.hpMult(), healthOnly.hpMult());
         assertEquals(1f, healthOnly.outDmgMult(), "damage left off stays as authored");
         MobScaleResult damageOnly = MobScaleFold.anchored(25, 15, MobScaleResult.SCOPE_HOSTILE, bent, false, true);
         assertEquals(1f, damageOnly.hpMult(), "health left off stays as authored");
         assertEquals(both.outDmgMult(), damageOnly.outDmgMult());
-    }
-
-    @Test
-    void boundEffectiveHpArithmetic() {
-        assertEquals(0.5, MobScaleFold.boundEffectiveHp(4.0, 0.5, 0.0, 10.0), 1e-12, "under the rail: untouched");
-        assertEquals(0.5, MobScaleFold.boundEffectiveHp(5.0, 0.5, 0.0, 10.0), 1e-12, "on the rail: untouched");
-        assertEquals(0.8, MobScaleFold.boundEffectiveHp(8.0, 0.5, 0.0, 10.0), 1e-12, "over: in = hp / rail");
-        assertEquals(8.0 / (10.0 * 0.6), MobScaleFold.boundEffectiveHp(8.0, 0.5, 0.4, 10.0), 1e-12,
-                "a resistance divides the surviving fraction into the rail");
-        assertEquals(0.5, MobScaleFold.boundEffectiveHp(50.0, 0.5, 1.0, 10.0), 1e-12,
-                "outright immunity cannot be bounded here and is left to the effect's own validation");
-        assertEquals(4.0, MobScaleFold.boundEffectiveHp(40.0, 0.5, 0.0, 10.0), 1e-12,
-                "a visible hp already past the rail lifts in past 1.0 rather than touching hp");
     }
 }

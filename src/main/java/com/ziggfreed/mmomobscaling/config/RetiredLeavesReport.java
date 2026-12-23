@@ -94,6 +94,10 @@ public final class RetiredLeavesReport {
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MaxHpMult", "Difficulty.StatCurve.MaxEffectiveHpMult"),
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MinInDamageMult",
                     "Difficulty.StatCurve.MaxEffectiveHpMult"),
+            // Scaling changes no hit a mob takes: what its health bar shows is what there is to get through.
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MaxInDamageMult", null),
+            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.InDamage",
+                    "FoldDeltas.Hp to make the mob take longer or shorter to kill, set by hand since no number carries over"),
             new Row(EnumSet.of(Kind.SETTINGS), "PresetMode", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.AllowDifficultyIncreaseOnPartyJoin", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.LateArrivalBumpFactor", null),
@@ -108,7 +112,9 @@ public final class RetiredLeavesReport {
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.GroupRarityChanceBoost", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.OnlyRaiseDifficulty", null),
             // The spelling a 1.0.1 per-world entry used, still in the file its migration wrote.
-            new Row(EnumSet.of(Kind.WORLD), "PlayerScalingEnabled", null));
+            new Row(EnumSet.of(Kind.WORLD), "PlayerScalingEnabled", null),
+            // 1.0.2 wrote a world file's name pattern at the top level; with no Where the file applies to no world.
+            new Row(EnumSet.of(Kind.WORLD), "Match", "Where.Match"));
 
     /** Same guarded-logger pattern as {@link MobScalingConfig} (this class is unit-tested). */
     @Nullable private static final HytaleLogger LOGGER = initLogger();

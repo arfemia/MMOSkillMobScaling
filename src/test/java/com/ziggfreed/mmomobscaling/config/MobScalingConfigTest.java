@@ -232,7 +232,6 @@ class MobScalingConfigTest {
                 "Difficulty.StatCurve.MaxEffectiveHpMult");
         carries(curve.getMaxOutDamageMult(), cfg.getStatCurveMaxOutDamageMult(), "Difficulty.StatCurve.MaxOutDamageMult");
         carries(clamps.getMinHpMult(), cfg.getClampMinHpMult(), "Difficulty.Clamps.MinHpMult");
-        carries(clamps.getMaxInDamageMult(), cfg.getClampMaxInDamageMult(), "Difficulty.Clamps.MaxInDamageMult");
         carries(clamps.getMinOutDamageMult(), cfg.getClampMinOutDamageMult(), "Difficulty.Clamps.MinOutDamageMult");
         carries(clamps.getMinLootMult(), cfg.getClampMinLootMult(), "Difficulty.Clamps.MinLootMult");
         carries(clamps.getMaxLootMult(), cfg.getClampMaxLootMult(), "Difficulty.Clamps.MaxLootMult");
@@ -281,11 +280,11 @@ class MobScalingConfigTest {
                 "OutDamageShape is the exponent on the difficulty distance: buildCurve reads a non-positive one as"
                         + " the straight line, so a shipped file authoring one is a shipped number silently rewritten");
         assertTrue(cfg.getStatCurveVisibleHpShare() > 0.0 && cfg.getStatCurveVisibleHpShare() <= 1.0,
-                "VisibleHpShare is the exponent that splits the effective HP between the bar and silent damage"
-                        + " reduction: 0 would put nothing on the health bar, above 1 would make a mob take MORE than"
-                        + " normal damage as it gets tougher");
+                "VisibleHpShare is the exponent on the effective HP that gives a mob's health: 0 would add no health"
+                        + " at any difficulty, and buildCurve folds anything above 1 back to 1, a shipped number"
+                        + " silently rewritten");
         assertTrue(cfg.getStatCurveMaxEffectiveHpMult() > 1.0,
-                "the composite rail bounds hp / in from above, so a rail of 1 leaves the tank axis unable to rise at all");
+                "MaxEffectiveHpMult caps the effective HP, so a rail of 1 leaves the tank axis unable to rise at all");
         assertTrue(cfg.getStatCurveMaxOutDamageMult() > 1.0,
                 "outFactor clamps to [1, MaxOutDamageMult] and the fold's damage axis is capped by it, so a ceiling"
                         + " of 1 leaves the damage axis unable to rise at all");
@@ -301,8 +300,6 @@ class MobScalingConfigTest {
         // Difficulty.Clamps: the safety rails, each in the direction the fold applies it.
         assertTrue(cfg.getClampMinHpMult() > 0.0 && cfg.getClampMinHpMult() <= 1.0,
                 "MinHpMult floors the visible health: zero would allow a health-less mob, above 1 would lift a plain one");
-        assertTrue(cfg.getClampMaxInDamageMult() >= 1.0,
-                "MaxInDamageMult ceilings the damage taken: below 1 would make every plain mob tougher than the engine made it");
         assertTrue(cfg.getClampMinOutDamageMult() > 0.0 && cfg.getClampMinOutDamageMult() <= 1.0,
                 "MinOutDamageMult floors the hit: zero would allow a harmless mob, above 1 would lift a plain one");
         assertTrue(cfg.getClampMinLootMult() >= 0.0 && cfg.getClampMinLootMult() <= 1.0,
@@ -526,7 +523,6 @@ class MobScalingConfigTest {
         assertEquals(cfg.getStatCurveMaxEffectiveHpMult(), curve.maxEffectiveHpMult(), 1e-9);
         assertEquals(cfg.getStatCurveMaxOutDamageMult(), curve.maxOutDamageMult(), 1e-9);
         assertEquals(cfg.getClampMinHpMult(), clamps.minHpMult(), 1e-9);
-        assertEquals(cfg.getClampMaxInDamageMult(), clamps.maxInDamageMult(), 1e-9);
         assertEquals(cfg.getClampMinOutDamageMult(), clamps.minOutDamageMult(), 1e-9);
         assertEquals(cfg.getClampMinLootMult(), clamps.minLootMult(), 1e-9);
         assertEquals(cfg.getClampMaxLootMult(), clamps.maxLootMult(), 1e-9);
@@ -545,10 +541,8 @@ class MobScalingConfigTest {
                 "a positive shape passes through untouched");
         assertEquals(1.0, curve.maxEffectiveHpMult(), 1e-12, "a rail under 1 folds to 1");
         assertEquals(1.0, curve.maxOutDamageMult(), 1e-12);
-        MobScaleFold.Clamps clamps = MobScalingConfig.buildClamps(-1.0, 0.0, -2.0, 3.0, 1.0);
+        MobScaleFold.Clamps clamps = MobScalingConfig.buildClamps(-1.0, -2.0, 3.0, 1.0);
         assertEquals(0.0, clamps.minHpMult(), 1e-12, "a negative floor folds to 0");
-        assertEquals(MobScaleFold.Clamps.NONE.maxInDamageMult(), clamps.maxInDamageMult(), 0.0,
-                "a non-positive incoming ceiling folds to no ceiling rather than a mob that takes no damage");
         assertEquals(0.0, clamps.minOutDamageMult(), 1e-12);
         assertEquals(3.0, clamps.minLootMult(), 1e-12);
         assertEquals(3.0, clamps.maxLootMult(), 1e-12, "an inverted loot band collapses onto its floor");

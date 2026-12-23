@@ -342,12 +342,11 @@ public final class MobScalingSettingsAsset
     /**
      * The difficulty -> stat curve applied to every hostile mob, evaluated at the mob's difficulty times
      * its rarity's and variant's {@code DifficultyMultiplier}: ONE effective-HP slope
-     * ({@code EffectiveHpPerPoint}) whose result is split between the visible health bar and the invisible
-     * incoming-damage multiplier by {@code VisibleHpShare} ({@code hp = ehp ^ share},
-     * {@code in = ehp ^ (share - 1)}, so {@code hp / in} is exactly {@code ehp}), the outgoing-damage curve
+     * ({@code EffectiveHpPerPoint}) that {@code VisibleHpShare} turns into health ({@code hp = ehp ^ share}; no
+     * leaf changes what a hit on the mob is worth), the outgoing-damage curve
      * ({@code out = 1 + OutDamageScale * (d - 1) ^ OutDamageShape}: a shape of 1.0 is a straight line whose
      * scale is a plain per-point slope, a shape above 1.0 bends it upward), and the two ceilings that are the
-     * curve's own range ({@code MaxEffectiveHpMult}, the composite rail on {@code hp / in};
+     * curve's own range ({@code MaxEffectiveHpMult} on the slope's result, before the share;
      * {@code MaxOutDamageMult}). Fed to {@code MobScaleFold.DifficultyStatCurve}.
      *
      * <p>Every leaf is a NULLABLE wrapper so a preset overlay may partially fill the group (an
@@ -358,18 +357,17 @@ public final class MobScalingSettingsAsset
                 // Effective-HP multiplier gained per difficulty point above 1 (the one tank slope).
                 .append(new KeyedCodec<>("EffectiveHpPerPoint", Codec.DOUBLE, false),
                         (c, v) -> c.effectiveHpPerPoint = v, c -> c.effectiveHpPerPoint)
-                .documentation("How much longer a mob takes to kill for each difficulty point above 1, as a"
-                        + " fraction: 0.05 means a mob at difficulty 21 takes twice as long as one at 1. It is"
-                        + " the whole tank axis; the share below decides how much of it shows on the health"
-                        + " bar and how much is silent damage reduction.")
+                .documentation("How much tougher a mob is for each difficulty point above 1, as a fraction:"
+                        + " 0.05 means a toughness of 2 at difficulty 21. It is the whole tank axis;"
+                        + " VisibleHpShare below decides how much health that toughness is worth.")
                 .add()
-                // The exponent share of the effective HP that shows on the health bar, in [0, 1].
+                // The exponent that turns the toughness into the health multiplier, in [0, 1].
                 .append(new KeyedCodec<>("VisibleHpShare", Codec.DOUBLE, false),
                         (c, v) -> c.visibleHpShare = v, c -> c.visibleHpShare)
-                .documentation("Which part of the toughness is visible health and which is quiet damage"
-                        + " reduction, from 0 to 1. At 1.0 the whole toughness is on the health bar and every"
-                        + " hit lands for full damage; at 0.5 the bar shows the square root and the mob shrugs"
-                        + " off the rest per hit. The two always multiply back to the same time to kill.")
+                .documentation("How much health the toughness is worth, from 0 to 1: health is the toughness"
+                        + " raised to this power. At 1.0 a toughness of 4 is four times the health; at 0.5 it"
+                        + " is the square root, twice the health; at 0 it adds none. Every hit on the mob"
+                        + " lands for its full damage whatever this says.")
                 .add()
                 // The coefficient of the outgoing-damage curve, 1 + Scale * (d - 1) ^ Shape (before MaxOutDamageMult).
                 .append(new KeyedCodec<>("OutDamageScale", Codec.DOUBLE, false),
@@ -387,14 +385,13 @@ public final class MobScalingSettingsAsset
                         + " low-difficulty mob hits a little harder than a plain one while a high-difficulty mob"
                         + " hits a great deal harder; below 1.0 the reverse. It does not touch the tank axis.")
                 .add()
-                // The composite rail on hp / in (and the curve's own effective-HP ceiling).
+                // The ceiling on the toughness the slope reaches, before the share turns it into health.
                 .append(new KeyedCodec<>("MaxEffectiveHpMult", Codec.DOUBLE, false),
                         (c, v) -> c.maxEffectiveHpMult = v, c -> c.maxEffectiveHpMult)
-                .documentation("The most times longer than a plain mob at difficulty 1 that any mob may take"
-                        + " to kill, health, damage reduction and a resistance affix all counted together."
-                        + " When an affix pushes past it the damage reduction gives way, never the visible"
-                        + " health. Keep it well above where the curve alone lands at your highest"
-                        + " difficulty, or every tier ends up identical there.")
+                .documentation("The most toughness the slope may reach, before VisibleHpShare turns it into"
+                        + " health. An affix's own extra health and a resistance affix come on top of it."
+                        + " Keep it well above where the curve lands at your highest difficulty, or every"
+                        + " tier ends up identical there.")
                 .add()
                 // Safety cap on the outgoing-damage multiplier the curve may reach.
                 .append(new KeyedCodec<>("MaxOutDamageMult", Codec.DOUBLE, false),
@@ -421,11 +418,10 @@ public final class MobScalingSettingsAsset
     }
 
     /**
-     * The safety rails that are NOT the curve's shape: the floor under the visible health multiplier, the
-     * ceiling on the incoming-damage multiplier, the floor under the outgoing multiplier, and the band the
-     * loot pass count stays in. Applied per axis after the affix deltas; the curve's own
-     * {@code MaxEffectiveHpMult} is enforced after them. Fed to {@code MobScaleFold.Clamps}. Every leaf is
-     * a NULLABLE wrapper so a preset overlay may partially fill the group.
+     * The safety rails that are NOT the curve's shape: the floor under the health multiplier, the floor under
+     * the outgoing-damage multiplier, and the band the loot pass count stays in. Applied per axis after the
+     * affix deltas. Fed to {@code MobScaleFold.Clamps}. Every leaf is a NULLABLE wrapper so a preset overlay
+     * may partially fill the group.
      */
     public static final class Clamps {
         public static final BuilderCodec<Clamps> CODEC = BuilderCodec.builder(Clamps.class, Clamps::new)
@@ -433,12 +429,6 @@ public final class MobScalingSettingsAsset
                         (c, v) -> c.minHpMult = v, c -> c.minHpMult)
                 .documentation("The least a mob's health may be scaled to, as a multiple of its base. Only an"
                         + " affix with a negative health fraction can pull below 1.0, and never below this.")
-                .add()
-                .append(new KeyedCodec<>("MaxInDamageMult", Codec.DOUBLE, false),
-                        (c, v) -> c.maxInDamageMult = v, c -> c.maxInDamageMult)
-                .documentation("The most damage a mob may be made to TAKE per hit, as a multiple of normal."
-                        + " 1.0 means scaling never makes a mob softer than a plain one; above 1.0 allows a"
-                        + " glass-cannon affix.")
                 .add()
                 .append(new KeyedCodec<>("MinOutDamageMult", Codec.DOUBLE, false),
                         (c, v) -> c.minOutDamageMult = v, c -> c.minOutDamageMult)
@@ -458,13 +448,11 @@ public final class MobScalingSettingsAsset
                 .build();
 
         @Nullable private Double minHpMult;
-        @Nullable private Double maxInDamageMult;
         @Nullable private Double minOutDamageMult;
         @Nullable private Double minLootMult;
         @Nullable private Double maxLootMult;
 
         @Nullable public Double getMinHpMult() { return minHpMult; }
-        @Nullable public Double getMaxInDamageMult() { return maxInDamageMult; }
         @Nullable public Double getMinOutDamageMult() { return minOutDamageMult; }
         @Nullable public Double getMinLootMult() { return minLootMult; }
         @Nullable public Double getMaxLootMult() { return maxLootMult; }
