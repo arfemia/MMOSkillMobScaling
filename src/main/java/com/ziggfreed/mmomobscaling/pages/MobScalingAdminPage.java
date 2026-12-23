@@ -5,8 +5,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.OptionalDouble;
-import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -54,15 +52,9 @@ import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
 import com.ziggfreed.mmomobscaling.config.OwnerFiles;
-import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
-import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
-import com.ziggfreed.mmomobscaling.pages.ScalingPreview.Sample;
-import com.ziggfreed.mmomobscaling.pages.ScalingPreview.Tier;
-import com.ziggfreed.mmomobscaling.rarity.Rarity;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 
@@ -76,13 +68,6 @@ import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
  * key, never a new {@code .ui} row or a new codec field on {@link EventData}. The Worlds and Floors tabs
  * are TWO-PANEL layouts (a scrolling list on the left, the add/edit editor on the right); every
  * hint/note WRAPS ({@code ZigFormNoteRow}, multi-line).
- *
- * <p><b>The Global tab's right column is the one place a consequence is shown</b>, and it is hand-built
- * because nothing there is a leaf to persist: a plain Skeleton through the CURRENT (uncommitted) curve
- * at five sample difficulties, a typed probe difficulty and the rarity ladder at the probed difficulty.
- * Every figure comes out of {@link ScalingPreview}, which runs the same {@link MobScaleFold} the spawn path runs on a curve and
- * clamps built through {@link MobScalingConfig#buildCurve} / {@link MobScalingConfig#buildClamps}, the
- * one constructor pair every layer uses, so the preview can never disagree with a Save.
  *
  * <p><b>Never reopens itself.</b> Every event answers with a PARTIAL {@link #sendUpdate}, so the scroll
  * position never resets. A list change (save/remove) clears + re-appends + rebinds the list rows in the
@@ -115,7 +100,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     // The world-list row template: a MOD-LOCAL row (not common's Pages/ZigListRow.ui) so a long world
     // id/match pattern wraps to two lines instead of truncating in this page's 300px list panel.
     private static final String ROW = "Pages/MmoscalingWorldRow.ui";
-    private static final String PREVIEW_ROW = "Pages/MmoscalingPreviewRow.ui";
 
     private static final String STATUS_SEL = "#MmoscalingStatus";
     private static final String PRESET_DROPDOWN_SEL = "#MmoscalingPresetDropdown";
@@ -128,32 +112,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final String FLOOR_FORM_SEL = "#MmoscalingFloorForm";
     private static final String FLOOR_LIST = "#MmoscalingFloorList";
     private static final String FLOOR_EMPTY_SEL = "#MmoscalingFloorEmpty";
-    private static final String PREVIEW_LIST = "#MmoscalingPreviewList";
-    private static final String PREVIEW_TITLE_SEL = "#MmoscalingPreviewTitle";
-    private static final String PREVIEW_NOTE_SEL = "#MmoscalingPreviewNote";
-    // The manual difficulty probe: a label + TextField below the five fixed samples, plus the one extra
-    // preview row it drives (#MmoscalingProbeList holds exactly one appended row and is shown only while
-    // the field parses). Wired OUTSIDE globalForm/SettingsForm (its own "previewD" event, see
-    // buildPreviewPanel/handlePreviewDifficulty) since it has no leaf path to persist.
-    private static final String PREVIEW_CUSTOM_LABEL_SEL = "#MmoscalingPreviewCustomLabel";
-    private static final String PREVIEW_CUSTOM_FIELD_SEL = "#MmoscalingPreviewCustomField";
-    private static final String PROBE_LIST = "#MmoscalingProbeList";
-    // The rarity ladder at the probed difficulty (the highest mapped floor while nothing is typed): a title, a
-    // note and one appended preview row per rung (plain + every folded tier), re-appended on refresh.
-    private static final String LADDER_TITLE_SEL = "#MmoscalingLadderTitle";
-    private static final String LADDER_NOTE_SEL = "#MmoscalingLadderNote";
-    private static final String LADDER_LIST = "#MmoscalingLadderList";
-    // Five evenly-spaced sample difficulties between the current MinCap and MaxCap (the Global-tab preview).
-    private static final int PREVIEW_SAMPLES = 5;
-    // The preview's fixed sample role (matches mmomobscaling.ui.global.preview_title, "Preview: Skeleton").
-    private static final String PREVIEW_ROLE_NAME = "Skeleton";
     // The per-maintainer style for an editor hint's "Inherits: X" segment: white + bold, label and
     // substituted value alike (Message#color/#bold mutate + return the SAME instance, so both the
     // wrapping frame message and the nested value param need the call - see inheritsSegment). The
     // kit's brightest ink.
     private static final String INHERITS_COLOR = ZigTokens.INK_BRIGHT;
-    // The colour of a preview row's "rail holding" marker: the kit's amber tone, so it reads as a warning.
-    private static final String RAIL_COLOR = ZigTokens.TONE_AVAILABLE_TEXT;
 
     // World-form field ids referenced outside the spec table (id derivation, self-Parent check).
     private static final String F_WORLD_ID = "worldId";
@@ -241,11 +204,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
 
     private String activeTab = "global";
 
-    // The manual difficulty-probe field's cached raw text; lives OUTSIDE every SettingsForm (it has no
-    // leaf path, nothing to persist) but follows the same "cache on field, refresh on demand" shape.
-    // Starts blank (a fresh page open shows no probe row, and the ladder follows the highest mapped floor).
-    @Nonnull private String customPreviewInput = "";
-
     @Nullable private Message statusMessage;
     private boolean statusIsError;
 
@@ -296,7 +254,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         buildPresetRow(cmd, events, cfg);
         globalForm.buildRows(cmd, events, GLOBAL_FORM_SEL, MobScalingAdminPage::tr);
         actionButton(cmd, events, "#MmoscalingGlobalSave", "mmomobscaling.ui.button.save_tab", "saveGlobal");
-        buildPreviewPanel(cmd, events);
 
         zoneForm.buildRows(cmd, events, ZONE_FORM_SEL, MobScalingAdminPage::tr);
         actionButton(cmd, events, "#MmoscalingZoneSave", "mmomobscaling.ui.button.save_tab", "saveZone");
@@ -433,265 +390,9 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         }
     }
 
-    // ---------------------------------------------------------------------
-    // Preview column (Global tab, right): the skeleton samples, the probe, the ladder
-    // ---------------------------------------------------------------------
-
-    /**
-     * Build-time only: paint the titles and notes, append the fixed sample rows plus the probe's one
-     * row, paint + bind the manual difficulty-probe field (a label + TextField OUTSIDE globalForm, its
-     * own {@code "previewD"} event since it has no leaf path to persist), then fill everything through
-     * {@link #refreshPreview}.
-     */
-    private void buildPreviewPanel(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder events) {
-        cmd.set(PREVIEW_TITLE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.preview_title"));
-        cmd.set(PREVIEW_NOTE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.preview_note"));
-        for (int i = 0; i < PREVIEW_SAMPLES; i++) {
-            cmd.append(PREVIEW_LIST, PREVIEW_ROW);
-        }
-        rowLabel(cmd, PREVIEW_CUSTOM_LABEL_SEL, "mmomobscaling.ui.global.preview_custom");
-        cmd.set(PREVIEW_CUSTOM_FIELD_SEL + ".Value", customPreviewInput);
-        events.addEventBinding(CustomUIEventBindingType.ValueChanged, PREVIEW_CUSTOM_FIELD_SEL,
-                com.hypixel.hytale.server.core.ui.builder.EventData.of("Action", "previewD")
-                        .append("@Value", PREVIEW_CUSTOM_FIELD_SEL + ".Value"),
-                false);
-        cmd.append(PROBE_LIST, PREVIEW_ROW);
-        cmd.set(LADDER_NOTE_SEL + ".TextSpans", tr("mmomobscaling.ui.global.ladder_note"));
-        refreshPreview(cmd);
-    }
-
-    /**
-     * Recompute + push everything on the preview column that depends on the Global form: the five
-     * sample rows (a plain Skeleton at five evenly-spaced difficulties between the CURRENT Min/Max caps),
-     * the probe row and the ladder, all from the CURRENT form values (a blank/invalid
-     * field falls back to the live config - never the form's Save validation, this is a read-only
-     * preview). The curve and the clamps are built through the same {@code MobScalingConfig.buildCurve}
-     * / {@code buildClamps} the fold uses ({@link #buildPreviewCurve} / {@link #buildPreviewClamps}) and
-     * every figure comes out of {@link ScalingPreview}, which runs the fold itself, so the column can
-     * never disagree with a Save. A rarity or variant is not a sample row of its own: it reads the same
-     * curve further along, which is what the ladder below the probe shows. Called from every Global-tab
-     * path that can change the curve or the caps (field/press/saveGlobal/selectPreset); the probe's OWN
-     * {@code "previewD"} event repaints just the probe row and the ladder via
-     * {@link #refreshProbeAndLadder} (the five fixed rows do not depend on the typed value).
-     */
-    private void refreshPreview(@Nonnull UICommandBuilder cmd) {
-        MobScalingConfig cfg = MobScalingConfig.getInstance();
-        double min = previewValue("minCap", cfg.getDifficultyMinCap());
-        double max = previewValue("maxCap", cfg.getDifficultyMaxCap());
-        if (max < min) {
-            max = min; // an inverted cap pair is a footgun, same guard as MobScalingConfig.applyFold
-        }
-        MobScaleFold.DifficultyStatCurve curve = buildPreviewCurve();
-        Baseline base = previewBaseline();
-        for (int i = 1; i <= PREVIEW_SAMPLES; i++) {
-            double d = min + (max - min) * i / (double) PREVIEW_SAMPLES;
-            paintPreviewRow(cmd, PREVIEW_LIST + "[" + (i - 1) + "]", ScalingPreview.sample(curve, d), base);
-        }
-        refreshProbeAndLadder(cmd, curve, buildPreviewClamps(), base);
-    }
-
-    /**
-     * The probe row and the rarity ladder. The probe row shows only while the field parses to a
-     * difficulty &gt;= 1, deliberately UNCLAMPED to the live Min/Max band (it probes an arbitrary
-     * difficulty, not a sample of the operating range; the curve's own rails still bound the result). The
-     * ladder is read at the probed difficulty or, with nothing typed, at the highest zone or biome floor (the
-     * hardest place the overworld has; the Global tab's own floor covers only places with no mapping, and at
-     * its shipped lowest no tier rolls), and its rows are cleared + re-appended each time (a preview row
-     * carries no button, so there is nothing to rebind), so a tier a pack adds takes its place on the ladder
-     * without a page reopen.
-     */
-    private void refreshProbeAndLadder(@Nonnull UICommandBuilder cmd, @Nonnull MobScaleFold.DifficultyStatCurve curve,
-            @Nonnull MobScaleFold.Clamps clamps, @Nonnull Baseline base) {
-        Double probe = parseProbeDifficulty(customPreviewInput);
-        cmd.set(PROBE_LIST + ".Visible", probe != null);
-        if (probe != null) {
-            paintPreviewRow(cmd, PROBE_LIST + "[0]", ScalingPreview.sample(curve, probe), base);
-        }
-        double at = probe != null ? probe
-                : Math.max(1.0, DifficultyConfig.getInstance().highestFloor(1.0));
-        // The title's difficulty is the number every rung multiplies, so it is shown as read (one decimal),
-        // never rounded to a whole: a rung's D must be the title times the tier's multiplier by hand.
-        cmd.set(LADDER_TITLE_SEL + ".TextSpans",
-                tr("mmomobscaling.ui.global.ladder_title").param("diff", oneDecimal(at)));
-        cmd.clear(LADDER_LIST);
-        int i = 0;
-        for (Tier tier : ScalingPreview.ladder(curve, clamps, RarityConfig.getInstance().all().values(), at)) {
-            String rowSel = LADDER_LIST + "[" + i++ + "]";
-            cmd.append(LADDER_LIST, PREVIEW_ROW);
-            cmd.set(rowSel + " #Line.TextSpans", ladderLine(tier, base));
-            cmd.set(rowSel + " #Detail.TextSpans", detailLine(tier.sample()));
-        }
-    }
-
-    /** One sample row: the difficulty and the three stamped factors on the line, kill time + rails on the detail. */
-    private static void paintPreviewRow(@Nonnull UICommandBuilder cmd, @Nonnull String rowSel,
-            @Nonnull Sample sample, @Nonnull Baseline base) {
-        cmd.set(rowSel + " #Line.TextSpans", tr("mmomobscaling.ui.global.preview_row")
-                .param("diff", Math.round(sample.difficulty()))
-                .param("hp", multCell(sample.hp(), base.health()))
-                .param("out", multCell(sample.out(), base.hit()))
-                .param("in", Math.round(sample.in() * 100.0)));
-        cmd.set(rowSel + " #Detail.TextSpans", detailLine(sample));
-    }
-
-    /**
-     * A ladder rung's line: the tier's name in its own colour ({@code Plain} for the reference rung), its
-     * difficulty multiplier, the difficulty the curve was read at, then the same cells a sample row shows.
-     * The two leading numbers must multiply out by hand against the ladder title: the multiplier is shown
-     * at the precision a rarity asset authors it ({@link #twoDecimals}, so {@code x1.35} and not
-     * {@code x1.4}), and the rung's difficulty is the exact curve read at one decimal (a title of 30 at
-     * {@code x1.35} reads {@code D40.5}), never rounded to a whole number that would disagree with the
-     * product.
-     */
-    @Nonnull
-    private static Message ladderLine(@Nonnull Tier tier, @Nonnull Baseline base) {
-        Rarity rarity = tier.rarity();
-        Message name = rarity == null ? tr("mmomobscaling.ui.global.ladder_plain")
-                : tr(MobScalingTextUtil.rarityNameKey(rarity)).color(rarity.displayColor());
-        Sample sample = tier.sample();
-        return tr("mmomobscaling.ui.global.ladder_row")
-                .param("name", name)
-                .param("mult", twoDecimals(tier.difficultyMultiplier()))
-                .param("diff", oneDecimal(sample.difficulty()))
-                .param("hp", multCell(sample.hp(), base.health()))
-                .param("out", multCell(sample.out(), base.hit()))
-                .param("in", Math.round(sample.in() * 100.0));
-    }
-
-    /**
-     * A multiplier cell: {@code x2.56}, or {@code x2.56 (179)} with the absolute figure (the role's base
-     * rounded through the EXACT multiplier) when that base resolved. Both numbers are TYPED params the
-     * client formats; the key carries the {@code x} and the parentheses. The multiplier shows two decimals
-     * because the absolute beside it is its product: at one decimal a base of 70 through a factor of 2.56
-     * read {@code x2.6 (179)}, and 70 times 2.6 is 182, so the numbers on one rung did not multiply out
-     * against the rung above. At two decimals the shown product and the real one stay within one of
-     * each other for any base under 100.
-     */
-    @Nonnull
-    private static Message multCell(double mult, @Nonnull OptionalDouble base) {
-        Message cell = tr(base.isPresent() ? "mmomobscaling.ui.global.preview_mult_abs"
-                : "mmomobscaling.ui.global.preview_mult").param("mult", twoDecimals(mult));
-        if (base.isPresent()) {
-            cell.param("abs", Math.round(base.getAsDouble() * mult));
-        }
-        return cell;
-    }
-
-    /**
-     * A row's detail line: the time to kill relative to an unscaled mob ({@code hp / in}, the number the
-     * curve is derived to hold against a player's growth), plus an amber marker when one of the curve's
-     * rails is what decided the row - the one case where turning a slope up changes nothing, which an
-     * owner has no other way to see. The marker is joined at the top level, never nested as a param (a
-     * composite param renders empty).
-     */
-    @Nonnull
-    private static Message detailLine(@Nonnull Sample sample) {
-        Message kill = tr("mmomobscaling.ui.global.preview_detail").param("ttk", oneDecimal(sample.timeToKill()));
-        if (!sample.railed()) {
-            return kill;
-        }
-        String railKey = sample.hpRailed() && sample.outRailed() ? "mmomobscaling.ui.global.preview_rail_both"
-                : sample.hpRailed() ? "mmomobscaling.ui.global.preview_rail_hp"
-                : "mmomobscaling.ui.global.preview_rail_out";
-        return Message.join(kill, Message.raw("   "), tr(railKey).color(RAIL_COLOR));
-    }
-
-    /**
-     * The sample role's resolved bases, either of which may be absent (the cell then shows the
-     * multiplier alone): the health {@link RoleBaseHealthResolver} resolved (an observed spawn, else the
-     * role template) and the last hit {@link RoleBaseHitResolver} saw a mob of that role land.
-     */
-    private record Baseline(@Nonnull OptionalDouble health, @Nonnull OptionalDouble hit) {
-    }
-
-    @Nonnull
-    private static Baseline previewBaseline() {
-        OptionalInt health = RoleBaseHealthResolver.baseMaxHealth(PREVIEW_ROLE_NAME);
-        return new Baseline(health.isPresent() ? OptionalDouble.of(health.getAsInt()) : OptionalDouble.empty(),
-                RoleBaseHitResolver.baseHit(PREVIEW_ROLE_NAME));
-    }
-
-    /**
-     * The CURRENT Global-form difficulty stat curve alone (no cap/min/max clamp to a sample range) -
-     * shared by the sample rows, the probe and the ladder, built through the one
-     * {@code MobScalingConfig.buildCurve} the fold itself uses (so an out-of-range typed value previews
-     * exactly how Save will fold it).
-     */
-    @Nonnull
-    private MobScaleFold.DifficultyStatCurve buildPreviewCurve() {
-        MobScalingConfig cfg = MobScalingConfig.getInstance();
-        return MobScalingConfig.buildCurve(
-                previewValue("ehpPerPoint", cfg.getStatCurveEffectiveHpPerPoint()),
-                previewValue("hpShare", cfg.getStatCurveVisibleHpShare()),
-                previewValue("outScale", cfg.getStatCurveOutDamageScale()),
-                previewValue("outShape", cfg.getStatCurveOutDamageShape()),
-                previewValue("maxEhp", cfg.getStatCurveMaxEffectiveHpMult()),
-                previewValue("maxOut", cfg.getStatCurveMaxOutDamageMult()));
-    }
-
-    /** The CURRENT Global-form safety clamps, built through the one {@code MobScalingConfig.buildClamps} the fold uses. */
-    @Nonnull
-    private MobScaleFold.Clamps buildPreviewClamps() {
-        MobScalingConfig cfg = MobScalingConfig.getInstance();
-        return MobScalingConfig.buildClamps(
-                previewValue("minHp", cfg.getClampMinHpMult()),
-                previewValue("maxIn", cfg.getClampMaxInDamageMult()),
-                previewValue("minOut", cfg.getClampMinOutDamageMult()),
-                previewValue("minLoot", cfg.getClampMinLootMult()),
-                previewValue("maxLoot", cfg.getClampMaxLootMult()));
-    }
-
-    /** A parseable, finite difficulty &gt;= 1, or {@code null} for blank/invalid/out-of-range input. */
-    @Nullable
-    private static Double parseProbeDifficulty(@Nonnull String raw) {
-        String trimmed = raw.trim();
-        if (trimmed.isEmpty()) {
-            return null;
-        }
-        try {
-            double v = Double.parseDouble(trimmed);
-            return (!Double.isNaN(v) && !Double.isInfinite(v) && v >= 1.0) ? v : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
-    /**
-     * The Global form's CURRENT cached value for {@code fieldId}, parsed as a non-negative finite
-     * double; {@code fallback} (the live config value) on blank, unparseable, or negative - the same
-     * "blank/invalid falls back" rule {@code SettingsForm.collectLeaves} enforces for a NUMBER field, but
-     * degrading to a fallback instead of blocking a save (this is a read-only preview, not a persist).
-     */
-    private double previewValue(@Nonnull String fieldId, double fallback) {
-        String raw = globalForm.value(fieldId).trim();
-        if (raw.isEmpty()) {
-            return fallback;
-        }
-        try {
-            double v = Double.parseDouble(raw);
-            return (Double.isNaN(v) || Double.isInfinite(v) || v < 0) ? fallback : v;
-        } catch (NumberFormatException e) {
-            return fallback;
-        }
-    }
-
-    /**
-     * A display figure rounded to one decimal, bound as a TYPED double so the client formats it: a
-     * difficulty, a kill time, a floor. Not for a multiplier that sits beside its own
-     * product ({@link #twoDecimals}).
-     */
+    /** A display figure (a floor) rounded to one decimal, bound as a TYPED double so the client formats it. */
     private static double oneDecimal(double v) {
         return Math.round(v * 10.0) / 10.0;
-    }
-
-    /**
-     * A display multiplier rounded to two decimals, the precision the rarity assets author their
-     * {@code DifficultyMultiplier} at, bound as a TYPED double. Used wherever the preview shows a factor
-     * next to the number it produced (a rung's multiplier beside its difficulty, a cell's multiplier
-     * beside its absolute), so an admin multiplying the shown numbers by hand lands on the shown result.
-     */
-    private static double twoDecimals(double v) {
-        return Math.round(v * 100.0) / 100.0;
     }
 
     // ---------------------------------------------------------------------
@@ -707,7 +408,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             case "tab" -> handleTab(data.tab);
             case "field" -> handleField(data.field, data.value);
             case "press" -> handlePress(data.field);
-            case "previewD" -> handlePreviewDifficulty(data.value);
             case "selectPreset" -> handleSelectPreset(data.value);
             case "saveGlobal" -> handleSaveGlobal();
             case "saveZone" -> handleSaveZone();
@@ -724,39 +424,15 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         }
     }
 
-    /**
-     * A value-changed event: cache-only for zone/inspector/world (no packet - the control already
-     * reflects the typed value). A GLOBAL-form field additionally sends a small PREVIEW-ONLY update (the
-     * skeleton preview reads live global values every keystroke); form values themselves are never
-     * re-pushed here, that would fight the user's typing.
-     */
+    /** A value-changed event: cache-only, on every form (no packet - the control already reflects the typed value). */
     private void handleField(@Nullable String fieldId, @Nullable String value) {
         if (fieldId == null || value == null) {
             return;
         }
-        boolean isGlobal = globalForm.cache(fieldId, value);
-        if (!isGlobal && !zoneForm.cache(fieldId, value) && !inspectorForm.cache(fieldId, value)
-                && !worldForm.cache(fieldId, value)) {
+        if (!globalForm.cache(fieldId, value) && !zoneForm.cache(fieldId, value)
+                && !inspectorForm.cache(fieldId, value) && !worldForm.cache(fieldId, value)) {
             floorForm.cache(fieldId, value);
         }
-        if (isGlobal) {
-            UICommandBuilder cmd = new UICommandBuilder();
-            refreshPreview(cmd);
-            sendUpdate(cmd, null, false);
-        }
-    }
-
-    /**
-     * The manual difficulty-probe field's OWN {@code ValueChanged} event - cache the typed text then
-     * repaint ONLY the probe row and the ladder (the five fixed sample rows never depend on it, so there
-     * is nothing else to refresh here). Lives outside {@code globalForm} entirely: no leaf path, nothing
-     * to persist, never a save-blocking validation error - just show or hide a row and move the ladder.
-     */
-    private void handlePreviewDifficulty(@Nullable String value) {
-        this.customPreviewInput = value == null ? "" : value;
-        UICommandBuilder cmd = new UICommandBuilder();
-        refreshProbeAndLadder(cmd, buildPreviewCurve(), buildPreviewClamps(), previewBaseline());
-        sendUpdate(cmd, null, false);
     }
 
     /**
@@ -792,9 +468,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         def.form().seedValue(fieldId, next ? "on" : "off");
         UICommandBuilder cmd = new UICommandBuilder();
         def.form().applyValue(cmd, def.containerSel(), fieldId);
-        if (def.form() == globalForm) {
-            refreshPreview(cmd);
-        }
         ok(def.statusKey());
         finish(cmd);
     }
@@ -817,7 +490,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         globalForm.applyValues(cmd, GLOBAL_FORM_SEL);
         zoneForm.applyValues(cmd, ZONE_FORM_SEL);
         inspectorForm.applyValues(cmd, INSPECTOR_FORM_SEL);
-        refreshPreview(cmd);
         refreshHuds();
         ok("mmomobscaling.ui.status.saved");
         finish(cmd);
@@ -850,7 +522,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         reseedGlobalFromConfig(cfg); // reflect fold-clamped values (e.g. MaxCap >= MinCap) back
         globalForm.applyValues(cmd, GLOBAL_FORM_SEL);
-        refreshPreview(cmd);
         ok("mmomobscaling.ui.status.saved");
         finish(cmd);
     }
@@ -1029,7 +700,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         refreshFloorHints(cmd, "");
         UIEventBuilder events = new UIEventBuilder();
         buildFloorList(cmd, events);
-        refreshPreview(cmd); // the ladder follows the highest mapped floor
         ok("mmomobscaling.ui.status.floor_deleted");
         finish(cmd, events);
     }
@@ -1074,7 +744,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             refreshFloorHints(cmd, id);
             UIEventBuilder events = new UIEventBuilder();
             buildFloorList(cmd, events);
-            refreshPreview(cmd); // the ladder follows the highest mapped floor
             ok("mmomobscaling.ui.status.saved");
             finish(cmd, events);
         } else {

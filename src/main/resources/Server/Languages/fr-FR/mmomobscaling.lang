@@ -147,20 +147,6 @@ ui.clamps.min_out = Multiplicateur de dégâts infligés min
 ui.clamps.min_loot = Passes de butin min
 ui.clamps.max_loot = Passes de butin max
 
-# Skeleton preview panel (Global tab, right column).
-ui.global.preview_title = Aperçu : Squelette
-ui.global.preview_note = Un squelette ordinaire passé dans la courbe de gauche, à cinq difficultés entre votre minimum et votre maximum. Les PV et le coup affichent le vrai nombre dès que le mod en a vu un : les PV avec lesquels un squelette est apparu, le dernier coup que l'un d'eux a porté. Le temps pour tuer dit combien de fois plus long il est à tuer qu'une créature non mise à l'échelle. Une mention ambre de plafond signifie qu'un plafond retient cette ligne ; monter la pente n'y change rien.
-ui.global.preview_row = D{diff}   PV {hp}   Coup {out}   Subis {in}%
-ui.global.preview_custom = Essayer une difficulté
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Temps pour tuer x{ttk}
-ui.global.preview_rail_hp = plafond de robustesse atteint
-ui.global.preview_rail_out = plafond de coup atteint
-ui.global.preview_rail_both = les deux plafonds atteints
-ui.global.ladder_title = Échelle de rareté à D{diff}
-ui.global.ladder_row = {name} x{mult}   D{diff}   PV {hp}   Coup {out}   Subis {in}%
-ui.global.ladder_plain = Ordinaire
 ui.number = {n}
 
 # Shared HUD tab rows.

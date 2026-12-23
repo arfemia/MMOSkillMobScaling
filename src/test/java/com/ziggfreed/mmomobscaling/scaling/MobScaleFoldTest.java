@@ -54,7 +54,7 @@ class MobScaleFoldTest {
         assertFalse(CURVE.outRailed(100.0));
         assertEquals(1.0 + 99.0 * 0.08, CURVE.effectiveHp(100.0), 1e-12);
         // Far past both rails the flags are set and the factors sit ON the rails: raising the slope
-        // would change nothing there, which is what the preview marks.
+        // would change nothing there.
         assertTrue(CURVE.effectiveHpRailed(300.0));
         assertTrue(CURVE.outRailed(300.0));
         assertEquals(CURVE.maxEffectiveHpMult(), CURVE.effectiveHp(300.0), 1e-12);

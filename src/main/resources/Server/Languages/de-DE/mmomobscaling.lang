@@ -135,20 +135,6 @@ ui.global.party_boss_per_player = Boss-Gesundheit pro zusätzlichem Spieler
 ui.global.party_boss_most = Höchstzahl Spieler, die für einen Boss zählen
 ui.global.party_skip_groups = Gruppen, die sich selbst skalieren
 
-# Skeleton preview panel (Global tab, right column). {diff}/{hp}/{out}/{in} are DATA, not translated prose.
-ui.global.preview_title = Vorschau: Skelett
-ui.global.preview_note = Ein einfaches Skelett, durch die Kurve links gerechnet, bei fünf Schwierigkeiten zwischen Ihrem Minimum und Maximum. Leben und Treffer zeigen die echte Zahl, sobald der Mod eine gesehen hat: das Leben, mit dem ein Skelett gespawnt ist, und den letzten Treffer, den eines gelandet hat. Die Tötungszeit sagt, wie viel länger es dauert als bei einem unskalierten Mob. Ein bernsteinfarbener Hinweis auf eine Grenze heißt, dass eine Obergrenze diese Zeile festhält; die Steigung anzuheben ändert dort nichts.
-ui.global.preview_row = S{diff}   HP {hp}   Treffer {out}   Erlitten {in}%
-ui.global.preview_custom = Eine Schwierigkeit testen
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Tötungszeit x{ttk}
-ui.global.preview_rail_hp = Zähigkeitsgrenze greift
-ui.global.preview_rail_out = Treffergrenze greift
-ui.global.preview_rail_both = beide Grenzen greifen
-ui.global.ladder_title = Seltenheitsleiter bei S{diff}
-ui.global.ladder_row = {name} x{mult}   S{diff}   HP {hp}   Treffer {out}   Erlitten {in}%
-ui.global.ladder_plain = Einfach
 ui.number = {n}
 
 # Difficulty stat curve values (shared by the Global tab and the per-world editor).

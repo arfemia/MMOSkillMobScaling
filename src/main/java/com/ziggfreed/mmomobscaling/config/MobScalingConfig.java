@@ -759,8 +759,8 @@ public final class MobScalingConfig implements SpawnScalingSettings {
      * Build a {@link MobScaleFold.DifficultyStatCurve} from six leaves with the one set of sanity clamps
      * every layer applies (a negative slope or scale would shrink a mob as difficulty rises; a share outside
      * [0, 1] or a ceiling under 1.0 is an impossible curve; a non-positive shape is not a curve at all and
-     * reads as the straight line, 1.0). Shared by the global fold, the per-world overlay
-     * ({@link ResolvedWorldSettings}) and the admin page's preview, so the three can never drift.
+     * reads as the straight line, 1.0). Shared by the global fold and the per-world overlay
+     * ({@link ResolvedWorldSettings}), so the two can never drift.
      */
     @Nonnull
     public static MobScaleFold.DifficultyStatCurve buildCurve(double effectiveHpPerPoint, double visibleHpShare,
