@@ -43,7 +43,8 @@ public final class RetiredLeavesReport {
      *
      * <p>{@code store} is its folder under a pack's {@code Server/MmoMobScaling/}. In the owner's folder a kind is a
      * single settings body ({@code ownerBody}), a folder of one body per id ({@code ownerFolder}), a file mapping an
-     * id to its body ({@code ownerKeyed}), or both of the last two.
+     * id to its body ({@code ownerKeyed}), or both of the last two. {@link #DIFFICULTY} is a kind nothing else reads:
+     * its files gave a zone or a biome a floor, and an owner's folder or a pack may still hold some.
      */
     enum Kind {
         SETTINGS("Settings", "mob-scaling.json", null, null),
@@ -86,9 +87,33 @@ public final class RetiredLeavesReport {
     private static final String PACE_HEALTH = "Pace.Health" + BY_HAND;
     private static final String PACE_DAMAGE = "Pace.Damage" + BY_HAND;
 
+    /** What a floor did is in two places now: how strong a mob is, and which special ones appear. */
+    private static final String FLOOR = "Pace for strength, and for special monsters a world file's Land or a lands"
+            + " file's SpecialChance and Tiers";
+    private static final String LAND_TIERS = "Tiers in each lands file";
+
     /** The retired settings the boot report names. */
     static final List<Row> TABLE = List.of(
             new Row(SETTINGS_AND_WORLDS, "Intensity", "Pace.Health and Pace.Damage" + BY_HAND),
+            // A place has no difficulty number: its land says which special monsters appear there.
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.Floor", FLOOR),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.MinCap", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.MaxCap", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.Enabled", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.Origin.X", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.Origin.Z", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.StartDistanceBlocks", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.BlocksPerPoint", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.MaxBonus", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.DistanceEscalation.RarityChancePerPoint", null),
+            new Row(EnumSet.of(Kind.DIFFICULTY), "Floor", FLOOR),
+            new Row(EnumSet.of(Kind.RARITY), "Roll.Weight", LAND_TIERS),
+            new Row(EnumSet.of(Kind.RARITY), "Roll.MinDifficulty", LAND_TIERS),
+            new Row(EnumSet.of(Kind.VARIANT), "Roll.MinDifficulty", null),
+            new Row(EnumSet.of(Kind.AFFIX), "Roll.MinDifficulty", "Roll.AllowedRarities"),
+            new Row(EnumSet.of(Kind.CASTER), "Abilities[].MinDifficulty", "Abilities[].Rarities"),
+            // The zone card names the land, in the game's own words.
+            new Row(SETTINGS_AND_WORLDS, "ZoneHud.ZoneNameKeyPrefix", null),
             // The curves over the place's difficulty: a mob is the base game's times Pace wherever it spawns.
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.HpPerPoint", PACE_HEALTH),
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.InDamageReductionPerPoint", PACE_HEALTH),
@@ -120,7 +145,7 @@ public final class RetiredLeavesReport {
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.AllowDifficultyIncreaseOnPartyJoin", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.LateArrivalBumpFactor", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.CompositionEnabled", null),
-            // Difficulty follows the place alone: nothing measures the players near a spawn any more.
+            // Nothing measures the players near a spawn any more.
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.PlayerScalingEnabled", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.PlayerScalingStartRingBlocks", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.AggregationMode", null),

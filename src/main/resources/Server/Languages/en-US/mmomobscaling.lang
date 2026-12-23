@@ -15,18 +15,20 @@ name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
 
 # /mobscaling admin command (descriptions resolve as lang keys; hytale:Admin only).
-command.desc = Mob-scaling admin tools: purge residue, inspect local difficulty, tune the HUD overlays.
-command.arg.sub = Subcommand: purge strips scaling residue off loaded mobs; inspect reports the difficulty inputs here; hud tunes the overlays; preset switches the active preset; worlds lists the per-world settings files; ui opens the admin config page.
+command.desc = Mob-scaling admin tools: purge residue, inspect the land and its special mobs, tune the HUD overlays.
+command.arg.sub = Subcommand: purge strips scaling residue off loaded mobs; inspect reports the land you stand in, its Pace and its special mobs; hud tunes the overlays; preset switches the active preset; worlds lists the per-world settings files; ui opens the admin config page.
 command.usage = Usage: /mobscaling <purge|inspect|hud|preset|worlds|ui>
 command.players_only = This command must be run by a player.
 command.purge.start = Sweeping scaling residue off loaded mobs in this world...
 command.purge.done = Purged scaling residue from {count} loaded mobs.
 command.inspect.header = Mob scaling at your position:
-command.inspect.world = World difficulty floor: {floor} (scaling active: {enabled})
-command.inspect.zone = Zone {zone}: base floor {base}, distance bonus +{bonus}, effective floor {floor}
-command.inspect.distance = Distance from the world spawn point: {distance} blocks
+command.inspect.world = Scaling active in this world: {enabled}
+command.inspect.zone = Land: {land}
+command.inspect.no_land = none
 command.inspect.pace = Pace here, on the base game's monsters: health x{health}, damage x{damage}
-command.inspect.chance = Rarity spawn chance: {chance}
+command.inspect.chance = Special mobs: {chance}% of the hostile ones
+command.inspect.tier = {tier}: {share}% of the special ones
+command.inspect.chance_off = Special mobs: off here
 
 # /mobscaling preset - switch the active settings preset live (Default, Vanilla, Harsh, and any a pack adds).
 command.preset.active = Active preset: {0}
@@ -99,7 +101,6 @@ ui.tab.global = Global
 ui.tab.zone_hud = Zone HUD
 ui.tab.inspector = Inspector
 ui.tab.worlds = Worlds
-ui.tab.floors = Floors
 
 ui.toggle.on = ON
 ui.toggle.off = OFF
@@ -114,19 +115,9 @@ ui.button.remove = Remove
 ui.global.enabled = Scaling enabled
 ui.global.enabled_note = Takes effect on restart (the mod registers its systems at startup).
 ui.global.preset = Active preset
-ui.global.rarity = Rarity spawn chance
-ui.global.difficulty_header = Difficulty
-ui.global.floor = Baseline difficulty floor
-ui.global.min_cap = Minimum difficulty
-ui.global.max_cap = Maximum difficulty
-ui.global.esc_header = Rarity & distance escalation
-ui.global.esc_enabled = Escalation enabled
-ui.global.esc_origin_x = Origin X (blocks)
-ui.global.esc_origin_z = Origin Z (blocks)
-ui.global.esc_start = Start distance (blocks)
-ui.global.esc_blocks = Blocks per point
-ui.global.esc_max_bonus = Max bonus
-ui.global.esc_rarity = Rarity per point
+ui.global.rarity = Special monster chance, first land
+ui.global.esc_header = Special monsters
+ui.global.specials = Special monsters appear
 ui.global.party_header = Party size
 ui.global.party_enabled = Party scaling
 ui.global.party_radius = Party radius (blocks)
@@ -136,9 +127,6 @@ ui.global.party_four = Health with four or more
 ui.global.party_boss_per_player = Boss health per extra player
 ui.global.party_boss_most = Most players a boss counts
 ui.global.party_skip_groups = Groups that scale themselves
-
-# A bare typed number frame.
-ui.number = {n}
 
 # Pace: what every hostile mob is, as a share of the base game's own (the Global tab and the per-world editor).
 ui.pace.header = Pace
@@ -153,7 +141,6 @@ ui.hud.offset_y = Offset Y
 # Zone HUD tab.
 ui.zone.enabled = Zone HUD enabled
 ui.zone.show_location = Show location name
-ui.zone.zone_name_prefix = Zone name key prefix
 ui.zone.biome_name_prefix = Biome name key prefix
 
 # Inspector HUD tab.
@@ -174,8 +161,9 @@ ui.world.gameplay_configs = Gameplay configs
 ui.world.exclude_match = Exclude worlds
 ui.world.enabled = Scaling in this world
 ui.world.tuning_header = Tuning
-ui.world.floor = Baseline difficulty floor
-ui.world.rarity = Rarity chance
+ui.world.land = Land
+ui.world.specials = Special monsters
+ui.world.special_chance = Special monster chance
 ui.world.pool_header = Spawn pool
 ui.world.pool_rarities_allow = Allowed rarities
 ui.world.pool_rarities_deny = Denied rarities
@@ -187,29 +175,16 @@ ui.world.pool_affixes_deny = Denied affixes
 ui.world.pool_extra_slots = Extra affix slots
 ui.world.zone_hud_header = Zone HUD
 ui.world.inspector_hud_header = Inspector HUD
-ui.world.hint = Every setting here is editable: Pace, tuning, distance escalation, party size, the spawn pool, and both HUD overlays. A blank field or Inherit falls back to the parent file, then the global value. Allow/deny lists are comma-separated ids; deny wins.
+ui.world.hint = Set Pace, the land, special monsters, party size, the spawn pool and both HUD overlays for these worlds. A blank field or Inherit falls back to the parent file, then the global value. Allow/deny lists are comma-separated ids; deny wins. The split between the tiers is set in the file itself, under Tiers, and a save here keeps it.
 # Appended to a blank/Inherit field's hint (a computed line, {value} is a NESTED Message - the localized
 # on/off toggle label, one of the two keys below, or a literal number/id list); shows what it currently
 # resolves to (the parent file, then the global setting) so a blank field is never a mystery.
 ui.world.inherits = Inherits: {value}
-ui.world.inherits_spawn = the world spawn point
+ui.world.inherits_land = the land at each spot
+ui.world.inherits_land_chance = the chance of the land at each spot
 # The {value} fallback for an empty Pool allow/deny list (nested Messages, not literals - see csvOrFallback).
 ui.world.inherits_all = (all)
 ui.world.inherits_none = (none)
-
-# Floors tab: the zone / biome difficulty floors (one owner file per mapping under mods/MmoMobScaling/difficulty).
-ui.floor.empty = No zone or biome floors are loaded yet.
-ui.floor.editor_header = Add / edit floor
-ui.floor.new = New floor
-ui.floor.id = File name
-ui.floor.type = Applies to
-ui.floor.type_zone = Zone
-ui.floor.type_biome = Biome
-ui.floor.type_inherit = Inherit
-ui.floor.target = Zone or biome name
-ui.floor.value = Floor difficulty
-ui.floor.row_sub = {type} {target}, floor {floor}
-ui.floor.hint = A floor is the difficulty a spawn starts from before distance adds to it. Difficulty decides which special mobs may appear there and how often; a mob's health and damage come from Pace instead. The most specific mapping wins: an exact zone name, then a zone family such as Zone2 for every Zone2_ sub-zone, then the same for biomes, then the * wildcards, then the baseline floor on the Global tab. Leave a field blank to keep what the shipped mapping says.
 
 # ============================================================================
 # Inline setting hints (round-2 admin-UX hardening). Qualitative, no shipped value restated (it lives
@@ -222,17 +197,8 @@ ui.floor.hint = A floor is the difficulty a spawn starts from before distance ad
 ui.hint.enabled = Master switch for the mob-scaling systems. Turning it off removes every scaling effect on restart.
 ui.hint.pace_health = How much health a hostile mob has, against the base game's own. 1 is the base game's health; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
 ui.hint.pace_damage = How hard a hostile mob hits, against the base game's own. 1 is the base game's damage; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
-ui.hint.floor = The difficulty of a place no zone or biome floor covers, such as a dungeon or another mod's world. A zone or biome floor replaces it and is never added to it. It decides which special mobs may appear there and changes no mob's health or damage.
-ui.hint.min_cap = The lowest effective difficulty a mob can ever resolve to, after every bonus is added.
-ui.hint.max_cap = The highest effective difficulty a mob can ever resolve to, after every bonus is added.
-ui.hint.rarity = The chance a hostile mob spawns with a rare or higher tier instead of plain.
-ui.hint.esc_enabled = Whether difficulty climbs the farther a player wanders from the world spawn point.
-ui.hint.esc_origin_x = The X block coordinate distance escalation is measured from. Leave it blank to measure from the world spawn point; a minus sign is allowed.
-ui.hint.esc_origin_z = The Z block coordinate distance escalation is measured from. Leave it blank to measure from the world spawn point.
-ui.hint.esc_start = The distance from the origin a player can travel before distance escalation begins adding difficulty.
-ui.hint.esc_blocks = How many blocks past the start distance add one more point of difficulty.
-ui.hint.esc_max_bonus = The most extra difficulty distance escalation can ever add.
-ui.hint.esc_rarity = How much extra rarity spawn chance distance escalation adds per escalation point.
+ui.hint.rarity = How many hostile mobs of the first land, Emerald Wilds, are special, from 0 to 1: 0.12 is 12 in 100. It also counts wherever there is no land, such as a dungeon. Leave it blank to keep the land's own number. Your own lands/Emerald_Wilds.json wins over it, and every other land has its own file in that folder.
+ui.hint.specials = Whether hostile mobs can be special at all: a rarity tier, a variant or an affix. Off keeps every mob plain in every land. A boss keeps its own tier, with no affixes.
 ui.hint.party_enabled = Whether a mob grows tougher for the players standing near it the first time it turns on one of them. Off leaves its health to Pace and its own tier.
 ui.hint.party_radius = How far from the mob a player counts toward its party; a player right at the edge counts.
 ui.hint.party_two = The mob's health multiplier when exactly two players stand near it.
@@ -248,7 +214,6 @@ ui.hint.zone_show_location = Whether the card names the zone you stand in, and i
 ui.hint.hud_position = Which screen corner the overlay anchors to.
 ui.hint.hud_offset_x = Fine pixel adjustment from the anchored horizontal edge.
 ui.hint.hud_offset_y = Fine pixel adjustment from the anchored vertical edge.
-ui.hint.zone_name_prefix = The lang key prefix used to look up a friendly name for the current zone.
 ui.hint.biome_name_prefix = The lang key prefix used to look up a friendly name for the current biome. The base game names no biomes, so leave it blank to keep the biome off the overlay, or set it and add a key for every biome.
 
 # Inspector HUD tab.
@@ -263,7 +228,9 @@ ui.hint.world_parent = Another world file to inherit settings from before this f
 ui.hint.world_gameplay_configs = Gameplay config keys this file applies to, comma-separated. The one stable handle on an instance world, whose name changes every time it is created.
 ui.hint.world_exclude_match = World names or patterns this file must never apply to, comma-separated, even when a match above would catch them.
 ui.hint.w_enabled = Whether mob scaling runs in this world at all. Inherit follows the parent file, then the global setting.
-ui.hint.w_esc_enabled = Whether distance escalation applies in this world. Inherit follows the parent file, then the global setting.
+ui.hint.world_land = The land these worlds count as, by its file name, such as Howling_Sands: their special mobs are that land's. Leave it blank to go by the land at each spot; a world with no lands counts as the first one.
+ui.hint.w_specials = Whether hostile mobs can be special in these worlds. Inherit follows the parent file, then the global setting.
+ui.hint.special_chance = How many hostile mobs of these worlds are special, from 0 to 1: 0.12 is 12 in 100. It wins over the land's own chance. Leave it blank to keep the land's.
 ui.hint.w_party_enabled = Whether mobs grow tougher for the players near them in this world. Turn it off where the world already brings more foes for a bigger party. Inherit follows the parent file, then the global setting.
 ui.hint.pool_rarities_allow = Rarity tiers permitted to roll here; leave blank to allow every tier.
 ui.hint.pool_rarities_deny = Rarity tiers forbidden from rolling here; denial always wins over allow.
@@ -277,10 +244,6 @@ ui.hint.w_zone_hud = Whether the card with the zone's name is allowed to show in
 ui.hint.w_inspector_hud = Whether the mob inspector overlay is allowed to show in this world. Inherit follows the parent file, then the global setting.
 ui.hint.w_zone_show_location = Whether the card names the zone you stand in, and its biome too when a biome name key prefix is set. The name is all the card holds, so off hides it in this world. Inherit follows the parent file, then the global setting.
 ui.hint.w_insp_portrait = Whether the inspector card shows the target's portrait in this world. Inherit follows the parent file, then the global setting.
-ui.hint.floor_id = The file this floor is saved under in mods/MmoMobScaling/difficulty. Name it after a shipped mapping to retune that one; leave it blank to name it after the zone or biome.
-ui.hint.floor_type = Whether the name below is a zone or a biome. Inherit keeps the shipped mapping's answer.
-ui.hint.floor_target = The game's own zone or biome name, such as Zone2_Tier1 or Ocean1. A family name like Zone2 covers every Zone2_ sub-zone, and * covers whatever the other mappings miss.
-ui.hint.floor_value = The difficulty a spawn there starts from. Distance escalation adds on top, then the minimum and maximum clamp it.
 
 # Status line.
 ui.status.saved = Saved.
@@ -289,15 +252,8 @@ ui.status.world_deleted = World file removed. A shipped file with the same name 
 ui.status.invalid_parent = Enter a different file as the parent (a file cannot inherit from itself).
 ui.status.save_failed = Could not write the world file.
 ui.status.invalid_field = Enter a valid value for {field}. Numbers must be 0 or higher, chances must be between 0 and 1, and whole number fields must be a whole number.
-ui.status.invalid_origin = Enter a block coordinate for {field}, with a minus sign if you need one, or leave it blank to measure from the world spawn point.
-ui.status.invalid_caps = Maximum must be at least the minimum.
 ui.status.unknown_preset = Unknown preset.
 ui.status.id_or_match_required = Enter a file name, a world match pattern or a gameplay config key first.
-ui.status.floor_deleted = Floor file removed. The shipped mapping applies again.
-ui.status.floor_incomplete = A new floor needs all three: what it applies to, the zone or biome name, and the floor.
-ui.status.floor_id_required = Enter a file name or a zone or biome name first.
-ui.status.floor_save_failed = Could not write the floor file.
-ui.status.floor_delete_failed = Could not remove the floor file.
 
 # ============================================================================
 # The owner menu (/zigadmin): this mod's section, its settings tile, and its owner forms (Server/ZiggfreedCommon/
@@ -306,8 +262,6 @@ ui.status.floor_delete_failed = Could not remove the floor file.
 ui.owner.section = Mob Scaling
 form.cries.weight = Weight
 form.cries.weight.hint = How often this affix is picked for a slot against the other affixes that may take it there. Zero never picks it.
-form.cries.min_difficulty = Lowest difficulty
-form.cries.min_difficulty.hint = The lowest difficulty it may roll at.
 form.cries.heading.cry = The war cry
 form.cries.windup = Warning (seconds)
 form.cries.windup.hint = How long the mob stands and cries before the buff lands: the time players get to step back or strike first.
@@ -327,7 +281,7 @@ form.cries.cast_effect.hint = The id of the effect the mob wears while it cries,
 form.cries.sound = Cry sound
 form.cries.sound.hint = The id of the sound played where the mob stands as it starts to cry. Leave it blank for a silent cry.
 ui.owner.settings.title = Settings
-ui.owner.settings.line = Pace, party size, special mob chance, the two mob panels, the worlds and the zone floors.
+ui.owner.settings.line = Pace, party size, special monsters, the two mob panels and the worlds.
 form.affix.title = Affixes
 form.affix.desc = Every affix a special mob can carry: how often it rolls, the effect it uses, how it is built, and for a war cry how the cry works. A weight of zero switches an affix off.
 form.affix.heading.roll = How often it rolls
@@ -356,11 +310,6 @@ form.affix.icon_texture.hint = A texture path drawn as its icon when no icon ite
 form.affix.kind.stat = Stat
 form.affix.kind.behavioral = Behavioral
 form.affix.kind.hybrid = Hybrid
-form.rarity.weight = Weight
-form.rarity.weight.hint = How often this tier is picked against the other tiers open to a mob. Zero never picks it.
-form.rarity.min_difficulty = Lowest difficulty
-form.rarity.min_difficulty.hint = The lowest difficulty this tier may roll at.
-form.rarity.heading.roll = How often it rolls
 form.rarity.rank = Rank
 form.rarity.rank.hint = Where this tier stands among the others: the higher number is the stronger tier, and a mob that could be two keeps the higher one. Leave gaps so another tier fits between. A tier with none counts as 0, the lowest.
 form.rarity.step_health = Health step
@@ -398,11 +347,9 @@ form.rarity.fam_force_roles.hint = Mob role names that always get at least this 
 form.rarity.heading.families = Which mobs it may roll on
 form.rarity.note.families = Blank lists mean no limit. Forcing beats denying, and denying beats allowing.
 form.rarity.title = Rarities
-form.rarity.desc = The special mob tiers: how often each rolls, how strong it is, how many affixes it carries, how it looks and which mobs it may roll on.
+form.rarity.desc = The special mob tiers: how strong each is, how many affixes it carries, how it looks and which mobs it may roll on.
 form.variant.chance = Chance
 form.variant.chance.hint = The chance a spawn that qualifies becomes this variant, from none to certain. Zero never rolls it.
-form.variant.min_difficulty = Lowest difficulty
-form.variant.min_difficulty.hint = The lowest difficulty this variant may roll at.
 form.variant.rarities = Overlays these tiers
 form.variant.rarities.hint = The rarity tiers it may be laid over, separated by commas. A star allows any tier, a plain mob included.
 form.variant.heading.roll = How often it rolls
@@ -471,8 +418,6 @@ form.ability.ability_id.hint = The id of an ability the mob casts. Fill this or 
 form.ability.native_chain = Attack chain
 form.ability.native_chain.hint = The id of a native attack chain the mob takes in place of its usual attack. Fill this or the ability id, never both.
 form.ability.heading.when = When it fires
-form.ability.min_difficulty = Lowest difficulty
-form.ability.min_difficulty.hint = The lowest difficulty a mob needs for this ability to arm.
 form.ability.rarities = Tiers
 form.ability.rarities.hint = The tiers it fires on, separated by commas. Blank means any tier, a plain mob included.
 form.ability.scope = Which mobs

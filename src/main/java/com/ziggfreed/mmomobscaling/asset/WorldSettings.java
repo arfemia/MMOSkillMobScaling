@@ -1,13 +1,15 @@
 package com.ziggfreed.mmomobscaling.asset;
 
+import java.util.Map;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.ziggfreed.common.asset.EditorSchema;
 import com.ziggfreed.common.world.WorldSelector;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
@@ -35,15 +37,17 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
  *       {@code WorldRules.MobScaling.Enabled}); {@code false} = no scaling in matching worlds.</li>
  *   <li>{@code Pace} - REUSES the settings {@link Pace} codec: how strong every mob of this world is, in place of
  *       the server's own numbers.</li>
- *   <li>{@code RaritySpawnChance} - the per-world rarity dial.</li>
- *   <li>{@code Difficulty} - REUSES the settings {@link Difficulty} codec: {@code Floor} (the
- *       world-baseline floor absorbing the removed {@code WorldRules.MobScaling.DifficultyFloor};
- *       lowest precedence under the zone/biome {@code Difficulty/*.json} mappings), caps and
- *       {@code DistanceEscalation}. It gates which specials may roll, never a mob's strength.</li>
+ *   <li>{@code Land} - the land this world counts as, for a world the game gives none (an instance) or to
+ *       replace its zone's own; blank reads as unset. It decides which special monsters roll, never the place's
+ *       name on the zone card.</li>
+ *   <li>{@code Specials} - whether special monsters roll here at all, over the settings' own switch.</li>
+ *   <li>{@code SpecialChance} / {@code Tiers} - this world's own table, each winning over its land's
+ *       ({@code Lands/*.json} has the same two leaves). {@code Tiers} replaces a {@code Parent}'s whole, as
+ *       {@code Where} does.</li>
  *   <li>{@code ZoneHud} / {@code InspectorHud} - REUSE the settings HUD codecs, every leaf
  *       per-world: {@code Enabled} (hide a HUD inside an instance), {@code Position} /
- *       {@code OffsetX} / {@code OffsetY}, the zone card's {@code ShowLocationName} and its two
- *       name-key prefixes, the inspector's {@code RangeBlocks} and {@code PortraitEnabled}. A HUD
+ *       {@code OffsetX} / {@code OffsetY}, the zone card's {@code ShowLocationName} and its biome
+ *       name-key prefix, the inspector's {@code RangeBlocks} and {@code PortraitEnabled}. A HUD
  *       reads the view of the world its player stands in.</li>
  *   <li>{@code Pool} - the per-world rarity / variant / affix pool control (see {@link Pool}).</li>
  *   <li>{@code Party} - REUSES the settings {@link Party} codec, every leaf per world: a world whose own content
@@ -74,13 +78,29 @@ public final class WorldSettings {
             .documentation("How strong every monster of this world is, as a multiple of the base game's: its health"
                     + " and its hits. It takes the place of the server's own Pace here; it does not multiply it.")
             .add()
-            // Per-world rarity spawn chance (overrides the global; clamped [0,1] at resolve).
-            .append(new KeyedCodec<>("RaritySpawnChance", Codec.DOUBLE, false),
-                    (w, v) -> w.raritySpawnChance = v, w -> w.raritySpawnChance)
+            .append(new KeyedCodec<>("Land", Codec.STRING, false),
+                    (w, v) -> w.land = v, w -> w.land)
+            .documentation("The land this world counts as when its special monsters roll, by the game's own name for"
+                    + " it (Emerald_Wilds, Howling_Sands, Whisperfrost_Frontiers, Devastated_Lands, Oceans) or a land"
+                    + " file a pack ships. Left out, a place has its own land, and a world the game gives none has"
+                    + " the first land's special monsters.")
             .add()
-            // Per-world difficulty group: Floor (world baseline) + caps + escalation.
-            .append(new KeyedCodec<>("Difficulty", Difficulty.CODEC, false),
-                    (w, v) -> w.difficulty = v, w -> w.difficulty)
+            .append(new KeyedCodec<>("Specials", Codec.BOOLEAN, false),
+                    (w, v) -> w.specials = v, w -> w.specials)
+            .metadata(EditorSchema.defaultValue(true))
+            .documentation("Whether special monsters appear in this world. Off, no monster here rolls a tier, a"
+                    + " variant or a trait; a roaming boss keeps its tier and has no trait. Left out, the server's"
+                    + " own Specials decides.")
+            .add()
+            .append(new KeyedCodec<>("SpecialChance", Codec.DOUBLE, false),
+                    (w, v) -> w.specialChance = v, w -> w.specialChance)
+            .documentation("The chance that a hostile monster of this world is special, 0 to 1, in place of its"
+                    + " land's.")
+            .add()
+            .append(new KeyedCodec<>("Tiers", LandAsset.TIERS_CODEC, false),
+                    (w, v) -> w.tiers = v, w -> w.tiers)
+            .documentation("How this world's special monsters split between the tiers, in place of its land's: each"
+                    + " tier's id and its share, 0 or more. A tier left out never appears here. Numbers only.")
             .add()
             // Per-world zone HUD overlay (every leaf).
             .append(new KeyedCodec<>("ZoneHud", Hud.CODEC, false),
@@ -103,8 +123,10 @@ public final class WorldSettings {
     @Nullable private WorldSelector where;
     @Nullable private Boolean enabled;
     @Nullable private Pace pace;
-    @Nullable private Double raritySpawnChance;
-    @Nullable private Difficulty difficulty;
+    @Nullable private String land;
+    @Nullable private Boolean specials;
+    @Nullable private Double specialChance;
+    @Nullable private Map<String, Double> tiers;
     @Nullable private Hud zoneHud;
     @Nullable private InspectorHud inspectorHud;
     @Nullable private Pool pool;
@@ -116,8 +138,10 @@ public final class WorldSettings {
     @Nullable public WorldSelector getWhere() { return where; }
     @Nullable public Boolean getEnabled() { return enabled; }
     @Nullable public Pace getPace() { return pace; }
-    @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
-    @Nullable public Difficulty getDifficulty() { return difficulty; }
+    @Nullable public String getLand() { return land; }
+    @Nullable public Boolean getSpecials() { return specials; }
+    @Nullable public Double getSpecialChance() { return specialChance; }
+    @Nullable public Map<String, Double> getTiers() { return tiers; }
     @Nullable public Hud getZoneHud() { return zoneHud; }
     @Nullable public InspectorHud getInspectorHud() { return inspectorHud; }
     @Nullable public Pool getPool() { return pool; }

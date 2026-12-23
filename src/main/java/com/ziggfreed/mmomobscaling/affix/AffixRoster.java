@@ -15,8 +15,8 @@ import com.ziggfreed.common.util.SplitMix64;
 
 /**
  * The affix pool, prepared once at asset load and rolled at spawn. Built from the folded {@link Affix} set
- * (dropping non-rollable {@code SpawnWeight <= 0}), sorted ascending by {@code minDifficulty}. A spawn picks
- * up to {@code slots} DISTINCT affixes by difficulty-gated, rarity-gated, weighted pick WITHOUT replacement,
+ * (dropping non-rollable {@code SpawnWeight <= 0}), sorted by id. A spawn picks
+ * up to {@code slots} DISTINCT affixes by rarity-gated, weighted pick WITHOUT replacement,
  * enforcing at most one resistance-bearing affix per mob (the MMO's 90% damage-reduction cap convention,
  * authored as its reserved {@code ModifierClamps/DefenseReduction.json} bound).
  *
@@ -40,28 +40,27 @@ public final class AffixRoster {
                 list.add(a);
             }
         }
-        // Tie-break on id so pick order is a pure function of the asset SET (a total, content-determined
-        // order), closing the ConcurrentHashMap-iteration channel that reshuffled equal-MinDifficulty entries.
-        list.sort(Comparator.comparingDouble(Affix::minDifficulty).thenComparing(Affix::id));
+        // By id, so pick order is a pure function of the asset SET and never of a map's iteration order.
+        list.sort(Comparator.comparing(Affix::id));
         return new AffixRoster(list.toArray(new Affix[0]));
     }
 
     /**
-     * Pick up to {@code slots} distinct affixes for a mob of {@code rarity} at {@code effDifficulty}. Gating:
-     * {@code minDifficulty <= effDifficulty}, {@code rarity.allowsAffix(id)} AND {@code affix.allowsRarity}, no
+     * Pick up to {@code slots} distinct affixes for a mob of {@code rarity}. Gating:
+     * {@code rarity.allowsAffix(id)} AND {@code affix.allowsRarity}, no
      * duplicates, and at most one resistance-bearing affix. Returns an immutable list (possibly empty). Retained
      * for callers/tests that roll the RARITY axis alone; the spawn hook uses the combined
-     * {@link #pick(double, Rarity, Variant, SplitMix64)}.
+     * {@link #pick(Rarity, Variant, SplitMix64)}.
      */
     @Nonnull
-    public List<Affix> pick(double effDifficulty, @Nonnull Rarity rarity, int slots, @Nonnull SplitMix64 rng) {
+    public List<Affix> pick(@Nonnull Rarity rarity, int slots, @Nonnull SplitMix64 rng) {
         if (slots <= 0 || entries.length == 0) {
             return List.of();
         }
         boolean[] used = new boolean[entries.length];
         boolean[] resistanceTaken = {false};
         List<Affix> out = new ArrayList<>(Math.min(slots, entries.length));
-        rollInto(effDifficulty, slots, rng, out, used, resistanceTaken,
+        rollInto(slots, rng, out, used, resistanceTaken,
                 a -> rarity.allowsAffix(a.id()) && a.allowsRarity(rarity.id()));
         return List.copyOf(out);
     }
@@ -69,12 +68,12 @@ public final class AffixRoster {
     /**
      * The COMBINED roll with no per-world gate (world gate = allow-all, no extra slots). Retained for
      * callers/tests; the spawn hook uses
-     * {@link #pick(double, Rarity, Variant, int, Predicate, SplitMix64)}.
+     * {@link #pick(Rarity, Variant, int, Predicate, SplitMix64)}.
      */
     @Nonnull
-    public List<Affix> pick(double effDifficulty, @Nullable Rarity rarity, @Nullable Variant variant,
+    public List<Affix> pick(@Nullable Rarity rarity, @Nullable Variant variant,
             @Nonnull SplitMix64 rng) {
-        return pick(effDifficulty, rarity, variant, 0, a -> true, rng);
+        return pick(rarity, variant, 0, a -> true, rng);
     }
 
     /**
@@ -90,7 +89,7 @@ public final class AffixRoster {
      * fixed for determinism. Returns an immutable list (possibly empty).
      */
     @Nonnull
-    public List<Affix> pick(double effDifficulty, @Nullable Rarity rarity, @Nullable Variant variant,
+    public List<Affix> pick(@Nullable Rarity rarity, @Nullable Variant variant,
             int extraSlots, @Nonnull Predicate<Affix> worldGate, @Nonnull SplitMix64 rng) {
         if (entries.length == 0) {
             return List.of();
@@ -103,15 +102,15 @@ public final class AffixRoster {
         Predicate<Affix> variantGate = variant == null ? null
                 : a -> variant.allowsAffix(a.id()) && a.allowsVariant(variant.id());
         if (rarity != null && rarity.affixSlots() > 0) {
-            rollInto(effDifficulty, rarity.affixSlots(), rng, out, used, resistanceTaken,
+            rollInto(rarity.affixSlots(), rng, out, used, resistanceTaken,
                     a -> rarityGate.test(a) && worldGate.test(a));
         }
         if (variant != null && variant.affixSlots() > 0) {
-            rollInto(effDifficulty, variant.affixSlots(), rng, out, used, resistanceTaken,
+            rollInto(variant.affixSlots(), rng, out, used, resistanceTaken,
                     a -> variantGate.test(a) && worldGate.test(a));
         }
         if (extraSlots > 0 && (rarityGate != null || variantGate != null)) {
-            rollInto(effDifficulty, extraSlots, rng, out, used, resistanceTaken,
+            rollInto(extraSlots, rng, out, used, resistanceTaken,
                     a -> ((rarityGate != null && rarityGate.test(a))
                             || (variantGate != null && variantGate.test(a))) && worldGate.test(a));
         }
@@ -121,14 +120,14 @@ public final class AffixRoster {
     /**
      * Roll up to {@code slots} distinct affixes matching {@code hostGate}, appending to {@code out} and
      * threading the shared {@code used} set + {@code resistanceTaken[0]} cap (so a second host call never
-     * re-picks or exceeds the single-resistance rule). Weighted pick WITHOUT replacement, difficulty-gated.
+     * re-picks or exceeds the single-resistance rule). Weighted pick WITHOUT replacement.
      */
-    private void rollInto(double effDifficulty, int slots, @Nonnull SplitMix64 rng, @Nonnull List<Affix> out,
+    private void rollInto(int slots, @Nonnull SplitMix64 rng, @Nonnull List<Affix> out,
             @Nonnull boolean[] used, @Nonnull boolean[] resistanceTaken, @Nonnull Predicate<Affix> hostGate) {
         for (int s = 0; s < slots; s++) {
             double total = 0.0;
             for (int i = 0; i < entries.length; i++) {
-                if (!used[i] && eligible(entries[i], effDifficulty, resistanceTaken[0], hostGate)) {
+                if (!used[i] && eligible(entries[i], resistanceTaken[0], hostGate)) {
                     total += entries[i].spawnWeight();
                 }
             }
@@ -139,7 +138,7 @@ public final class AffixRoster {
             double acc = 0.0;
             int chosen = -1;
             for (int i = 0; i < entries.length; i++) {
-                if (used[i] || !eligible(entries[i], effDifficulty, resistanceTaken[0], hostGate)) {
+                if (used[i] || !eligible(entries[i], resistanceTaken[0], hostGate)) {
                     continue;
                 }
                 acc += entries[i].spawnWeight();
@@ -160,11 +159,8 @@ public final class AffixRoster {
         }
     }
 
-    private static boolean eligible(@Nonnull Affix a, double effDifficulty, boolean resistanceTaken,
+    private static boolean eligible(@Nonnull Affix a, boolean resistanceTaken,
             @Nonnull Predicate<Affix> hostGate) {
-        if (a.minDifficulty() > effDifficulty) {
-            return false;
-        }
         if (resistanceTaken && a.resistanceBearing()) {
             return false;
         }

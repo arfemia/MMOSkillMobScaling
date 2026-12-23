@@ -1,7 +1,6 @@
 package com.ziggfreed.mmomobscaling.pages;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +20,6 @@ import com.hypixel.hytale.protocol.packets.interface_.CustomPageLifetime;
 import com.hypixel.hytale.protocol.packets.interface_.CustomUIEventBindingType;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.ui.DropdownEntryInfo;
-import com.hypixel.hytale.server.core.ui.LocalizableString;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.ui.builder.UIEventBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -37,17 +34,12 @@ import com.ziggfreed.common.ui.kit.Picture;
 import com.ziggfreed.common.ui.kit.ViewTabPainter;
 import com.ziggfreed.common.ui.kit.ZigTokens;
 import com.ziggfreed.common.world.WorldSelector;
-import com.ziggfreed.mmomobscaling.asset.DifficultyMappingAsset;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
-import com.ziggfreed.mmomobscaling.config.DifficultyConfig;
-import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
+import com.ziggfreed.mmomobscaling.config.LandConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
 import com.ziggfreed.mmomobscaling.config.OwnerFiles;
@@ -56,35 +48,30 @@ import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
-import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 
 /**
- * The in-game admin config page for MMO Mob Scaling ({@code /mobscaling ui}). SPEC-DRIVEN: five
- * {@link SettingsForm} instances (Global, Zone HUD, Inspector HUD, a per-world {@code Worlds/*.json}
- * editor and a zone/biome floor editor over {@code Difficulty/*.json}) each render from an ordered
- * {@link FieldSpec} list ({@link #buildGlobalSpecs()} / {@link #buildZoneSpecs()} /
- * {@link #buildInspectorSpecs()} / {@link #buildWorldSpecs()} / {@link #buildFloorSpecs()}) through the
+ * The in-game admin config page for MMO Mob Scaling ({@code /mobscaling ui}). SPEC-DRIVEN: four
+ * {@link SettingsForm} instances (Global, Zone HUD, Inspector HUD and a per-world {@code Worlds/*.json}
+ * editor) each render from an ordered {@link FieldSpec} list ({@link #buildGlobalSpecs()} /
+ * {@link #buildZoneSpecs()} / {@link #buildInspectorSpecs()} / {@link #buildWorldSpecs()}) through the
  * shared ziggfreed-common {@code ui/form} engine - a new knob later is one spec line here plus one lang
- * key, never a new {@code .ui} row or a new codec field on {@link EventData}. The Worlds and Floors tabs
- * are TWO-PANEL layouts (a scrolling list on the left, the add/edit editor on the right); every
+ * key, never a new {@code .ui} row or a new codec field on {@link EventData}. The Worlds tab is a
+ * TWO-PANEL layout (a scrolling list on the left, the add/edit editor on the right); every
  * hint/note WRAPS ({@code ZigFormNoteRow}, multi-line).
  *
  * <p><b>Never reopens itself.</b> Every event but a typed value answers with a PARTIAL {@link #sendUpdate}, so
  * the scroll position never resets. A list change (save/remove) clears + re-appends + rebinds the list rows in the
  * SAME update - the official {@code ChangeModelPage} pattern (jar {@code Model} plugin,
  * {@code buildModelList}). {@code EventData} carries exactly five keys: {@code Action}/{@code Tab}/
- * {@code Id}/{@code Field}/{@code @Value} ({@code Id} is the row id of whichever list a button sits
+ * {@code Id}/{@code Field}/{@code @Value} ({@code Id} is the id of the world row a button sits
  * in); a {@code "field"} action just caches the raw value (no packet), a {@code "press"} flips +
  * persists a toggle, everything else builds a small {@link UICommandBuilder} and finishes with a status
  * line + {@link #sendUpdate}.
  *
  * <p>Global/HUD edits persist through the ONE write-back path ({@link MobScalingOwnerWriter} -> the
  * owner file -> {@code refreshFromDisk}); world edits write their own file
- * ({@link MobScalingOwnerWriter#saveWorldFile}/{@code deleteWorldFile} -> the worlds refold) and floor
- * edits theirs ({@link MobScalingOwnerWriter#saveDifficultyMapping}/{@code deleteDifficultyMapping}
- * -> the owner layer refold). Both editors seed from the AUTHORED body of the owner file
- * ({@link WorldSettingsConfig#authoredById}, {@link DifficultyOwnerLayer#authoredById}), NOT the
- * folded-effective view: seeding the merged view and saving back would materialize every inherited leaf
+ * ({@link MobScalingOwnerWriter#saveWorldFile}/{@code deleteWorldFile} -> the worlds refold). The world editor seeds from the AUTHORED body of the file
+ * ({@link WorldSettingsConfig#authoredById}), NOT the folded-effective view: seeding the merged view and saving back would materialize every inherited leaf
  * into the file and silently break inheritance - authored-seeding keeps blank field = inherit faithful,
  * and the per-field hint says what a blank field currently inherits. HUD / preset edits live-apply to
  * all online players. All labelled buttons are RICH ({@link ZigRichButton} /
@@ -109,9 +96,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final String WORLD_FORM_SEL = "#MmoscalingWorldForm";
     private static final String WORLD_LIST = "#MmoscalingWorldList";
     private static final String WORLD_EMPTY_SEL = "#MmoscalingWorldEmpty";
-    private static final String FLOOR_FORM_SEL = "#MmoscalingFloorForm";
-    private static final String FLOOR_LIST = "#MmoscalingFloorList";
-    private static final String FLOOR_EMPTY_SEL = "#MmoscalingFloorEmpty";
     // The per-maintainer style for an editor hint's "Inherits: X" segment: white + bold, label and
     // substituted value alike (Message#color/#bold mutate + return the SAME instance, so both the
     // wrapping frame message and the nested value param need the call - see inheritsSegment). The
@@ -124,30 +108,13 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final String F_WORLD_CONFIGS = "worldConfigs";
     private static final String F_WORLD_EXCLUDES = "worldExcludes";
     private static final String F_WORLD_PARENT = "worldParent";
-    // Floor-form field ids referenced outside the spec table (id derivation, the completeness check).
-    private static final String F_FLOOR_ID = "floorId";
-    private static final String F_FLOOR_TYPE = "floorType";
-    private static final String F_FLOOR_TARGET = "floorTarget";
-    private static final String F_FLOOR_VALUE = "floorValue";
-    // The two editors' id specs share one SENTINEL leaf path, not a real codec key: popped from the
-    // collected leaves before every save (neither file has an "$Id" field - the filename IS the id).
+    // The world editor's id spec writes a SENTINEL leaf path, not a real codec key: popped from the
+    // collected leaves before every save (a world file has no "$Id" field - the filename IS the id).
     private static final String ID_LEAF = "$Id";
-    // The three leaves of a difficulty mapping file (DifficultyMappingAsset's codec keys).
-    private static final String LEAF_TARGET_TYPE = "TargetType";
-    private static final String LEAF_TARGET_ID = "TargetId";
-    private static final String LEAF_FLOOR = "Floor";
-    // The floor editor's target-type dropdown VALUES: Inherit (keep the shipped mapping's answer), then the
-    // two codec words DifficultyMapping.TargetType.parse accepts. The value is what a save writes; the
-    // label the admin sees is the localized word behind it (targetTypeLabelKey, localizeFloorTypeEntries).
-    private static final String WORD_INHERIT = "inherit";
-    private static final String WORD_ZONE = "Zone";
-    private static final String WORD_BIOME = "Biome";
-    private static final String[] TARGET_TYPES_INHERIT = {WORD_INHERIT, WORD_ZONE, WORD_BIOME};
-
     // Leaf paths shared between two spec tables (global/world) or a spec + its instant-toggle saver,
     // named once so the two call sites can never drift apart.
-    private static final String LEAF_MIN_CAP = "Difficulty.MinCap";
-    private static final String LEAF_MAX_CAP = "Difficulty.MaxCap";
+    private static final String LEAF_SPECIALS = "Specials";
+    private static final String LEAF_FIRST_LAND_CHANCE = "RaritySpawnChance";
     private static final String LEAF_PARTY_ENABLED = "Party.Enabled";
 
     // The 9 named corner presets (technical ids, shown literally in the position dropdowns).
@@ -169,7 +136,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final List<FieldSpec> ZONE_SPECS = buildZoneSpecs();
     private static final List<FieldSpec> INSPECTOR_SPECS = buildInspectorSpecs();
     private static final List<FieldSpec> WORLD_SPECS = buildWorldSpecs();
-    private static final List<FieldSpec> FLOOR_SPECS = buildFloorSpecs();
 
     /** One tab: its event id, the section it shows, its label key. */
     private record Tab(@Nonnull String id, @Nonnull String sectionSel, @Nonnull String labelKey) {
@@ -182,20 +148,12 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             new Tab("global", "#MmoscalingSectionGlobal", "mmomobscaling.ui.tab.global"),
             new Tab("zonehud", "#MmoscalingSectionZoneHud", "mmomobscaling.ui.tab.zone_hud"),
             new Tab("inspector", "#MmoscalingSectionInspector", "mmomobscaling.ui.tab.inspector"),
-            new Tab("worlds", "#MmoscalingSectionWorlds", "mmomobscaling.ui.tab.worlds"),
-            new Tab("floors", "#MmoscalingSectionFloors", "mmomobscaling.ui.tab.floors"));
-
-    /** The floor list's order: zones before biomes, a wildcard after the named targets, then by name. */
-    private static final Comparator<DifficultyMapping> FLOOR_ORDER = Comparator
-            .comparing(DifficultyMapping::targetType)
-            .thenComparing(DifficultyMapping::isWildcard)
-            .thenComparing(DifficultyMapping::targetId, String.CASE_INSENSITIVE_ORDER);
+            new Tab("worlds", "#MmoscalingSectionWorlds", "mmomobscaling.ui.tab.worlds"));
 
     private final SettingsForm globalForm;
     private final SettingsForm zoneForm;
     private final SettingsForm inspectorForm;
     private final SettingsForm worldForm;
-    private final SettingsForm floorForm;
 
     // Instant-persist toggle registry (global/zone/inspector "press" actions): id -> current-state
     // read, persist call, optional live HUD apply, and the status key to show. Built once in the
@@ -225,14 +183,12 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         this.zoneForm = new SettingsForm(ZONE_SPECS, toggleOn, toggleOff);
         this.inspectorForm = new SettingsForm(INSPECTOR_SPECS, toggleOn, toggleOff);
         this.worldForm = new SettingsForm(WORLD_SPECS, toggleOn, toggleOff);
-        this.floorForm = new SettingsForm(FLOOR_SPECS, toggleOn, toggleOff);
 
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         reseedGlobalFromConfig(cfg);
         reseedZoneFromConfig(cfg);
         reseedInspectorFromConfig(cfg);
         seedWorldForm("", null, null);
-        seedFloorForm("", null);
         this.toggleDefs = buildToggleDefs(cfg);
     }
 
@@ -267,14 +223,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         actionButton(cmd, events, "#MmoscalingWorldNew", "mmomobscaling.ui.world.new", "clearWorld");
         actionButton(cmd, events, "#MmoscalingWorldSave", "mmomobscaling.ui.button.save_world", "saveWorld");
         actionButton(cmd, events, "#MmoscalingWorldClear", "mmomobscaling.ui.button.clear", "clearWorld");
-
-        buildFloorList(cmd, events);
-        rowLabel(cmd, "#MmoscalingFloorEditorHeader", "mmomobscaling.ui.floor.editor_header");
-        floorForm.buildRows(cmd, events, FLOOR_FORM_SEL, MobScalingAdminPage::tr);
-        localizeFloorTypeEntries(cmd);
-        actionButton(cmd, events, "#MmoscalingFloorNew", "mmomobscaling.ui.floor.new", "clearFloor");
-        actionButton(cmd, events, "#MmoscalingFloorSave", "mmomobscaling.ui.button.save_world", "saveFloor");
-        actionButton(cmd, events, "#MmoscalingFloorClear", "mmomobscaling.ui.button.clear", "clearFloor");
 
         SettingsUiUtil.setStatus(cmd, STATUS_SEL, statusMessage, statusIsError);
     }
@@ -346,55 +294,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         }
     }
 
-    /**
-     * Clear + re-append + rebind every zone/biome floor row (the same {@code buildModelList} pattern as
-     * the world list, on the same row template): every FOLDED mapping ({@link DifficultyConfig#all},
-     * shipped overlaid by owner), zones before biomes, wildcards last, with its target and floor on the
-     * sub line and a shipped/override badge. Only an owner-dir file is removable (deleting it puts the
-     * shipped mapping of that id back).
-     */
-    private void buildFloorList(@Nonnull UICommandBuilder cmd, @Nonnull UIEventBuilder events) {
-        cmd.clear(FLOOR_LIST);
-        List<DifficultyMapping> rows = new ArrayList<>();
-        for (DifficultyMapping m : DifficultyConfig.getInstance().all().values()) {
-            if (m != null) {
-                rows.add(m);
-            }
-        }
-        rows.sort(FLOOR_ORDER);
-        Set<String> owned = DifficultyOwnerLayer.getInstance().ownerAuthoredIds();
-        cmd.set(FLOOR_EMPTY_SEL + ".Visible", rows.isEmpty());
-        if (rows.isEmpty()) {
-            cmd.set(FLOOR_EMPTY_SEL + ".TextSpans", tr("mmomobscaling.ui.floor.empty"));
-        }
-        int i = 0;
-        for (DifficultyMapping m : rows) {
-            String rowSel = FLOOR_LIST + "[" + i++ + "]";
-            cmd.append(FLOOR_LIST, ROW);
-            cmd.set(rowSel + " #Title.Text", m.id());
-            cmd.set(rowSel + " #Sub.TextSpans", tr("mmomobscaling.ui.floor.row_sub")
-                    .param("type", targetTypeName(m.targetType()))
-                    .param("target", m.targetId())
-                    .param("floor", oneDecimal(m.floor())));
-            boolean isOwner = owned.contains(OwnerFiles.idKey(m.id()));
-            cmd.set(rowSel + " #Badge.Visible", true);
-            cmd.set(rowSel + " #Badge.TextSpans", tr(isOwner ? "mmomobscaling.ui.world.badge_override"
-                    : "mmomobscaling.ui.world.badge_default"));
-            ZigRichButton.text(cmd, rowSel + " #EditBtn", tr("mmomobscaling.ui.button.edit"));
-            SettingsUiUtil.bindButton(events, rowSel + " #EditBtn", "editFloor", "Id", m.id());
-            cmd.set(rowSel + " #RemoveBtn.Visible", isOwner);
-            if (isOwner) {
-                ZigRichButton.text(cmd, rowSel + " #RemoveBtn", tr("mmomobscaling.ui.button.remove"));
-                SettingsUiUtil.bindButton(events, rowSel + " #RemoveBtn", "removeFloor", "Id", m.id());
-            }
-        }
-    }
-
-    /** A display figure (a floor) rounded to one decimal, bound as a TYPED double so the client formats it. */
-    private static double oneDecimal(double v) {
-        return Math.round(v * 10.0) / 10.0;
-    }
-
     // ---------------------------------------------------------------------
     // Events (never reopens; every branch answers with a partial sendUpdate but "field", which only keeps the
     // typed value until a save or a press reads it and sends nothing)
@@ -417,10 +316,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             case "removeWorld" -> handleRemoveWorld(data.id);
             case "saveWorld" -> handleSaveWorld();
             case "clearWorld" -> handleClearWorld();
-            case "editFloor" -> handleEditFloor(data.id);
-            case "removeFloor" -> handleRemoveFloor(data.id);
-            case "saveFloor" -> handleSaveFloor();
-            case "clearFloor" -> handleClearFloor();
             default -> { }
         }
     }
@@ -431,8 +326,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             return;
         }
         if (!globalForm.cache(fieldId, value) && !zoneForm.cache(fieldId, value)
-                && !inspectorForm.cache(fieldId, value) && !worldForm.cache(fieldId, value)) {
-            floorForm.cache(fieldId, value);
+                && !inspectorForm.cache(fieldId, value)) {
+            worldForm.cache(fieldId, value);
         }
     }
 
@@ -505,26 +400,46 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             return;
         }
         Map<String, Object> leaves = new LinkedHashMap<>(result.leaves());
-        if (leaves.get(LEAF_MIN_CAP) instanceof Double min && leaves.get(LEAF_MAX_CAP) instanceof Double max
-                && max < min) {
-            err("mmomobscaling.ui.status.invalid_caps");
-            finish(cmd);
-            return;
-        }
-        // The two origin fields are TEXT (the only optional, possibly negative number here): a blank becomes
-        // a removed leaf (the world spawn point again), a coordinate its Double, anything else refuses the save.
-        String badOrigin = EscalationOriginLeaves.normalize(leaves);
-        if (badOrigin != null) {
-            err(tr("mmomobscaling.ui.status.invalid_origin").param("field", labelForLeaf(GLOBAL_SPECS, badOrigin)));
+        if (!parseFirstLandChance(leaves, "on".equals(globalForm.value("specials")))) {
+            err(tr("mmomobscaling.ui.status.invalid_field").param("field", tr("mmomobscaling.ui.global.rarity")));
             finish(cmd);
             return;
         }
         MobScalingOwnerWriter.saveLeaves(leaves);
         MobScalingConfig cfg = MobScalingConfig.getInstance();
-        reseedGlobalFromConfig(cfg); // reflect fold-clamped values (e.g. MaxCap >= MinCap) back
+        reseedGlobalFromConfig(cfg); // reflect fold-clamped values (e.g. Pace) back
         globalForm.applyValues(cmd, GLOBAL_FORM_SEL);
         ok("mmomobscaling.ui.status.saved");
         finish(cmd);
+    }
+
+    /**
+     * Turn the first land's special chance from its typed text into what the save writes, in place: a blank removes
+     * the leaf (the land's own file decides again), a number from 0 to 1 becomes that {@code Double}. A 0 also writes
+     * {@code Specials} as its switch shows, so a 0 typed here is the first land's alone and is never read as special
+     * monsters off everywhere ({@link MobScalingConfig#reportSpecialsOff()}). {@code false} = anything else typed.
+     */
+    static boolean parseFirstLandChance(@Nonnull Map<String, Object> leaves, boolean specials) {
+        Object typed = leaves.get(LEAF_FIRST_LAND_CHANCE);
+        String text = typed == null ? "" : typed.toString().trim();
+        if (text.isEmpty()) {
+            leaves.put(LEAF_FIRST_LAND_CHANCE, null);
+            return true;
+        }
+        double chance;
+        try {
+            chance = Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (!(chance >= 0.0 && chance <= 1.0)) {
+            return false;
+        }
+        leaves.put(LEAF_FIRST_LAND_CHANCE, chance);
+        if (chance == 0.0) {
+            leaves.put(LEAF_SPECIALS, specials);
+        }
+        return true;
     }
 
     private void handleSaveZone() {
@@ -629,17 +544,10 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         // Where" = a pool-only base. Nothing extra to enforce here.
         Map<String, Object> leaves = new LinkedHashMap<>(result.leaves());
         leaves.remove(ID_LEAF); // the sentinel: never a real codec key on the world file
-        // The two name-key prefixes are TEXT fields where an EMPTY string is a value (no prefix) and it
+        // The biome name-key prefix is a TEXT field where an EMPTY string is a value (no prefix) and it
         // seeds as the same blank an unauthored prefix does, so a file that deliberately authors an
         // empty prefix keeps it across a Save instead of falling back to the inherited one.
         WorldFormLeaves.keepAuthoredEmptyText(leaves, WorldSettingsConfig.getInstance().authoredById(id));
-        // The origin pair is TEXT here too: blank already collected as inherit, a coordinate parses to its Double.
-        String badOrigin = EscalationOriginLeaves.normalize(leaves);
-        if (badOrigin != null) {
-            err(tr("mmomobscaling.ui.status.invalid_origin").param("field", labelForLeaf(WORLD_SPECS, badOrigin)));
-            finish(cmd);
-            return;
-        }
         if (MobScalingOwnerWriter.saveWorldFile(id, leaves)) {
             refreshHuds(); // a per-world HUD corner is one of the leaves this may have changed
             worldForm.seedValue(F_WORLD_ID, id);
@@ -664,214 +572,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         finish(cmd);
     }
 
-    // ---------------------------------------------------------------------
-    // Floors tab (zone / biome difficulty floors, one owner file per mapping)
-    // ---------------------------------------------------------------------
-
-    /** Seed the floor editor from the owner file's OWN leaves (see the class javadoc) + the id; no status change. */
-    private void handleEditFloor(@Nullable String id) {
-        if (id == null || id.isBlank()) {
-            return;
-        }
-        seedFloorForm(id, DifficultyOwnerLayer.getInstance().authoredById(id));
-        UICommandBuilder cmd = new UICommandBuilder();
-        floorForm.applyValues(cmd, FLOOR_FORM_SEL);
-        refreshFloorHints(cmd, id);
-        sendUpdate(cmd, null, false);
-    }
-
-    /**
-     * Remove the owner file behind a floor row. The writer answers whether a file actually went (no
-     * owner dir, no file under that id or a filesystem refusal all answer false, and none of those
-     * refolds), so the status says what happened: only a real removal clears the editor and rebuilds the
-     * list; a refusal leaves both as they were and reports it.
-     */
-    private void handleRemoveFloor(@Nullable String id) {
-        if (id == null || id.isBlank()) {
-            return;
-        }
-        UICommandBuilder cmd = new UICommandBuilder();
-        if (!MobScalingOwnerWriter.deleteDifficultyMapping(id)) {
-            err("mmomobscaling.ui.status.floor_delete_failed");
-            finish(cmd);
-            return;
-        }
-        seedFloorForm("", null); // never leave the editor pointing at a deleted file
-        floorForm.applyValues(cmd, FLOOR_FORM_SEL);
-        refreshFloorHints(cmd, "");
-        UIEventBuilder events = new UIEventBuilder();
-        buildFloorList(cmd, events);
-        ok("mmomobscaling.ui.status.floor_deleted");
-        finish(cmd, events);
-    }
-
-    /**
-     * Id derives from the file-name field, falling back to the zone/biome name (sanitized; the {@code *}
-     * wildcard cannot name a file, so it needs a file name). A file named after a SHIPPED mapping
-     * overlays it per leaf, so it may carry only the leaves the admin authored (a blank field / Inherit
-     * collects as a null leaf and inherits the shipped value); a brand-new id has nothing to inherit
-     * from and is refused unless all three leaves are set, which is the same rule the owner layer
-     * applies to a hand-written file, caught here before a file that would only warn at fold is written.
-     * On success the id field reflects the final id and the floor list is rebuilt in the same update.
-     */
-    private void handleSaveFloor() {
-        UICommandBuilder cmd = new UICommandBuilder();
-        String rawId = floorForm.value(F_FLOOR_ID).trim();
-        String rawTarget = floorForm.value(F_FLOOR_TARGET).trim();
-        if (rawId.isEmpty() && (rawTarget.isEmpty() || "*".equals(rawTarget))) {
-            err("mmomobscaling.ui.status.floor_id_required");
-            finish(cmd);
-            return;
-        }
-        String id = OwnerFiles.sanitizeFileId(rawId.isEmpty() ? rawTarget : rawId);
-        FormResult result = floorForm.collectLeaves(true);
-        if (!result.ok()) {
-            emitInvalidField(result);
-            finish(cmd);
-            return;
-        }
-        Map<String, Object> leaves = new LinkedHashMap<>(result.leaves());
-        leaves.remove(ID_LEAF); // the sentinel: never a real codec key on the mapping file
-        boolean overlaysShipped = DifficultyConfig.getInstance().packMapping(id) != null;
-        if (!overlaysShipped && (leaves.get(LEAF_TARGET_TYPE) == null || leaves.get(LEAF_TARGET_ID) == null
-                || leaves.get(LEAF_FLOOR) == null)) {
-            err("mmomobscaling.ui.status.floor_incomplete");
-            finish(cmd);
-            return;
-        }
-        if (MobScalingOwnerWriter.saveDifficultyMapping(id, leaves)) {
-            floorForm.seedValue(F_FLOOR_ID, id);
-            floorForm.applyValue(cmd, FLOOR_FORM_SEL, F_FLOOR_ID);
-            refreshFloorHints(cmd, id);
-            UIEventBuilder events = new UIEventBuilder();
-            buildFloorList(cmd, events);
-            ok("mmomobscaling.ui.status.saved");
-            finish(cmd, events);
-        } else {
-            err("mmomobscaling.ui.status.floor_save_failed");
-            finish(cmd);
-        }
-    }
-
-    private void handleClearFloor() {
-        seedFloorForm("", null);
-        UICommandBuilder cmd = new UICommandBuilder();
-        floorForm.applyValues(cmd, FLOOR_FORM_SEL);
-        refreshFloorHints(cmd, ""); // blank id: every hint resets to static-only
-        clearStatus();
-        finish(cmd);
-    }
-
-    /**
-     * Seed the floor editor from an (id, owner file's own leaves) pair. {@code authored == null} (a
-     * brand-new / cleared editor, or a shipped mapping no owner file overlays yet) seeds every leaf
-     * blank/Inherit, and the hints then say what each blank field inherits from the shipped mapping.
-     */
-    private void seedFloorForm(@Nonnull String id, @Nullable DifficultyMappingAsset authored) {
-        Map<String, String> seed = new LinkedHashMap<>();
-        seed.put(F_FLOOR_ID, id);
-        seed.put(F_FLOOR_TYPE, targetTypeWord(authored == null ? null : authored.getTargetType()));
-        seed.put(F_FLOOR_TARGET, textOrBlank(authored == null ? null : authored.getTargetId()));
-        seed.put(F_FLOOR_VALUE, numOrBlank(authored == null ? null : authored.getFloor()));
-        floorForm.seed(seed);
-    }
-
-    /**
-     * Recompute + push every floor-editor {@code #Hint}: the spec's static help text alone for an
-     * authored field, or that text PLUS a computed "Inherits: X" line for a field still blank/Inherit
-     * while {@code id} names a SHIPPED mapping ({@link DifficultyConfig#packMapping}, the layer an owner
-     * file overlays). A blank id, or one nothing ships, shows static-only: there is nothing to inherit.
-     */
-    private void refreshFloorHints(@Nonnull UICommandBuilder cmd, @Nonnull String id) {
-        DifficultyMapping shipped = id.isBlank() ? null : DifficultyConfig.getInstance().packMapping(id);
-        for (FieldSpec spec : FLOOR_SPECS) {
-            String hintKey = spec.hintKey();
-            if (hintKey == null) {
-                continue; // the NOTE, or a spec authored with no hint
-            }
-            String fieldId = spec.id();
-            String current = floorForm.value(fieldId).trim();
-            boolean blank = current.isEmpty() || "inherit".equals(current);
-            Message inheritsValue = shipped == null ? null : inheritedFloorLeaf(fieldId, shipped);
-            Message hint = tr(hintKey);
-            if (blank && inheritsValue != null) {
-                hint = Message.join(hint, Message.raw("\n"), inheritsSegment(inheritsValue));
-            }
-            floorForm.applyHint(cmd, FLOOR_FORM_SEL, fieldId, hint);
-        }
-    }
-
-    /**
-     * The shipped mapping's value for one floor-editor field, as a nested {@link Message}: the localized
-     * type word, the literal target name, or the floor bound as a typed number; {@code null} for the
-     * file-name field, which inherits nothing.
-     */
-    @Nullable
-    private static Message inheritedFloorLeaf(@Nonnull String fieldId, @Nonnull DifficultyMapping shipped) {
-        return switch (fieldId) {
-            case F_FLOOR_TYPE -> targetTypeName(shipped.targetType());
-            case F_FLOOR_TARGET -> Message.raw(shipped.targetId());
-            case F_FLOOR_VALUE -> tr("mmomobscaling.ui.number").param("n", oneDecimal(shipped.floor()));
-            default -> null;
-        };
-    }
-
-    /** The localized word for a mapping's target type (the Floors list's sub line and the inherits hint). */
-    @Nonnull
-    private static Message targetTypeName(@Nonnull DifficultyMapping.TargetType type) {
-        return tr(targetTypeLabelKey(codecWord(type)));
-    }
-
-    /** The codec's own word for a target type ({@code Zone} / {@code Biome}), the dropdown value a save writes. */
-    @Nonnull
-    private static String codecWord(@Nonnull DifficultyMapping.TargetType type) {
-        return type == DifficultyMapping.TargetType.ZONE ? WORD_ZONE : WORD_BIOME;
-    }
-
-    /** The lang key behind one floor-type dropdown value: the two codec words, else the Inherit pseudo-value. */
-    @Nonnull
-    private static String targetTypeLabelKey(@Nonnull String value) {
-        return switch (value) {
-            case WORD_ZONE -> "mmomobscaling.ui.floor.type_zone";
-            case WORD_BIOME -> "mmomobscaling.ui.floor.type_biome";
-            default -> "mmomobscaling.ui.floor.type_inherit";
-        };
-    }
-
-    /**
-     * Build-time: relabel the floor editor's type dropdown with the localized words. The shared form
-     * paints a DROPDOWN's entries as literal label == value pairs, so on its own the row would show the
-     * codec words {@code Zone} / {@code Biome} and the {@code inherit} pseudo-value untranslated, one
-     * panel away from the same words localized on the Floors list. Only the labels change: the values
-     * stay the codec's own (what {@code collectLeaves} writes and {@link #seedFloorForm} seeds), and a
-     * later {@code applyValues} touches {@code .Value} alone, so the entries survive every partial update.
-     */
-    private void localizeFloorTypeEntries(@Nonnull UICommandBuilder cmd) {
-        for (int i = 0; i < FLOOR_SPECS.size(); i++) {
-            if (!F_FLOOR_TYPE.equals(FLOOR_SPECS.get(i).id())) {
-                continue;
-            }
-            List<DropdownEntryInfo> entries = new ArrayList<>(TARGET_TYPES_INHERIT.length);
-            for (String value : TARGET_TYPES_INHERIT) {
-                entries.add(new DropdownEntryInfo(LocalizableString.fromMessageId(targetTypeLabelKey(value)), value));
-            }
-            SettingsUiUtil.populate(cmd, FLOOR_FORM_SEL + "[" + i + "] #Dropdown", entries, floorForm.value(F_FLOOR_TYPE));
-            return;
-        }
-    }
-
-    /**
-     * An authored {@code TargetType} string as the floor editor's dropdown value: the codec's own casing
-     * ({@code Zone} / {@code Biome}) whatever case the file used, or {@code inherit} when absent or
-     * unknown (an unknown word is what the owner layer skips with a warning; the editor shows Inherit
-     * rather than a value the dropdown cannot display).
-     */
-    @Nonnull
-    private static String targetTypeWord(@Nullable String raw) {
-        DifficultyMapping.TargetType type = DifficultyMapping.TargetType.parse(raw);
-        return type == null ? WORD_INHERIT : codecWord(type);
-    }
-
     /** The first non-blank entry of a comma-separated field, trimmed; {@code null} when there is none. */
     @Nullable
     private static String firstCsvEntry(@Nonnull String raw) {
@@ -893,18 +593,9 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("enabled", onOff(cfg.isEnabled()));
         seed.put("paceHealth", num(cfg.pace().health()));
         seed.put("paceDamage", num(cfg.pace().damage()));
-        seed.put("floor", num(cfg.getDifficultyFloor()));
-        seed.put("minCap", num(cfg.getDifficultyMinCap()));
-        seed.put("maxCap", num(cfg.getDifficultyMaxCap()));
-        seed.put("rarity", num(cfg.getRaritySpawnChance()));
-        seed.put("escEnabled", onOff(cfg.isDistanceEscalationEnabled()));
-        // The origin seeds BLANK when unset (the world spawn point), never a number standing in for it.
-        seed.put("escOriginX", numOrBlank(cfg.getEscalationOriginX()));
-        seed.put("escOriginZ", numOrBlank(cfg.getEscalationOriginZ()));
-        seed.put("escStart", num(cfg.getEscalationStartDistanceBlocks()));
-        seed.put("escBlocks", num(cfg.getEscalationBlocksPerPoint()));
-        seed.put("escMaxBonus", num(cfg.getEscalationMaxBonus()));
-        seed.put("escRarity", num(cfg.getEscalationRarityChancePerPoint()));
+        seed.put("specials", onOff(cfg.specials()));
+        // Seeds BLANK when neither the owner's file nor the preset writes it: the first land's own file decides.
+        seed.put("rarity", numOrBlank(cfg.getRaritySpawnChance()));
         PartyRule party = cfg.partyRule();
         seed.put("partyEnabled", onOff(party.enabled()));
         seed.put("partyRadius", num(party.radius()));
@@ -924,7 +615,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("zonePos", blankToFirst(cfg.getZoneHudPosition(), POSITIONS));
         seed.put("zoneOffX", String.valueOf(cfg.getZoneHudOffsetX()));
         seed.put("zoneOffY", String.valueOf(cfg.getZoneHudOffsetY()));
-        seed.put("zonePrefix", cfg.getZoneNameKeyPrefix());
         seed.put("biomePrefix", cfg.getBiomeNameKeyPrefix());
         zoneForm.seed(seed);
     }
@@ -945,8 +635,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
      * (a brand-new / cleared editor, or an id with no body) seeds every leaf blank/Inherit.
      */
     private void seedWorldForm(@Nonnull String id, @Nullable WorldSettings ws, @Nullable String parent) {
-        Difficulty diff = ws == null ? null : ws.getDifficulty();
-        DistanceEscalation esc = diff == null ? null : diff.getDistanceEscalation();
         Hud zoneHud = ws == null ? null : ws.getZoneHud();
         InspectorHud inspHud = ws == null ? null : ws.getInspectorHud();
         WorldSettings.Pool pool = ws == null ? null : ws.getPool();
@@ -966,18 +654,9 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         MobScalingSettingsAsset.Pace pace = ws == null ? null : ws.getPace();
         seed.put("wPaceHealth", numOrBlank(pace == null ? null : pace.getHealth()));
         seed.put("wPaceDamage", numOrBlank(pace == null ? null : pace.getDamage()));
-        seed.put("wRarity", numOrBlank(ws == null ? null : ws.getRaritySpawnChance()));
-        seed.put("wFloor", numOrBlank(diff == null ? null : diff.getFloor()));
-        seed.put("wMinCap", numOrBlank(diff == null ? null : diff.getMinCap()));
-        seed.put("wMaxCap", numOrBlank(diff == null ? null : diff.getMaxCap()));
-        seed.put("wEscEnabled", triOrInherit(esc == null ? null : esc.getEnabled()));
-        EscalationOrigin origin = esc == null ? null : esc.getOrigin();
-        seed.put("wEscOriginX", numOrBlank(origin == null ? null : origin.getX()));
-        seed.put("wEscOriginZ", numOrBlank(origin == null ? null : origin.getZ()));
-        seed.put("wEscStart", numOrBlank(esc == null ? null : esc.getStartDistanceBlocks()));
-        seed.put("wEscBlocks", numOrBlank(esc == null ? null : esc.getBlocksPerPoint()));
-        seed.put("wEscMaxBonus", numOrBlank(esc == null ? null : esc.getMaxBonus()));
-        seed.put("wEscRarity", numOrBlank(esc == null ? null : esc.getRarityChancePerPoint()));
+        seed.put("wLand", textOrBlank(ws == null ? null : ws.getLand()));
+        seed.put("wSpecials", triOrInherit(ws == null ? null : ws.getSpecials()));
+        seed.put("wSpecialChance", numOrBlank(ws == null ? null : ws.getSpecialChance()));
         Party party = ws == null ? null : ws.getParty();
         seed.put("wPartyEnabled", triOrInherit(party == null ? null : party.getEnabled()));
         seed.put("wPartyRadius", numOrBlank(party == null ? null : party.getRadius()));
@@ -1000,7 +679,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("wZonePos", dropdownOrInherit(zoneHud == null ? null : zoneHud.getPosition()));
         seed.put("wZoneOffX", intOrBlank(zoneHud == null ? null : zoneHud.getOffsetX()));
         seed.put("wZoneOffY", intOrBlank(zoneHud == null ? null : zoneHud.getOffsetY()));
-        seed.put("wZonePrefix", textOrBlank(zoneHud == null ? null : zoneHud.getZoneNameKeyPrefix()));
         seed.put("wBiomePrefix", textOrBlank(zoneHud == null ? null : zoneHud.getBiomeNameKeyPrefix()));
         seed.put("wInspHud", triOrInherit(inspHud == null ? null : inspHud.getEnabled()));
         seed.put("wInspPortrait", triOrInherit(inspHud == null ? null : inspHud.getPortraitEnabled()));
@@ -1073,8 +751,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static Map<String, Message> effectiveWorldDisplayValues(@Nonnull String id) {
         WorldSettings eff = WorldSettingsConfig.getInstance().effectiveById(id);
         MobScalingConfig cfg = MobScalingConfig.getInstance();
-        Difficulty diff = eff == null ? null : eff.getDifficulty();
-        DistanceEscalation esc = diff == null ? null : diff.getDistanceEscalation();
         Hud zoneHud = eff == null ? null : eff.getZoneHud();
         InspectorHud inspHud = eff == null ? null : eff.getInspectorHud();
         WorldSettings.Pool pool = eff == null ? null : eff.getPool();
@@ -1089,31 +765,15 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         Pace pace = MobScalingConfig.overlayPace(eff == null ? null : eff.getPace(), cfg.pace());
         m.put("wPaceHealth", Message.raw(num(pace.health())));
         m.put("wPaceDamage", Message.raw(num(pace.damage())));
-        m.put("wRarity", Message.raw(num(eff != null && eff.getRaritySpawnChance() != null
-                ? eff.getRaritySpawnChance() : cfg.getRaritySpawnChance())));
-        m.put("wFloor", Message.raw(
-                num(diff != null && diff.getFloor() != null ? diff.getFloor() : cfg.getDifficultyFloor())));
-        m.put("wMinCap", Message.raw(
-                num(diff != null && diff.getMinCap() != null ? diff.getMinCap() : cfg.getDifficultyMinCap())));
-        m.put("wMaxCap", Message.raw(
-                num(diff != null && diff.getMaxCap() != null ? diff.getMaxCap() : cfg.getDifficultyMaxCap())));
-        m.put("wEscEnabled", onOffDisplay(
-                esc != null && esc.getEnabled() != null ? esc.getEnabled() : cfg.isDistanceEscalationEnabled()));
-        // An origin axis inherits the world file's own, then the global, then the world spawn point (a
-        // localized phrase, since no number stands for it); an authored one is a TYPED number.
-        EscalationOrigin origin = esc == null ? null : esc.getOrigin();
-        m.put("wEscOriginX", originDisplay(origin != null && origin.getX() != null
-                ? origin.getX() : cfg.getEscalationOriginX()));
-        m.put("wEscOriginZ", originDisplay(origin != null && origin.getZ() != null
-                ? origin.getZ() : cfg.getEscalationOriginZ()));
-        m.put("wEscStart", Message.raw(num(esc != null && esc.getStartDistanceBlocks() != null
-                ? esc.getStartDistanceBlocks() : cfg.getEscalationStartDistanceBlocks())));
-        m.put("wEscBlocks", Message.raw(num(esc != null && esc.getBlocksPerPoint() != null
-                ? esc.getBlocksPerPoint() : cfg.getEscalationBlocksPerPoint())));
-        m.put("wEscMaxBonus", Message.raw(num(esc != null && esc.getMaxBonus() != null
-                ? esc.getMaxBonus() : cfg.getEscalationMaxBonus())));
-        m.put("wEscRarity", Message.raw(num(esc != null && esc.getRarityChancePerPoint() != null
-                ? esc.getRarityChancePerPoint() : cfg.getEscalationRarityChancePerPoint())));
+        // A land the file does not name is each spot's own, so its line says so, and the chance with it: a number stands
+        // there only where a parent writes one or names the land it comes from.
+        String land = eff == null || eff.getLand() == null ? "" : eff.getLand().trim();
+        Double chance = eff == null ? null : eff.getSpecialChance();
+        m.put("wLand", land.isEmpty() ? tr("mmomobscaling.ui.world.inherits_land") : Message.raw(land));
+        m.put("wSpecials", onOffDisplay(eff != null && eff.getSpecials() != null ? eff.getSpecials() : cfg.specials()));
+        m.put("wSpecialChance", chance == null && land.isEmpty()
+                ? tr("mmomobscaling.ui.world.inherits_land_chance")
+                : Message.raw(num(LandConfig.getInstance().table(land).with(chance, null).specialChance())));
         // The party rule this file inherits: its own Parent-merged leaves over the global rule, the one overlay the
         // world view itself uses, so the hint and the spawn read alike.
         PartyRule party = MobScalingConfig.overlayParty(eff == null ? null : eff.getParty(), cfg.partyRule());
@@ -1146,8 +806,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 ? zoneHud.getOffsetX() : cfg.getZoneHudOffsetX())));
         m.put("wZoneOffY", Message.raw(String.valueOf(zoneHud != null && zoneHud.getOffsetY() != null
                 ? zoneHud.getOffsetY() : cfg.getZoneHudOffsetY())));
-        m.put("wZonePrefix", prefixOrNone(zoneHud != null && zoneHud.getZoneNameKeyPrefix() != null
-                ? zoneHud.getZoneNameKeyPrefix() : cfg.getZoneNameKeyPrefix()));
         m.put("wBiomePrefix", prefixOrNone(zoneHud != null && zoneHud.getBiomeNameKeyPrefix() != null
                 ? zoneHud.getBiomeNameKeyPrefix() : cfg.getBiomeNameKeyPrefix()));
         m.put("wInspHud", onOffDisplay(
@@ -1190,8 +848,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         Map<String, ToggleDef> m = new LinkedHashMap<>();
         m.put("enabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isEnabled,
                 MobScalingOwnerWriter::saveEnabled, null, "mmomobscaling.ui.status.saved_restart"));
-        m.put("escEnabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isDistanceEscalationEnabled,
-                MobScalingOwnerWriter::saveEscalationEnabled, null, "mmomobscaling.ui.status.saved"));
+        m.put("specials", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::specials,
+                v -> MobScalingOwnerWriter.saveLeaf(LEAF_SPECIALS, v), null, "mmomobscaling.ui.status.saved"));
         m.put("partyEnabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, () -> cfg.partyRule().enabled(),
                 v -> MobScalingOwnerWriter.saveLeaf(LEAF_PARTY_ENABLED, v), null, "mmomobscaling.ui.status.saved"));
         m.put("zoneEnabled", new ToggleDef(zoneForm, ZONE_FORM_SEL, cfg::isZoneHudEnabled,
@@ -1212,9 +870,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     // ---------------------------------------------------------------------
 
     /**
-     * Strength-first order: {@code enabled} note, then Pace (how strong every monster is), then Difficulty
-     * (floor/caps), then rarity + distance escalation (rarity leads it - a rarity roll is exactly what escalation
-     * raises the chance of), then the party rule last.
+     * Strength-first order: {@code enabled} note, then Pace (how strong every monster is), then special monsters (their
+     * switch, then the first land's chance; every land's own numbers are its file's), then the party rule last.
      */
     @Nonnull
     private static List<FieldSpec> buildGlobalSpecs() {
@@ -1223,31 +880,12 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         s.add(FieldSpec.note("enabledNote", "mmomobscaling.ui.global.enabled_note"));
         s.add(FieldSpec.header("hdrPace", "mmomobscaling.ui.pace.header"));
         addPaceSpecs(s, "");
-        s.add(FieldSpec.header("hdrDifficulty", "mmomobscaling.ui.global.difficulty_header"));
-        s.add(FieldSpec.number("floor", "Difficulty.Floor", "mmomobscaling.ui.global.floor")
-                .withHint("mmomobscaling.ui.hint.floor"));
-        s.add(FieldSpec.number("minCap", LEAF_MIN_CAP, "mmomobscaling.ui.global.min_cap")
-                .withHint("mmomobscaling.ui.hint.min_cap"));
-        s.add(FieldSpec.number("maxCap", LEAF_MAX_CAP, "mmomobscaling.ui.global.max_cap")
-                .withHint("mmomobscaling.ui.hint.max_cap"));
-        s.add(FieldSpec.header("hdrEsc", "mmomobscaling.ui.global.esc_header"));
-        s.add(FieldSpec.chance("rarity", "RaritySpawnChance", "mmomobscaling.ui.global.rarity")
+        s.add(FieldSpec.header("hdrSpecials", "mmomobscaling.ui.global.esc_header"));
+        s.add(FieldSpec.toggle("specials", "mmomobscaling.ui.global.specials").withHint("mmomobscaling.ui.hint.specials"));
+        // TEXT on purpose: blank is a value here (the land's own file decides), and a CHANCE field left blank fails the
+        // Global save (see parseFirstLandChance, which reads it).
+        s.add(FieldSpec.text("rarity", LEAF_FIRST_LAND_CHANCE, "mmomobscaling.ui.global.rarity")
                 .withHint("mmomobscaling.ui.hint.rarity"));
-        s.add(FieldSpec.toggle("escEnabled", "mmomobscaling.ui.global.esc_enabled").withHint("mmomobscaling.ui.hint.esc_enabled"));
-        // The origin pair is TEXT on purpose: the one optional, possibly negative number on this tab (see
-        // EscalationOriginLeaves, which parses it on save; blank = the world spawn point).
-        s.add(FieldSpec.text("escOriginX", EscalationOriginLeaves.X_LEAF, "mmomobscaling.ui.global.esc_origin_x")
-                .withHint("mmomobscaling.ui.hint.esc_origin_x"));
-        s.add(FieldSpec.text("escOriginZ", EscalationOriginLeaves.Z_LEAF, "mmomobscaling.ui.global.esc_origin_z")
-                .withHint("mmomobscaling.ui.hint.esc_origin_z"));
-        s.add(FieldSpec.number("escStart", "Difficulty.DistanceEscalation.StartDistanceBlocks",
-                "mmomobscaling.ui.global.esc_start").withHint("mmomobscaling.ui.hint.esc_start"));
-        s.add(FieldSpec.number("escBlocks", "Difficulty.DistanceEscalation.BlocksPerPoint",
-                "mmomobscaling.ui.global.esc_blocks").withHint("mmomobscaling.ui.hint.esc_blocks"));
-        s.add(FieldSpec.number("escMaxBonus", "Difficulty.DistanceEscalation.MaxBonus",
-                "mmomobscaling.ui.global.esc_max_bonus").withHint("mmomobscaling.ui.hint.esc_max_bonus"));
-        s.add(FieldSpec.number("escRarity", "Difficulty.DistanceEscalation.RarityChancePerPoint",
-                "mmomobscaling.ui.global.esc_rarity").withHint("mmomobscaling.ui.hint.esc_rarity"));
         s.add(FieldSpec.header("hdrParty", "mmomobscaling.ui.global.party_header"));
         s.add(FieldSpec.toggle("partyEnabled", "mmomobscaling.ui.global.party_enabled")
                 .withHint("mmomobscaling.ui.hint.party_enabled"));
@@ -1267,8 +905,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 .withHint("mmomobscaling.ui.hint.hud_offset_x"));
         s.add(FieldSpec.integer("zoneOffY", "ZoneHud.OffsetY", "mmomobscaling.ui.hud.offset_y")
                 .withHint("mmomobscaling.ui.hint.hud_offset_y"));
-        s.add(FieldSpec.text("zonePrefix", "ZoneHud.ZoneNameKeyPrefix", "mmomobscaling.ui.zone.zone_name_prefix")
-                .withHint("mmomobscaling.ui.hint.zone_name_prefix"));
         s.add(FieldSpec.text("biomePrefix", "ZoneHud.BiomeNameKeyPrefix", "mmomobscaling.ui.zone.biome_name_prefix")
                 .withHint("mmomobscaling.ui.hint.biome_name_prefix"));
         return List.copyOf(s);
@@ -1318,31 +954,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         s.add(FieldSpec.header("wHdrPace", "mmomobscaling.ui.pace.header"));
         addPaceSpecs(s, "w");
         s.add(FieldSpec.header("wHdrTuning", "mmomobscaling.ui.world.tuning_header"));
-        s.add(FieldSpec.chance("wRarity", "RaritySpawnChance", "mmomobscaling.ui.world.rarity")
-                .withHint("mmomobscaling.ui.hint.rarity"));
-        s.add(FieldSpec.header("wHdrDifficulty", "mmomobscaling.ui.global.difficulty_header"));
-        s.add(FieldSpec.number("wFloor", "Difficulty.Floor", "mmomobscaling.ui.world.floor")
-                .withHint("mmomobscaling.ui.hint.floor"));
-        s.add(FieldSpec.number("wMinCap", LEAF_MIN_CAP, "mmomobscaling.ui.global.min_cap")
-                .withHint("mmomobscaling.ui.hint.min_cap"));
-        s.add(FieldSpec.number("wMaxCap", LEAF_MAX_CAP, "mmomobscaling.ui.global.max_cap")
-                .withHint("mmomobscaling.ui.hint.max_cap"));
-        s.add(FieldSpec.header("wHdrEsc", "mmomobscaling.ui.global.esc_header"));
-        s.add(FieldSpec.tristate("wEscEnabled", "Difficulty.DistanceEscalation.Enabled",
-                "mmomobscaling.ui.global.esc_enabled").withHint("mmomobscaling.ui.hint.w_esc_enabled"));
-        // Same TEXT pair as the Global tab (blank = inherit here, then the world spawn point); parsed on save.
-        s.add(FieldSpec.text("wEscOriginX", EscalationOriginLeaves.X_LEAF, "mmomobscaling.ui.global.esc_origin_x")
-                .withHint("mmomobscaling.ui.hint.esc_origin_x"));
-        s.add(FieldSpec.text("wEscOriginZ", EscalationOriginLeaves.Z_LEAF, "mmomobscaling.ui.global.esc_origin_z")
-                .withHint("mmomobscaling.ui.hint.esc_origin_z"));
-        s.add(FieldSpec.number("wEscStart", "Difficulty.DistanceEscalation.StartDistanceBlocks",
-                "mmomobscaling.ui.global.esc_start").withHint("mmomobscaling.ui.hint.esc_start"));
-        s.add(FieldSpec.number("wEscBlocks", "Difficulty.DistanceEscalation.BlocksPerPoint",
-                "mmomobscaling.ui.global.esc_blocks").withHint("mmomobscaling.ui.hint.esc_blocks"));
-        s.add(FieldSpec.number("wEscMaxBonus", "Difficulty.DistanceEscalation.MaxBonus",
-                "mmomobscaling.ui.global.esc_max_bonus").withHint("mmomobscaling.ui.hint.esc_max_bonus"));
-        s.add(FieldSpec.number("wEscRarity", "Difficulty.DistanceEscalation.RarityChancePerPoint",
-                "mmomobscaling.ui.global.esc_rarity").withHint("mmomobscaling.ui.hint.esc_rarity"));
+        s.add(FieldSpec.text("wLand", "Land", "mmomobscaling.ui.world.land").withHint("mmomobscaling.ui.hint.world_land"));
+        s.add(FieldSpec.tristate("wSpecials", LEAF_SPECIALS, "mmomobscaling.ui.world.specials")
+                .withHint("mmomobscaling.ui.hint.w_specials"));
+        s.add(FieldSpec.chance("wSpecialChance", "SpecialChance", "mmomobscaling.ui.world.special_chance")
+                .withHint("mmomobscaling.ui.hint.special_chance"));
         s.add(FieldSpec.header("wHdrParty", "mmomobscaling.ui.global.party_header"));
         s.add(FieldSpec.tristate("wPartyEnabled", LEAF_PARTY_ENABLED, "mmomobscaling.ui.global.party_enabled")
                 .withHint("mmomobscaling.ui.hint.w_party_enabled"));
@@ -1377,8 +993,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
                 .withHint("mmomobscaling.ui.hint.hud_offset_x"));
         s.add(FieldSpec.integer("wZoneOffY", "ZoneHud.OffsetY", "mmomobscaling.ui.hud.offset_y")
                 .withHint("mmomobscaling.ui.hint.hud_offset_y"));
-        s.add(FieldSpec.text("wZonePrefix", "ZoneHud.ZoneNameKeyPrefix", "mmomobscaling.ui.zone.zone_name_prefix")
-                .withHint("mmomobscaling.ui.hint.zone_name_prefix"));
         s.add(FieldSpec.text("wBiomePrefix", "ZoneHud.BiomeNameKeyPrefix", "mmomobscaling.ui.zone.biome_name_prefix")
                 .withHint("mmomobscaling.ui.hint.biome_name_prefix"));
         s.add(FieldSpec.header("wHdrInspHud", "mmomobscaling.ui.world.inspector_hud_header"));
@@ -1395,27 +1009,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         s.add(FieldSpec.number("wInspRange", "InspectorHud.RangeBlocks", "mmomobscaling.ui.inspector.range")
                 .withHint("mmomobscaling.ui.hint.insp_range"));
         s.add(FieldSpec.note("wHint", "mmomobscaling.ui.world.hint"));
-        return List.copyOf(s);
-    }
-
-    /**
-     * The floor editor: the file name (the sentinel {@link #ID_LEAF}, popped before a save), then the
-     * three leaves of a {@code DifficultyMappingAsset} - the target type as an Inherit-led dropdown of
-     * the codec's two words, the native zone/biome name, the floor - and the precedence note. A blank
-     * field / Inherit collects as a null leaf, so a file named after a shipped mapping carries only what
-     * the admin authored and inherits the rest per leaf (the owner layer's contract).
-     */
-    @Nonnull
-    private static List<FieldSpec> buildFloorSpecs() {
-        List<FieldSpec> s = new ArrayList<>();
-        s.add(FieldSpec.text(F_FLOOR_ID, ID_LEAF, "mmomobscaling.ui.floor.id").withHint("mmomobscaling.ui.hint.floor_id"));
-        s.add(FieldSpec.dropdown(F_FLOOR_TYPE, LEAF_TARGET_TYPE, "mmomobscaling.ui.floor.type", TARGET_TYPES_INHERIT)
-                .withHint("mmomobscaling.ui.hint.floor_type"));
-        s.add(FieldSpec.text(F_FLOOR_TARGET, LEAF_TARGET_ID, "mmomobscaling.ui.floor.target")
-                .withHint("mmomobscaling.ui.hint.floor_target"));
-        s.add(FieldSpec.number(F_FLOOR_VALUE, LEAF_FLOOR, "mmomobscaling.ui.floor.value")
-                .withHint("mmomobscaling.ui.hint.floor_value"));
-        s.add(FieldSpec.note("floorHint", "mmomobscaling.ui.floor.hint"));
         return List.copyOf(s);
     }
 
@@ -1490,19 +1083,10 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         String parent = worlds.parentOf(id);
         if (parent != null) append(sb, "parent " + parent);
         if (ws.getEnabled() != null && !ws.getEnabled()) append(sb, "OFF");
-        if (ws.getRaritySpawnChance() != null) append(sb, "rarity " + num(ws.getRaritySpawnChance()));
-        if (ws.getDifficulty() != null) {
-            if (ws.getDifficulty().getFloor() != null) {
-                append(sb, "floor " + num(ws.getDifficulty().getFloor()));
-            }
-            if (ws.getDifficulty().getMinCap() != null || ws.getDifficulty().getMaxCap() != null) {
-                append(sb, "caps " + num(nz(ws.getDifficulty().getMinCap())) + "-" + num(nz(ws.getDifficulty().getMaxCap())));
-            }
-            if (ws.getDifficulty().getDistanceEscalation() != null
-                    && ws.getDifficulty().getDistanceEscalation().getEnabled() != null) {
-                append(sb, "esc " + (ws.getDifficulty().getDistanceEscalation().getEnabled() ? "on" : "off"));
-            }
-        }
+        if (ws.getLand() != null && !ws.getLand().isBlank()) append(sb, "land " + ws.getLand());
+        if (ws.getSpecials() != null) append(sb, "specials " + (ws.getSpecials() ? "on" : "off"));
+        if (ws.getSpecialChance() != null) append(sb, "special " + num(ws.getSpecialChance()));
+        if (ws.getTiers() != null) append(sb, "tiers");
         if (ws.getPool() != null) append(sb, "pool");
         if (ws.getParty() != null && ws.getParty().getEnabled() != null) {
             append(sb, "party " + (ws.getParty().getEnabled() ? "on" : "off"));
@@ -1513,10 +1097,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static void append(@Nonnull StringBuilder sb, @Nonnull String s) {
         if (sb.length() > 0) sb.append("  |  ");
         sb.append(s);
-    }
-
-    private static double nz(@Nullable Double v) {
-        return v == null ? 0.0 : v;
     }
 
     // ---------------------------------------------------------------------
@@ -1577,29 +1157,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         return tr(v ? "mmomobscaling.ui.toggle.on" : "mmomobscaling.ui.toggle.off");
     }
 
-    /**
-     * What an escalation-origin axis resolves to, for an "Inherits:" line: the authored coordinate bound
-     * as a TYPED number the client formats, or the localized "the world spawn point" phrase when no layer
-     * authors one (there is no number that means the spawn point, so none is invented here).
-     */
-    @Nonnull
-    private static Message originDisplay(@Nullable Double authored) {
-        return authored == null
-                ? tr("mmomobscaling.ui.world.inherits_spawn")
-                : tr("mmomobscaling.ui.number").param("n", authored.doubleValue());
-    }
-
-    /** The label key of the spec in {@code specs} that writes {@code leafPath}, or a {@code ?} when none does. */
-    @Nonnull
-    private static Message labelForLeaf(@Nonnull List<FieldSpec> specs, @Nonnull String leafPath) {
-        for (FieldSpec spec : specs) {
-            if (leafPath.equals(spec.leafPath())) {
-                return tr(spec.labelKey());
-            }
-        }
-        return Message.raw("?");
-    }
-
     @Nonnull
     private static String textOrBlank(@Nullable String v) {
         return v == null ? "" : v;
@@ -1651,7 +1208,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     /**
      * A name-key prefix for a HINT's "Inherits: X" line: a literal {@link Message#raw} when set, the
      * localized {@code mmomobscaling.ui.world.inherits_none} when it is the EMPTY prefix (a real value:
-     * the zone's raw id is prettified instead of looked up, and no biome line shows).
+     * no biome line shows).
      */
     @Nonnull
     private static Message prefixOrNone(@Nonnull String prefix) {
@@ -1683,7 +1240,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     public static final class EventData {
         public String action;
         public String tab;
-        /** The row id of whichever list the pressed button sits in: a world file id, a floor mapping id. */
+        /** The world file id of the row the pressed button sits in. */
         public String id;
         public String field;
         public String value;

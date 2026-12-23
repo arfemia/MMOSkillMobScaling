@@ -6,10 +6,10 @@ $ZX = "../Common/ZigText.ui";
 $ZM = "../Common/ZigForm.ui";
 
 // MMO Mob Scaling admin config page (com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage).
-// SPEC-DRIVEN: every knob row (Global / Zone HUD / Inspector HUD / Worlds / Floors) is appended at
+// SPEC-DRIVEN: every knob row (Global / Zone HUD / Inspector HUD / Worlds) is appended at
 // runtime by the shared ziggfreed-common ui/form engine (Pages/ZigForm*Row.ui) from a Java FieldSpec
-// list - this file only lays out the STATIC shell (title, tabs, the five scrolling form containers, the
-// two-panel Worlds and Floors tabs, save/new/clear buttons, the status line) plus the ONE hand-built row
+// list - this file only lays out the STATIC shell (title, tabs, the four scrolling form containers, the
+// two-panel Worlds tab, save/new/clear buttons, the status line) plus the ONE hand-built row
 // that cannot be a FieldSpec (the preset dropdown, whose entries are dynamic). Every #Mmoscaling* id is
 // mod-prefixed (the client UI namespace is flat + cross-mod). ALL display text is pushed from Java on .TextSpans
 // (never .Text) as client-resolved Messages. EVERY labelled button is a RICH ZigRichButton (a Button
@@ -43,7 +43,7 @@ $ZM = "../Common/ZigForm.ui";
   }
 };
 
-// A section header line (used only for the static world / floor editor headers - every per-knob header
+// A section header line (used only for the static world editor header - every per-knob header
 // comes from the shared ZigFormHeaderRow.ui template, whose size and style this repeats).
 @Header = Label {
   Text: "";
@@ -51,7 +51,7 @@ $ZM = "../Common/ZigForm.ui";
   Style: $ZM.@ZigFormHeaderStyle;
 };
 
-// A scrolling list container (the four spec-driven forms, the two CRUD lists).
+// A scrolling list container (the four spec-driven forms, the world list).
 @ScrollList = Group {
   FlexWeight: 1;
   LayoutMode: TopScrolling;
@@ -60,7 +60,7 @@ $ZM = "../Common/ZigForm.ui";
   KeepScrollPosition: true;
 };
 
-// The "nothing here yet" line under a CRUD list.
+// The "nothing here yet" line under the world list.
 @EmptyLine = Label {
   Text: "";
   Visible: false;
@@ -76,7 +76,8 @@ $ZM = "../Common/ZigForm.ui";
 
 $C.@PageOverlay {}
 
-// 1000 wide so the five view tabs (190 each with their gap) fit the column inside the frame's padding.
+// 1000 wide: the four view tabs (190 each with their gap) fit the column inside the frame's padding, and the
+// Worlds editor keeps its width beside the list.
 $F.@ZigDecoratedFrame {
   @CloseButton = true;
   Anchor: (Width: 1000, Height: 680);
@@ -179,47 +180,6 @@ $F.@ZigDecoratedFrame {
             Anchor: (Height: 32, Top: 6);
             @RichBtn #MmoscalingWorldSave  { @Style = $Z.@ZigRichPrimaryBtnStyle; FlexWeight: 1; Anchor: (Height: 32); }
             @RichBtn #MmoscalingWorldClear { FlexWeight: 1; Anchor: (Height: 32, Left: 6); }
-          }
-        }
-      }
-
-      // ================= FLOORS (two-panel: the zone / biome floor list left, add/edit editor right) =================
-      // The same shape as Worlds, on the same row template: every folded Difficulty/*.json mapping,
-      // shipped or owner-authored, and an editor whose blank fields inherit the shipped mapping per leaf.
-      Group #MmoscalingSectionFloors {
-        Visible: false;
-        FlexWeight: 1;
-        LayoutMode: Left;
-
-        // ---- LEFT: the floor list ----
-        Group {
-          Anchor: (Width: 300);
-          LayoutMode: Top;
-
-          // Appended per-mapping rows (Pages/MmoscalingWorldRow.ui): #Title = the mapping id, #Sub = its
-          // target and floor, #Badge = shipped/override, rich #EditBtn / #RemoveBtn (owner files only).
-          @ScrollList #MmoscalingFloorList {}
-          @EmptyLine #MmoscalingFloorEmpty {}
-          @RichBtn #MmoscalingFloorNew { Anchor: (Height: 32, Top: 6); }
-        }
-
-        // Thin vertical separator between the list and the editor.
-        @Separator {}
-
-        // ---- RIGHT: add / edit editor ----
-        Group {
-          FlexWeight: 1;
-          LayoutMode: Top;
-
-          @Header #MmoscalingFloorEditorHeader {}
-
-          @ScrollList #MmoscalingFloorForm {}
-
-          Group {
-            LayoutMode: Left;
-            Anchor: (Height: 32, Top: 6);
-            @RichBtn #MmoscalingFloorSave  { @Style = $Z.@ZigRichPrimaryBtnStyle; FlexWeight: 1; Anchor: (Height: 32); }
-            @RichBtn #MmoscalingFloorClear { FlexWeight: 1; Anchor: (Height: 32, Left: 6); }
           }
         }
       }

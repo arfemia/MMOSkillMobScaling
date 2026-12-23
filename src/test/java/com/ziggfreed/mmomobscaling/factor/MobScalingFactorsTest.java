@@ -69,7 +69,7 @@ class MobScalingFactorsTest {
         FactorContext nothing = FactorContext.builder().build();
 
         FactorCondition bounded = FactorCondition.of(MobScalingFactors.MOB_RARITY_TIER, null, 1.0, null);
-        FactorCondition presence = FactorCondition.of(MobScalingFactors.MOB_DIFFICULTY, null, null, null);
+        FactorCondition presence = FactorCondition.of(MobScalingFactors.MOB_AFFIX, null, null, null);
         assertFalse(FactorConditions.pass(new FactorCondition[] {bounded}, registry, nothing),
                 "a Min gate on a mob reading fails closed");
         assertFalse(FactorConditions.pass(new FactorCondition[] {presence}, registry, nothing),

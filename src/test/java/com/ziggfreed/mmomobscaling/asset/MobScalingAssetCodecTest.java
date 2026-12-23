@@ -50,7 +50,6 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.Step;
 import com.ziggfreed.mmomobscaling.variant.Variant;
-import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 import com.ziggfreed.common.icon.IconSpec;
 
 /**
@@ -70,7 +69,7 @@ class MobScalingAssetCodecTest {
         assertNotNull(VariantAsset.CODEC, "VariantAsset.CODEC static-init (PascalCase key guard)");
         assertNotNull(AffixAsset.CODEC, "AffixAsset.CODEC static-init (PascalCase key guard)");
         assertNotNull(MobScalingSettingsAsset.CODEC, "MobScalingSettingsAsset.CODEC static-init");
-        assertNotNull(DifficultyMappingAsset.CODEC, "DifficultyMappingAsset.CODEC static-init");
+        assertNotNull(LandAsset.CODEC, "LandAsset.CODEC static-init (PascalCase key guard)");
         assertNotNull(IconSpec.CODEC, "IconSpec.CODEC static-init (PascalCase key guard)");
         assertNotNull(WorldSettingsAsset.CODEC, "WorldSettingsAsset.CODEC static-init (raw Name+Payload)");
         // WorldSettings.CODEC is a plain BuilderCodec (the lowercase-key guard only fires for an
@@ -95,61 +94,33 @@ class MobScalingAssetCodecTest {
     }
 
     @Test
-    void escalationOriginDecodesWithNullableAxes() throws Exception {
-        // The Origin group nests under Difficulty.DistanceEscalation with two nullable Double leaves: a
-        // half-authored group keeps the other axis null, an empty group (the shipped shape) keeps both null,
-        // and an absent group decodes to a null group. A negative coordinate is a legal value.
-        MobScalingSettingsAsset half = decodeJson(
-                "{ \"Difficulty\": { \"DistanceEscalation\": { \"Origin\": { \"X\": -1500.25 } } } }",
-                MobScalingSettingsAsset.CODEC);
-        MobScalingSettingsAsset.EscalationOrigin origin = half.getDifficulty().getDistanceEscalation().getOrigin();
-        assertNotNull(origin, "the authored group decodes");
-        assertEquals(-1500.25, origin.getX(), 1e-9, "a negative coordinate decodes as authored");
-        assertNull(origin.getZ(), "the unauthored axis stays null");
+    void theLandAndAWorldsSpecialLeavesDecodeAndTheirAbsentLeavesStayAbsent() throws Exception {
+        // FIXTURE bodies, never the shipped numbers. An absent leaf stays null, so the fold reads the layer under it.
+        LandAsset land = decodeJson("{ \"SpecialChance\": 0.3, \"Tiers\": { \"Rare\": 60, \"Epic\": 40.5 } }", LandAsset.CODEC);
+        assertEquals(0.3, land.getSpecialChance(), 1e-9, "SpecialChance");
+        assertEquals(Map.of("Rare", 60.0, "Epic", 40.5), land.getTiers(), "Tiers, a whole number and a fraction alike");
+        LandAsset bare = decodeJson("{ \"$Comment\": \"note\" }", LandAsset.CODEC);
+        assertNull(bare.getSpecialChance());
+        assertNull(bare.getTiers());
 
-        MobScalingSettingsAsset empty = decodeJson(
-                "{ \"Difficulty\": { \"DistanceEscalation\": { \"Origin\": { \"$Comment\": \"note\" } } } }",
-                MobScalingSettingsAsset.CODEC);
-        MobScalingSettingsAsset.EscalationOrigin none = empty.getDifficulty().getDistanceEscalation().getOrigin();
-        assertNotNull(none, "an empty group (comment only) still decodes to a group");
-        assertNull(none.getX(), "empty group: X null");
-        assertNull(none.getZ(), "empty group: Z null");
-
-        MobScalingSettingsAsset absent = decodeJson(
-                "{ \"Difficulty\": { \"DistanceEscalation\": { \"Enabled\": true } } }", MobScalingSettingsAsset.CODEC);
-        assertNull(absent.getDifficulty().getDistanceEscalation().getOrigin(), "an absent group is null");
-
-        // A whole-number literal (what the admin page writes for "-500") decodes through the DOUBLE leaf too.
-        MobScalingSettingsAsset whole = decodeJson(
-                "{ \"Difficulty\": { \"DistanceEscalation\": { \"Origin\": { \"X\": -500, \"Z\": 20 } } } }",
-                MobScalingSettingsAsset.CODEC);
-        assertEquals(-500.0, whole.getDifficulty().getDistanceEscalation().getOrigin().getX(), 1e-9);
-        assertEquals(20.0, whole.getDifficulty().getDistanceEscalation().getOrigin().getZ(), 1e-9);
-    }
-
-    @Test
-    void decodesShippedZoneMapping() throws Exception {
-        DifficultyMappingAsset asset = decode("/Server/MmoMobScaling/Difficulty/Zone2.json",
-                DifficultyMappingAsset.CODEC);
-        DifficultyMapping m = asset.toMapping("zone2");
-        assertNotNull(m, "shipped mapping resolves");
-        assertEquals(DifficultyMapping.TargetType.ZONE, m.targetType(), "TargetType");
-        assertTrue(m.matches("Zone2") && m.matches("zone2"), "TargetId matches case-insensitively");
-        assertEquals(5.0, m.floor(), 1e-9, "Floor");
-    }
-
-    @Test
-    void malformedMappingResolvesNull() {
-        DifficultyMappingAsset blank = new DifficultyMappingAsset();
-        assertTrue(blank.toMapping("broken") == null, "unknown TargetType/blank TargetId folds to null (skipped)");
+        WorldSettings world = WorldSettings.CODEC.decodeJson(RawJsonReader.fromJsonString(
+                "{ \"Land\": \"Fixture_Land\", \"Specials\": false, \"SpecialChance\": 0.25, \"Tiers\": { \"Boss\": 1 } }"),
+                new ExtraInfo());
+        assertEquals("Fixture_Land", world.getLand(), "Land");
+        assertEquals(Boolean.FALSE, world.getSpecials(), "Specials");
+        assertEquals(0.25, world.getSpecialChance(), 1e-9, "SpecialChance");
+        assertEquals(Map.of("Boss", 1.0), world.getTiers(), "Tiers");
+        WorldSettings plain = WorldSettings.CODEC.decodeJson(RawJsonReader.fromJsonString("{ }"), new ExtraInfo());
+        assertNull(plain.getLand());
+        assertNull(plain.getSpecials());
+        assertNull(plain.getSpecialChance());
+        assertNull(plain.getTiers());
     }
 
     @Test
     void decodesShippedEpicRarity() throws Exception {
         RarityAsset asset = decode("/Server/MmoMobScaling/Rarities/Epic.json", RarityAsset.CODEC);
         Rarity r = asset.toRarity();
-        assertEquals(25.0, r.weight(), 1e-9, "Weight");
-        assertEquals(25.0, r.minDifficulty(), 1e-9, "MinDifficulty");
         assertEquals(2, r.affixSlots(), "AffixSlots");
         assertEquals("Mmoscaling_Aura_Epic", r.auraEffectId(), "AuraEffectId");
         assertEquals(List.of("Mmoscaling_Drops_Epic"), grantedDropLists(r.loot()),
@@ -165,7 +136,6 @@ class MobScalingAssetCodecTest {
     void decodesShippedHorrificVariantFamilyGate() throws Exception {
         Variant v = decode("/Server/MmoMobScaling/Variants/Horrific.json", VariantAsset.CODEC).toVariant();
         assertEquals(0.15, v.chance(), 1e-9, "Roll.Chance");
-        assertEquals(20.0, v.minDifficulty(), 1e-9, "Roll.MinDifficulty");
         assertTrue(v.allowsAffix("venomous"), "the variant grants its unique affix");
         assertTrue(!v.familyFilter().isUnrestricted(), "the Families block makes it restricted");
         assertTrue(v.familyFilter().allowGroups().contains("Spiders"), "AllowGroups decoded");
@@ -192,7 +162,6 @@ class MobScalingAssetCodecTest {
         // data, without asserting anything about shipped balance content.
         RarityAsset asset = decodeJson("""
                 { "Name": "fixture_forced",
-                  "Roll": { "Weight": 0, "MinDifficulty": 0 },
                   "Families": { "ForceGroups": ["Fixture_Group"], "ForceRoles": ["Fixture_*"],
                                 "DenyRoles": ["Fixture_Excluded"] } }
                 """, RarityAsset.CODEC);
@@ -206,7 +175,7 @@ class MobScalingAssetCodecTest {
 
     @Test
     void rarityWithoutForceListsHasNone() throws Exception {
-        RarityAsset asset = decodeJson("{ \"Name\": \"fixture_plain\", \"Roll\": { \"Weight\": 1 } }",
+        RarityAsset asset = decodeJson("{ \"Name\": \"fixture_plain\" }",
                 RarityAsset.CODEC);
         assertTrue(!asset.toRarity().familyFilter().hasForce(), "no Families block -> nothing forced");
     }
@@ -215,17 +184,17 @@ class MobScalingAssetCodecTest {
     void rarityDecorateNameDefaultsOnAndCanBeTurnedOff() throws Exception {
         // FIXTURE assets: an unauthored DecorateName puts the tier in the mob's display name, as every tier
         // did before the leaf existed, and false leaves that one tier out of it.
-        RarityAsset plain = decodeJson("{ \"Name\": \"fixture_plain\", \"Roll\": { \"Weight\": 1 } }",
+        RarityAsset plain = decodeJson("{ \"Name\": \"fixture_plain\" }",
                 RarityAsset.CODEC);
         assertTrue(plain.toRarity().decorateName(), "an absent DecorateName decorates");
 
         RarityAsset off = decodeJson(
-                "{ \"Name\": \"fixture_undecorated\", \"Roll\": { \"Weight\": 0 }, \"DecorateName\": false }",
+                "{ \"Name\": \"fixture_undecorated\", \"DecorateName\": false }",
                 RarityAsset.CODEC);
         assertFalse(off.toRarity().decorateName(), "DecorateName false decodes and reaches the runtime tier");
 
         RarityAsset on = decodeJson(
-                "{ \"Name\": \"fixture_decorated\", \"Roll\": { \"Weight\": 1 }, \"DecorateName\": true }",
+                "{ \"Name\": \"fixture_decorated\", \"DecorateName\": true }",
                 RarityAsset.CODEC);
         assertTrue(on.toRarity().decorateName(), "DecorateName true decodes");
 
@@ -251,7 +220,7 @@ class MobScalingAssetCodecTest {
 
     @Test
     void rarityWithoutNameColorFallsBackToWhite() {
-        Rarity plain = new Rarity("test", "", 1, 0, 10, Step.NONE, 1, 0, null, java.util.List.of("*"));
+        Rarity plain = new Rarity("test", "", 10, Step.NONE, 1, 0, null, java.util.List.of("*"));
         assertEquals("", plain.nameColor(), "convenience constructor leaves NameColor empty");
         assertEquals(Rarity.DEFAULT_NAME_COLOR, plain.displayColor(), "empty NameColor renders white");
     }
@@ -260,12 +229,12 @@ class MobScalingAssetCodecTest {
     void rarityWithoutLootBlockFoldsToNothing() throws Exception {
         // A tier that only changes stats is a legitimate shape: an absent (or empty) Loot block must fold
         // to nothing rather than to an empty ref the death path would still walk.
-        RarityAsset none = decodeJson("{ \"Name\": \"fixture_lootless\", \"Roll\": { \"Weight\": 1 } }",
+        RarityAsset none = decodeJson("{ \"Name\": \"fixture_lootless\" }",
                 RarityAsset.CODEC);
         assertNull(none.toRarity().loot(), "no Loot key -> nothing to roll");
 
         RarityAsset empty = decodeJson(
-                "{ \"Name\": \"fixture_emptyloot\", \"Roll\": { \"Weight\": 1 }, \"Loot\": {} }",
+                "{ \"Name\": \"fixture_emptyloot\", \"Loot\": {} }",
                 RarityAsset.CODEC);
         assertNull(empty.toRarity().loot(), "an empty Loot block reads the same as an absent one");
     }
@@ -333,8 +302,7 @@ class MobScalingAssetCodecTest {
     void decodesShippedWardAffixes() throws Exception {
         // The seven Fire/Ice/Arcane/Void/Lightning/Water/Life ward affixes mirror Armored 1:1 (STAT +
         // ResistanceBearing), so they share Armored's single-resistance-affix-per-mob cap (AffixRoster)
-        // without any roster code change. Rarer than Armored (Weight 1.5 < 3.0) and gated to a higher
-        // MinDifficulty (10 > 5). Lightning/Water are the maintainer's six-school-roster expansion
+        // without any roster code change. Rarer than Armored (Weight 1.5 < 3.0). Lightning/Water are the maintainer's six-school-roster expansion
         // (Phase I), the same degraded-mode-until-Phase-I-ships story as Arcane/Void.
         assertWardAffix("/Server/MmoMobScaling/Affixes/Ward_Fire.json", "Mmoscaling_Ward_Fire");
         assertWardAffix("/Server/MmoMobScaling/Affixes/Ward_Ice.json", "Mmoscaling_Ward_Ice");
@@ -351,7 +319,6 @@ class MobScalingAssetCodecTest {
         assertEquals(Affix.KIND_STAT, a.kind(), resource + ": Kind");
         assertTrue(a.resistanceBearing(), resource + ": ResistanceBearing");
         assertEquals(1.5, a.spawnWeight(), 1e-9, resource + ": Weight rarer than Armored's 3.0");
-        assertEquals(10.0, a.minDifficulty(), 1e-9, resource + ": MinDifficulty higher than Armored's 5");
         assertTrue(a.allowsRarity("legendary"), resource + ": wildcard AllowedRarities allows any rarity");
         assertTrue(a.hasIcon(), resource + ": ships an Icon");
     }
@@ -495,7 +462,7 @@ class MobScalingAssetCodecTest {
         CasterRosterAsset asset = decodeJson("""
                 { "Role": { "Id": "Test_Role" },
                   "Abilities": [
-                    { "MinDifficulty": 5.0 },
+                    { "Scope": "ANY" },
                     { "AbilityId": "fireball", "NativeChain": "MMO_Dodge" }
                   ] }
                 """, CasterRosterAsset.CODEC);
@@ -569,7 +536,7 @@ class MobScalingAssetCodecTest {
 
     @Test
     void affixWithoutIconHasNoIcon() {
-        Affix plain = new Affix("x", "", "", null, 1, 0, java.util.List.of("*"),
+        Affix plain = new Affix("x", "", "", null, 1, java.util.List.of("*"),
                 Affix.KIND_STAT, null, false);
         assertTrue(!plain.hasIcon(), "the pre-icon convenience constructor yields no icon");
         assertNull(plain.iconItemId(), "no item id");
@@ -616,7 +583,6 @@ class MobScalingAssetCodecTest {
             Affix after = assets.resolve("rallying").toAffix("Rallying");
             assertEquals(3.5, after.spawnWeight(), 1e-9, "the owner's weight");
             assertEquals(12.5, after.cry().buffSeconds(), 1e-9, "the owner's buff length");
-            assertEquals(before.minDifficulty(), after.minDifficulty(), 1e-9, "Roll's other leaf is kept");
             assertEquals(before.allowedRarities(), after.allowedRarities(), "Roll's list is kept");
             assertEquals(before.cry().buffEffectId(), after.cry().buffEffectId(), "Cry's other leaves are kept");
             assertEquals(before.cry().windupSeconds(), after.cry().windupSeconds(), 1e-9);
@@ -652,13 +618,13 @@ class MobScalingAssetCodecTest {
     @Test
     void keyedConfigFoldIsCaseInsensitive() {
         RarityConfig cfg = RarityConfig.getInstance();
-        Rarity epic = new Rarity("Epic", "", 25, 25, 20, Step.NONE, 1.5, 2, "aura", java.util.List.of("*"));
+        Rarity epic = new Rarity("Epic", "", 20, Step.NONE, 1.5, 2, "aura", java.util.List.of("*"));
         cfg.mergePackLayer(Map.of("Epic", epic));
         assertNotNull(cfg.resolve("epic"), "ids are lower-cased by the fold");
         assertEquals(1.5, cfg.resolve("EPIC").lootMult(), 1e-9, "resolve is case-insensitive");
 
         AffixConfig acfg = AffixConfig.getInstance();
-        Affix armored = new Affix("Armored", "", "", "eff", 3, 5, java.util.List.of("*"), Affix.KIND_STAT, null, true);
+        Affix armored = new Affix("Armored", "", "", "eff", 3, java.util.List.of("*"), Affix.KIND_STAT, null, true);
         acfg.mergePackLayer(Map.of("Armored", armored));
         assertNotNull(acfg.resolve("armored"), "affix fold lower-cases too");
     }
@@ -694,7 +660,7 @@ class MobScalingAssetCodecTest {
         Rarity tier = decodeJson("{ \"Rank\": 7, \"Step\": { \"Health\": 2.5 } }", RarityAsset.CODEC).toRarity("fixture");
         assertEquals(7, tier.rank(), "Rank");
         assertEquals(new Step(2.5, 1.0), tier.step(), "a step's missing leaf adds nothing");
-        Rarity bare = decodeJson("{ \"Roll\": { \"Weight\": 1 } }", RarityAsset.CODEC).toRarity("fixture_bare");
+        Rarity bare = decodeJson("{ \"Name\": \"fixture_bare\" }", RarityAsset.CODEC).toRarity("fixture_bare");
         assertEquals(Step.NONE, bare.step(), "no Step group is a plain monster's strength");
         assertTrue(bare.compareStrength(tier) < 0, "a tier with no Rank sorts under a ranked one");
         assertEquals(new Step(1.0, 1.5),

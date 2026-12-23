@@ -3,7 +3,7 @@
   "Name": "Rallying",
   "DisplayNameKey": "mmomobscaling.affix.rallying.name",
   "DescriptionKey": "mmomobscaling.affix.rallying.desc",
-  "Roll": { "Weight": 0.75, "MinDifficulty": 10, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 0.75, "AllowedRarities": ["*"] },
   "Kind": "BEHAVIORAL",
   "Cry": {
     "WindupSeconds": 1.0,

@@ -27,8 +27,8 @@ import com.ziggfreed.mmomobscaling.config.AffixConfig;
 import com.ziggfreed.mmomobscaling.config.AffixOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterRosterConfig;
-import com.ziggfreed.mmomobscaling.config.DifficultyConfig;
-import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
+import com.ziggfreed.mmomobscaling.config.LandConfig;
+import com.ziggfreed.mmomobscaling.config.LandOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.RarityOwnerLayer;
@@ -37,7 +37,6 @@ import com.ziggfreed.mmomobscaling.config.ScalingContentValidator;
 import com.ziggfreed.mmomobscaling.config.VariantConfig;
 import com.ziggfreed.mmomobscaling.config.VariantOwnerLayer;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
-import com.ziggfreed.mmomobscaling.world.DifficultyMapping;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 
 /**
@@ -67,8 +66,8 @@ public final class MobScalingAssetRegistrar {
     private static final String AFFIXES_PATH = "MmoMobScaling/Affixes";
     /** Keyed variant-overlay store ({@code Server/MmoMobScaling/Variants/*.json}). */
     private static final String VARIANTS_PATH = "MmoMobScaling/Variants";
-    /** Keyed difficulty-floor mapping store ({@code Server/MmoMobScaling/Difficulty/*.json}). */
-    private static final String DIFFICULTY_PATH = "MmoMobScaling/Difficulty";
+    /** Keyed land store ({@code Server/MmoMobScaling/Lands/*.json}). */
+    private static final String LANDS_PATH = "MmoMobScaling/Lands";
     /** Keyed per-world settings store ({@code Server/MmoMobScaling/Worlds/*.json}, raw Parent-able bodies). */
     private static final String WORLDS_PATH = "MmoMobScaling/Worlds";
     /** Keyed NPC caster-roster store ({@code Server/MmoMobScaling/CasterRosters/*.json}). */
@@ -123,17 +122,17 @@ public final class MobScalingAssetRegistrar {
         plugin.getEventRegistry().register(LoadedAssetsEvent.class, VariantAsset.class,
                 MobScalingAssetRegistrar::onVariantsLoaded);
 
-        // Difficulty-floor mappings (keyed multi-asset store; folded into DifficultyConfig on load,
-        // read per spawn/HUD resolve through ZoneDifficultyResolver).
+        // Lands (keyed multi-asset store; folded into LandConfig on load, read by every roll through
+        // LandResolver).
         AssetStoreRegistrar.registerStore(
-                DifficultyMappingAsset.class,
-                new DefaultAssetMap<String, DifficultyMappingAsset>(),
-                DIFFICULTY_PATH,
-                DifficultyMappingAsset::getId,
-                DifficultyMappingAsset.CODEC,
+                LandAsset.class,
+                new DefaultAssetMap<String, LandAsset>(),
+                LANDS_PATH,
+                LandAsset::getId,
+                LandAsset.CODEC,
                 null);
-        plugin.getEventRegistry().register(LoadedAssetsEvent.class, DifficultyMappingAsset.class,
-                MobScalingAssetRegistrar::onDifficultyLoaded);
+        plugin.getEventRegistry().register(LoadedAssetsEvent.class, LandAsset.class,
+                MobScalingAssetRegistrar::onLandsLoaded);
 
         // Per-world settings (keyed raw-Payload store, 1.0.2; Parent chains + the owner-dir layer are
         // resolved mod-side in WorldSettingsConfig, so the store just delivers raw bodies).
@@ -307,35 +306,24 @@ public final class MobScalingAssetRegistrar {
     }
 
     /**
-     * Fold the loaded difficulty mappings into {@link DifficultyConfig}'s pack layer (same all-entries
-     * fold as rarities - the bundled zone gradient IS our default), then refold the OWNER layer over it
-     * ({@link DifficultyOwnerLayer}: a partial {@code mods/MmoMobScaling/difficulty/<id>.json} inherits
-     * the shipped mapping's leaves, so it can only resolve once these have landed). A malformed mapping
-     * (unknown TargetType / blank TargetId / no Floor) decodes to {@code null} via {@code toMapping} and
-     * is skipped with a warning rather than poisoning the fold; the value checks run over the FOLDED
-     * set, owner floors included.
+     * Fold the loaded land files into {@link LandConfig}'s pack layer (same all-entries fold as rarities - the bundled
+     * lands ARE our defaults), then refold the OWNER layer over it ({@link LandOwnerLayer}: a partial
+     * {@code mods/MmoMobScaling/lands/<Land>.json} keeps the shipped land's other leaves). The value checks read every
+     * file as authored, the owner's included, since the fold holds each number to its bounds.
      */
-    static void onDifficultyLoaded(
-            LoadedAssetsEvent<String, DifficultyMappingAsset, DefaultAssetMap<String, DifficultyMappingAsset>> event) {
-        Map<String, DifficultyMapping> layer = new LinkedHashMap<>();
-        for (Map.Entry<String, DifficultyMappingAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
-            DifficultyMappingAsset asset = entry.getValue();
-            if (asset == null) {
-                continue;
+    static void onLandsLoaded(
+            LoadedAssetsEvent<String, LandAsset, DefaultAssetMap<String, LandAsset>> event) {
+        Map<String, LandAsset> layer = new LinkedHashMap<>();
+        for (Map.Entry<String, LandAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
+            LandAsset asset = entry.getValue();
+            if (asset != null) {
+                layer.put(entry.getKey(), asset);
             }
-            DifficultyMapping mapping = asset.toMapping(entry.getKey());
-            if (mapping == null) {
-                warnFindings(List.of("difficulty mapping '" + entry.getKey()
-                        + "' skipped: TargetType must be Zone|Biome, TargetId non-blank and Floor authored"));
-                continue;
-            }
-            layer.put(entry.getKey(), mapping);
         }
-        DifficultyConfig.getInstance().mergePackLayer(layer);
-        DifficultyOwnerLayer.getInstance().refold();
-        logApplied("difficulty mappings", layer.size());
-        warnFindings(ScalingContentValidator.validateDifficultyMappings(
-                DifficultyConfig.getInstance().all().values()));
+        LandConfig.getInstance().mergePackLayer(layer);
+        LandOwnerLayer.getInstance().refold();
+        logApplied("lands", layer.size());
+        warnFindings(ScalingContentValidator.validateLands(LandConfig.getInstance().layers()));
     }
 
     /**
@@ -350,14 +338,17 @@ public final class MobScalingAssetRegistrar {
      *   <li>{@link ScalingContentValidator} reference EXISTENCE - names every dangling
      *       {@code AuraEffectId} / affix {@code EffectId} / {@code Loot} table or drop list /
      *       {@code Families} group + role / caster {@code NativeChain}, at boot, instead of at whatever
-     *       future spawn first happens to touch it.</li>
+     *       future spawn first happens to touch it - and every rarity tier, share and world {@code Land} that
+     *       names something no file writes.</li>
      * </ul>
      *
      * <p>Findings are WARNINGS only - a dangling reference degrades (the content still rolls, it just
      * applies nothing), it never fails the load.
      *
      * <p>The same moment names a 1.x preset the owner's file still picks and the one in use for it
-     * ({@link MobScalingConfig#reportMovedPreset()}), and every setting an owner's file or a pack still carries that
+     * ({@link MobScalingConfig#reportMovedPreset()}), a {@code RaritySpawnChance} of 0 or less that keeps special
+     * monsters off, with each world file whose own chance counts for nothing because of it
+     * ({@link MobScalingConfig#reportSpecialsOff()}), and every setting an owner's file or a pack still carries that
      * this mod no longer reads ({@link RetiredLeavesReport}), rewriting nothing. The latter reads the files
      * themselves, so it reports the same whether the mod is enabled or not.
      */
@@ -365,6 +356,7 @@ public final class MobScalingAssetRegistrar {
         PackDependencyAudit.run();
         validateReferences();
         MobScalingConfig.getInstance().reportMovedPreset();
+        MobScalingConfig.getInstance().reportSpecialsOff();
         reportRetiredLeaves();
     }
 
@@ -389,6 +381,9 @@ public final class MobScalingAssetRegistrar {
                     AffixConfig.getInstance().all().values(), resolvers));
             warnFindings(ScalingContentValidator.validateCasterRosterReferences(
                     CasterRosterConfig.getInstance().all().values(), resolvers));
+            warnFindings(ScalingContentValidator.validateLandReferences(
+                    RarityConfig.getInstance().all().values(), LandConfig.getInstance(),
+                    WorldSettingsConfig.getInstance()));
         } catch (Throwable t) {
             warnFindings(List.of("reference audit skipped: " + t));
         }

@@ -1,6 +1,0 @@
-{
-  "$Comment": "Exact override for the safe spawn sub-zone (below the Zone1 prefix family floor).",
-  "TargetType": "Zone",
-  "TargetId": "Zone1_Spawn",
-  "Floor": 1.0
-}

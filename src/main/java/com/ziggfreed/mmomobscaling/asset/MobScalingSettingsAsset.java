@@ -23,8 +23,7 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
  * inside {@code Party} instead of growing a flat 25-key soup). The nested classes each carry
  * their own {@link BuilderCodec} (the {@code QuestGiverAsset.Offset}/{@code Match} pattern):
  * {@link Pace} (how strong every scaled mob is), {@link Party} (the party in front of a mob),
- * {@link Difficulty} (caps + the nested {@link DistanceEscalation} with its own nested
- * {@link EscalationOrigin}), {@link Hud} ({@code ZoneHud}) and {@link InspectorHud}.
+ * {@link Hud} ({@code ZoneHud}) and {@link InspectorHud}.
  *
  * <p><b>Fields are NULLABLE wrappers on purpose, at every nesting level.</b> {@code decodeJson}
  * calls a field's setter ONLY for a key present in the JSON, so decoding the jar Default.json
@@ -37,8 +36,8 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
  * body read through the store's own codec, never a hand parser), so the zero-cost registration gate can read
  * {@code Enabled} before {@code LoadedAssetsEvent} would populate an async asset store.
  *
- * <p>Map-shaped content (the rarity ladder, the zone and biome floors) is deliberately NOT here:
- * its canonical home is the per-type keyed assets ({@code Rarities/*.json}, {@code Difficulty/*.json}).
+ * <p>Map-shaped content (the rarity ladder, each land's special monsters) is deliberately NOT here:
+ * its canonical home is the per-type keyed assets ({@code Rarities/*.json}, {@code Lands/*.json}).
  */
 public final class MobScalingSettingsAsset
         implements JsonAssetWithMap<String, DefaultAssetMap<String, MobScalingSettingsAsset>> {
@@ -49,8 +48,8 @@ public final class MobScalingSettingsAsset
     @Nullable private String activePreset;
     @Nullable private Boolean enabled;
     @Nullable private Pace pace;
+    @Nullable private Boolean specials;
     @Nullable private Double raritySpawnChance;
-    @Nullable private Difficulty difficulty;
     @Nullable private Hud zoneHud;
     @Nullable private InspectorHud inspectorHud;
     @Nullable private Party party;
@@ -83,13 +82,20 @@ public final class MobScalingSettingsAsset
             .documentation("How strong every monster is, as a multiple of the base game's: its health and its hits."
                     + " A rarity's and a variant's Step multiply on top.")
             .add()
-            // Chance a hostile mob rolls a non-plain rarity (before the distance-escalation bonus).
+            // Whether any mob rolls special at all; a world file has its own switch.
+            .append(new KeyedCodec<>("Specials", Codec.BOOLEAN, false),
+                    (a, v) -> a.specials = v, a -> a.specials)
+            .metadata(EditorSchema.defaultValue(true))
+            .documentation("Whether special monsters appear at all. Off, no monster rolls a tier, a variant or a trait"
+                    + " in any land; a roaming boss keeps its tier and has no trait. A world file's own Specials wins"
+                    + " there.")
+            .add()
+            // The first land's chance; the other lands write theirs in Lands/*.json.
             .append(new KeyedCodec<>("RaritySpawnChance", Codec.DOUBLE, false),
                     (a, v) -> a.raritySpawnChance = v, a -> a.raritySpawnChance)
-            .add()
-            // Which special mobs may roll here: the difficulty caps + the distance-from-spawn escalation.
-            .append(new KeyedCodec<>("Difficulty", Difficulty.CODEC, false),
-                    (a, v) -> a.difficulty = v, a -> a.difficulty)
+            .documentation("The chance that a hostile monster is special in the first land (Emerald_Wilds) and wherever"
+                    + " there is no land, 0 to 1, in place of the number the shipped lands file writes. Every other"
+                    + " land keeps its own SpecialChance. 0 or less with no Specials beside it switches Specials off.")
             .add()
             // Zone HUD (per-player overlay: the name of the zone the player stands in).
             .append(new KeyedCodec<>("ZoneHud", Hud.CODEC, false),
@@ -116,8 +122,8 @@ public final class MobScalingSettingsAsset
     @Nullable public String getActivePreset() { return activePreset; }
     @Nullable public Boolean getEnabled() { return enabled; }
     @Nullable public Pace getPace() { return pace; }
+    @Nullable public Boolean getSpecials() { return specials; }
     @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
-    @Nullable public Difficulty getDifficulty() { return difficulty; }
     @Nullable public Hud getZoneHud() { return zoneHud; }
     @Nullable public InspectorHud getInspectorHud() { return inspectorHud; }
     @Nullable public Party getParty() { return party; }
@@ -224,149 +230,6 @@ public final class MobScalingSettingsAsset
     }
 
     /**
-     * The place's difficulty: its clamps, the world-baseline floor and the nested distance-from-spawn escalation. It
-     * decides which rarities, variants and affixes may roll (their {@code MinDifficulty}) and never a mob's strength,
-     * which is {@link Pace}'s.
-     */
-    public static final class Difficulty {
-        public static final BuilderCodec<Difficulty> CODEC = BuilderCodec.builder(Difficulty.class, Difficulty::new)
-                // The WORLD-BASELINE difficulty floor: what a place no authored zone/biome Difficulty/*.json
-                // mapping covers starts from, never added to a mapping's own. Ships at the lowest
-                // difficulty, so a world this mod knows nothing about rolls only the lowest specials.
-                .append(new KeyedCodec<>("Floor", Codec.DOUBLE, false),
-                        (d, v) -> d.floor = v, d -> d.floor)
-                .add()
-                // Lower clamp on the resolved effective difficulty (floor + escalation).
-                .append(new KeyedCodec<>("MinCap", Codec.DOUBLE, false),
-                        (d, v) -> d.minCap = v, d -> d.minCap)
-                .add()
-                // Upper clamp on the resolved effective difficulty.
-                .append(new KeyedCodec<>("MaxCap", Codec.DOUBLE, false),
-                        (d, v) -> d.maxCap = v, d -> d.maxCap)
-                .add()
-                // The farther from world spawn, the higher the difficulty: an additive bonus on the zone/biome floor.
-                .append(new KeyedCodec<>("DistanceEscalation", DistanceEscalation.CODEC, false),
-                        (d, v) -> d.distanceEscalation = v, d -> d.distanceEscalation)
-                .add()
-                .build();
-
-        @Nullable private Double floor;
-        @Nullable private Double minCap;
-        @Nullable private Double maxCap;
-        @Nullable private DistanceEscalation distanceEscalation;
-
-        @Nullable public Double getFloor() { return floor; }
-        @Nullable public Double getMinCap() { return minCap; }
-        @Nullable public Double getMaxCap() { return maxCap; }
-        @Nullable public DistanceEscalation getDistanceEscalation() { return distanceEscalation; }
-    }
-
-    /**
-     * Distance-from-spawn escalation: past {@code StartDistanceBlocks} (XZ Euclidean from the world
-     * spawn point) every extra {@code BlocksPerPoint} blocks adds +1 difficulty on top of the
-     * zone/biome floor, up to {@code MaxBonus}. The SAME bonus also raises the rarity spawn chance by
-     * {@code RarityChancePerPoint} per point (clamped to 1.0), so the deep frontier is not just
-     * higher-band - it is DENSER with scaled mobs. Far enough out, every zone is deadly.
-     *
-     * <p><b>Both distances are in BLOCKS, measured in 32-block steps.</b> The distance is taken from the
-     * centre of the chunk the mob spawned in, not from the mob itself, so every mob in one chunk reads the
-     * same distance and the reading moves a chunk at a time. That is immaterial at realistic thresholds
-     * (thousands of blocks) and it is what keeps the zone read memoizable per chunk; it is worth knowing
-     * only if you are testing at close range and wondering why the number steps.
-     *
-     * <p><b>These are a SECOND radial ramp on top of the zone gradient.</b> The shipped
-     * {@code Difficulty/*.json} mappings already rise outward (Zone1 at 1 to Zone4_Tier5 at 28), and this
-     * bonus adds to whichever floor they resolved. Set {@code StartDistanceBlocks} beyond the range your
-     * players actually travel and escalation never engages at all, which reads as "the far zones are
-     * still low level". {@code /mobscaling inspect} reports the distance from spawn at your feet along
-     * with the base floor and the bonus, so stand where you want the ramp to begin and read the number
-     * off that rather than guessing.
-     *
-     * <p><b>Where the distance is measured FROM is the nested {@link EscalationOrigin} ({@code Origin}).</b>
-     * Unset (the shipped default), the origin is the world's own spawn point as its spawn provider answers
-     * it; an authored {@code X} or {@code Z} pins that axis outright.
-     */
-    public static final class DistanceEscalation {
-        public static final BuilderCodec<DistanceEscalation> CODEC = BuilderCodec
-                .builder(DistanceEscalation.class, DistanceEscalation::new)
-                .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN, false),
-                        (e, v) -> e.enabled = v, e -> e.enabled)
-                .add()
-                // The point the distance is measured from: unset = the world's spawn point.
-                .append(new KeyedCodec<>("Origin", EscalationOrigin.CODEC, false),
-                        (e, v) -> e.origin = v, e -> e.origin)
-                .add()
-                // Escalation-free radius around the origin (blocks, XZ Euclidean).
-                .append(new KeyedCodec<>("StartDistanceBlocks", Codec.DOUBLE, false),
-                        (e, v) -> e.startDistanceBlocks = v, e -> e.startDistanceBlocks)
-                .add()
-                // Blocks per +1 difficulty past the start radius.
-                .append(new KeyedCodec<>("BlocksPerPoint", Codec.DOUBLE, false),
-                        (e, v) -> e.blocksPerPoint = v, e -> e.blocksPerPoint)
-                .add()
-                // Ceiling on the additive difficulty bonus.
-                .append(new KeyedCodec<>("MaxBonus", Codec.DOUBLE, false),
-                        (e, v) -> e.maxBonus = v, e -> e.maxBonus)
-                .add()
-                // Rarity-spawn-chance bonus per escalation point (chance clamps to 1.0).
-                .append(new KeyedCodec<>("RarityChancePerPoint", Codec.DOUBLE, false),
-                        (e, v) -> e.rarityChancePerPoint = v, e -> e.rarityChancePerPoint)
-                .add()
-                .build();
-
-        @Nullable private Boolean enabled;
-        @Nullable private EscalationOrigin origin;
-        @Nullable private Double startDistanceBlocks;
-        @Nullable private Double blocksPerPoint;
-        @Nullable private Double maxBonus;
-        @Nullable private Double rarityChancePerPoint;
-
-        @Nullable public Boolean getEnabled() { return enabled; }
-        @Nullable public EscalationOrigin getOrigin() { return origin; }
-        @Nullable public Double getStartDistanceBlocks() { return startDistanceBlocks; }
-        @Nullable public Double getBlocksPerPoint() { return blocksPerPoint; }
-        @Nullable public Double getMaxBonus() { return maxBonus; }
-        @Nullable public Double getRarityChancePerPoint() { return rarityChancePerPoint; }
-    }
-
-    /**
-     * The point distance escalation measures from ({@code Difficulty.DistanceEscalation.Origin}): a block
-     * {@code X} and a block {@code Z}, each a NULLABLE leaf. An unset axis reads the world's own spawn point
-     * on that axis (the spawn provider's answer for the world), so an absent group, or an empty one, keeps
-     * every existing server measuring from exactly where it does today; an authored axis pins it outright,
-     * which is how an owner names the origin on a world whose spawn provider holds several spawn points (the
-     * engine picks one of them for the resolved origin, not necessarily the first) or whose home city is
-     * not where players first appear.
-     *
-     * <p>There is deliberately NO {@code Y}: the distance is horizontal (XZ Euclidean, from the centre of
-     * the chunk a mob spawns in), so a height would be a leaf nothing reads. Coordinates may be negative,
-     * and whole blocks are all the precision the measure has, since it steps a chunk at a time.
-     */
-    public static final class EscalationOrigin {
-        public static final BuilderCodec<EscalationOrigin> CODEC = BuilderCodec
-                .builder(EscalationOrigin.class, EscalationOrigin::new)
-                .append(new KeyedCodec<>("X", Codec.DOUBLE, false),
-                        (o, v) -> o.x = v, o -> o.x)
-                .documentation("The block X coordinate distance escalation is measured from. Leave it out to"
-                        + " measure from the world's spawn point; set it to pin the origin, for instance on a"
-                        + " world with several spawn points or a home city away from where players appear."
-                        + " May be negative.")
-                .add()
-                .append(new KeyedCodec<>("Z", Codec.DOUBLE, false),
-                        (o, v) -> o.z = v, o -> o.z)
-                .documentation("The block Z coordinate distance escalation is measured from. Leave it out to"
-                        + " measure from the world's spawn point. There is no Y: the distance is horizontal.")
-                .add()
-                .build();
-
-        @Nullable private Double x;
-        @Nullable private Double z;
-
-        @Nullable public Double getX() { return x; }
-        @Nullable public Double getZ() { return z; }
-    }
-
-    /**
      * A screen-anchored HUD overlay: enabled flag + named corner preset + pixel offsets. Positions
      * are the {@code ziggfreed-common ui/hud/HudPosition.parse} corner names (TOP_LEFT | TOP_CENTER | ... | BOTTOM_RIGHT).
      */
@@ -391,14 +254,6 @@ public final class MobScalingSettingsAsset
                 .append(new KeyedCodec<>("ShowLocationName", Codec.BOOLEAN, false),
                         (h, v) -> h.showLocationName = v, h -> h.showLocationName)
                 .add()
-                // Lang-key prefix for the friendly ZONE name: the raw zone id (Zone.name(), e.g. Zone4_Tier5)
-                // is suffixed onto this and client-resolved. Default "server.map.region." reuses the base
-                // game's own region names ("Cinder Wastes") with zero keys to author. A BLANK prefix prettifies
-                // the raw id instead (the safe fallback for a modded world with no matching lang key).
-                // (Meaningful only on ZoneHud.)
-                .append(new KeyedCodec<>("ZoneNameKeyPrefix", Codec.STRING, false),
-                        (h, v) -> h.zoneNameKeyPrefix = v, h -> h.zoneNameKeyPrefix)
-                .add()
                 // Lang-key prefix for the friendly BIOME name. Vanilla ships NO biome name key, so this
                 // defaults BLANK, and a blank prefix shows no biome line at all (the card names the zone
                 // alone; a raw Biome.getName() id is never shown). An owner who authors biome keys sets this
@@ -413,7 +268,6 @@ public final class MobScalingSettingsAsset
         @Nullable protected Integer offsetX;
         @Nullable protected Integer offsetY;
         @Nullable protected Boolean showLocationName;
-        @Nullable protected String zoneNameKeyPrefix;
         @Nullable protected String biomeNameKeyPrefix;
 
         @Nullable public Boolean getEnabled() { return enabled; }
@@ -421,7 +275,6 @@ public final class MobScalingSettingsAsset
         @Nullable public Integer getOffsetX() { return offsetX; }
         @Nullable public Integer getOffsetY() { return offsetY; }
         @Nullable public Boolean getShowLocationName() { return showLocationName; }
-        @Nullable public String getZoneNameKeyPrefix() { return zoneNameKeyPrefix; }
         @Nullable public String getBiomeNameKeyPrefix() { return biomeNameKeyPrefix; }
     }
 

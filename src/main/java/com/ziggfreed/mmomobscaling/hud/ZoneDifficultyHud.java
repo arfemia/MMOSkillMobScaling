@@ -7,15 +7,16 @@ import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.entities.Player;
 import com.hypixel.hytale.server.core.ui.builder.UICommandBuilder;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.ziggfreed.common.i18n.NativeNames;
 import com.ziggfreed.common.ui.hud.HudPosition;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.i18n.LocationNameResolver;
 
 /**
- * The ZONE card: a small overlay naming the zone the player stands in, and the biome under an owner's own biome names.
- * Driven by {@code MobScalingHudSystem} on a coarse throttle; hidden where there is no zone to name and whenever mob
- * scaling is off for the world. Its corner, its location line and the two
- * name-key prefixes are read off the PER-WORLD settings view the system hands it, so an instance may
+ * The ZONE card: a small overlay naming the land the player stands in, and the biome under an owner's own biome names.
+ * Driven by {@code MobScalingHudSystem} on a coarse throttle; hidden where there is no land to name and whenever mob
+ * scaling is off for the world. Its corner, its location line and the biome
+ * name-key prefix are read off the PER-WORLD settings view the system hands it, so an instance may
  * author its own.
  *
  * <p>All display text is client-resolved {@code Message}s over {@code mmomobscaling.hud.*} lang keys,
@@ -35,7 +36,7 @@ public final class ZoneDifficultyHud extends ScalingHud {
     /** Panel width in pixels - must match {@code #MmoscalingZonePanel} in the {@code .ui} (native frame). */
     private static final int PANEL_WIDTH_PX = 320;
 
-    /** The card's height with the zone's name alone: 2x10 vertical frame padding + the 20 title line. */
+    /** The card's height with the land's name alone: 2x10 vertical frame padding + the 20 title line. */
     private static final int PANEL_BASE_HEIGHT_PX = 40;
 
     /** The biome line under it ({@code #MmoscalingZoneName}), counted only when it shows. */
@@ -95,34 +96,35 @@ public final class ZoneDifficultyHud extends ScalingHud {
     protected void build(@Nonnull UICommandBuilder cmd) {
         cmd.append("Hud/MmoscalingZoneHud.ui");
         applyConfiguredPosition(cmd);
-        // The title (the zone name) + the biome line are set on the first data push; start hidden so the
+        // The title (the land's name) + the biome line are set on the first data push; start hidden so the
         // authored placeholder text never flashes.
         cmd.set("#MmoscalingZonePanel.Visible", false);
     }
 
     /**
      * Push the zone readout. {@code settings} is the view of the world the player stands in: its
-     * {@code ZoneHud.ShowLocationName} decides whether the card may name the location at all and its two name-key
-     * prefixes decide how the zone and biome names resolve. The zone's name is all the card has to say, so it hides
-     * where there is no zone or the names are switched off, as it does for {@code visible} false (mob scaling off for
+     * {@code ZoneHud.ShowLocationName} decides whether the card may name the location at all and its biome name-key
+     * prefix decides whether the biome has a name. The land's name is all the card has to say, so it hides
+     * where there is no land or the names are switched off, as it does for {@code visible} false (mob scaling off for
      * this world, or the HUD admin-disabled). The biome sub-line shows only under an authored biome key family
-     * ({@link LocationNameResolver#biomeName}), so the shipped blank prefix shows the zone alone rather than a raw
+     * ({@link LocationNameResolver#biomeName}), so the shipped blank prefix shows the land alone rather than a raw
      * biome id. Skips the packet when nothing changed since the last push.
+     *
+     * @param land the place's own land ({@code LandResolver.placeAt}); blank where there is none
      */
     public void pushUpdate(@Nonnull SpawnScalingSettings settings, boolean visible,
-            @Nonnull String zoneName, @Nonnull String biomeName) {
+            @Nonnull String land, @Nonnull String biomeName) {
         markPushed();
 
-        // Both names are CLIENT-resolved (nested Messages, never pre-resolved Strings): the zone through the base
-        // game's own "server.map.region.<id>" keys, the biome only through an owner's own key family.
-        String zonePrefix = settings.getZoneNameKeyPrefix();
+        // Both names are CLIENT-resolved (nested Messages, never pre-resolved Strings): the land through the base
+        // game's own map names, the biome only through an owner's own key family.
         String biomePrefix = settings.getBiomeNameKeyPrefix();
-        Message zone = visible && settings.isZoneShowLocationName()
-                ? LocationNameResolver.zoneName(zoneName, zonePrefix) : null;
+        Message zone = visible && settings.isZoneShowLocationName() && !land.isBlank()
+                ? NativeNames.zoneNameMsg(land) : null;
         Message biome = zone != null ? LocationNameResolver.biomeName(biomeName, biomePrefix) : null;
-        // The prefixes are config, so a reload (or a world-file edit) could change the rendered names under unchanged
-        // ids; they are part of the skip-cache key so the next tick repaints after one.
-        String state = zone == null ? "hidden" : zoneName + "|" + biomeName + "|" + zonePrefix + "|" + biomePrefix;
+        // The prefix is config, so a reload (or a world-file edit) could change the rendered biome under an unchanged
+        // id; it is part of the skip-cache key so the next tick repaints after one.
+        String state = zone == null ? "hidden" : land + "|" + biomeName + "|" + biomePrefix;
         if (state.equals(lastState)) {
             return; // identical readout: save the packet
         }

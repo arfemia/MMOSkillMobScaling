@@ -13,7 +13,6 @@ import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
-import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.entity.UUIDComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
@@ -41,6 +40,7 @@ import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.variant.Variant;
+import com.ziggfreed.mmomobscaling.world.LandResolver;
 
 /**
  * Drives the two player-facing overlays - {@link ZoneDifficultyHud} and {@link MobInspectorHud} -
@@ -53,7 +53,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * nothing native re-attaches them), so the overlays survive teleports without lifecycle plumbing.
  *
  * <p><b>Steady-state cost:</b> per player per tick, two config reads + two throttle checks; ALL
- * real work (the floor resolve, the crosshair raycast, a packet) happens at most once per HUD
+ * real work (the land lookup, the crosshair raycast, a packet) happens at most once per HUD
  * interval (1s zone / 250ms inspector), and an unchanged readout is skipped inside the HUD. The
  * inspector resolves its target through the engine's own {@code TargetUtil.getTargetEntity}
  * (spatial-index sphere + ray-vs-AABB, the exact code path behind the vanilla "entity in view"
@@ -151,12 +151,9 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
             hud.pushUpdate(spawn, false, "", "");
             return;
         }
-        int chunkX = ChunkUtil.chunkCoordinate(transform.getPosition().x);
-        int chunkZ = ChunkUtil.chunkCoordinate(transform.getPosition().z);
-        MobScalingSpawnHook.SpawnScaling scaling = MobScalingSpawnHook.resolveSpawnScaling(
-                world, chunkX, chunkZ, spawn);
-        // The zone and biome of the spot, under the location switch and name-key prefixes of the world's own view.
-        hud.pushUpdate(spawn, true, scaling.zoneName(), scaling.biomeName());
+        // The land and biome of the spot itself: a world file's Land says what rolls there, never where the player is.
+        LandResolver.Place place = LandResolver.get().placeAt(world, transform);
+        hud.pushUpdate(spawn, true, place.land(), place.biome());
     }
 
     // ---------------------------------------------------------------------

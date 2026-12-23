@@ -96,7 +96,7 @@ public final class ScaledMobComponent implements Component<EntityStore> {
 
     @Nonnull
     private static MobScaleResult unscaled() {
-        return MobStrength.of(Pace.BASE_GAME, null, null, List.of(), 0.0, MobScaleResult.SCOPE_HOSTILE);
+        return MobStrength.of(Pace.BASE_GAME, null, null, List.of(), MobScaleResult.SCOPE_HOSTILE);
     }
 
     @Nonnull

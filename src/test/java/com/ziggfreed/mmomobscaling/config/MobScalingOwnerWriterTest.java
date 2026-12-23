@@ -68,8 +68,8 @@ class MobScalingOwnerWriterTest {
 
         Map<String, Object> leaves = new LinkedHashMap<>();
         leaves.put(MobScalingOwnerWriter.WHERE_MATCH, List.of("arena_*"));
-        leaves.put("RaritySpawnChance", 0.3);
-        leaves.put("Difficulty.MinCap", 60.0);
+        leaves.put("SpecialChance", 0.3);
+        leaves.put("Pace.Health", 3.0);
         assertTrue(MobScalingOwnerWriter.saveWorldFile("arena", leaves));
         assertTrue(Files.exists(tmp.resolve("worlds").resolve("arena.json")), "one file per world rule");
 
@@ -77,9 +77,9 @@ class MobScalingOwnerWriterTest {
         WorldSettings ws = worlds.effectiveById("arena");
         assertNotNull(ws);
         assertEquals("arena_*", ws.firstMatchPattern());
-        assertEquals(0.3, ws.getRaritySpawnChance(), 1e-9);
+        assertEquals(0.3, ws.getSpecialChance(), 1e-9);
         SpawnScalingSettings view = cfg.spawnSettingsFor("arena_pvp7");
-        assertEquals(60.0, view.getDifficultyMinCap(), 1e-9);
+        assertEquals(3.0, view.pace().health(), 1e-9);
         assertTrue(MobScalingOwnerWriter.ownerAuthoredIds().contains("arena"), "badged as owner-authored");
 
         // Deleting the file folds it back out (and the cached view drops).
@@ -102,18 +102,19 @@ class MobScalingOwnerWriterTest {
         WorldSettingsConfig worlds = WorldSettingsConfig.getInstance();
         worlds.setOwnerDir(worldsDir);
         worlds.refold();
-        assertEquals(0.3, cfg.spawnSettingsFor("arena_1").getRaritySpawnChance(), 1e-9, "the hand-cased file folds");
+        assertEquals(0.3, cfg.spawnSettingsFor("arena_1").specialChance(), 1e-9, "the hand-cased file folds");
         assertEquals("Arena.json", worlds.ownerFileFor("arena").getFileName().toString(), "and is the file for the id");
 
-        assertTrue(MobScalingOwnerWriter.saveWorldFile("arena", Map.of("RaritySpawnChance", 0.4)));
+        assertTrue(MobScalingOwnerWriter.saveWorldFile("arena", Map.of("SpecialChance", 0.4)));
         assertEquals(1, jsonFilesIn(worldsDir), "the save reached the existing file; no second file was created");
-        assertTrue(Files.readString(worldsDir.resolve("Arena.json"), StandardCharsets.UTF_8).contains("0.4"));
-        assertEquals(0.4, cfg.spawnSettingsFor("arena_1").getRaritySpawnChance(), 1e-9);
+        String saved = Files.readString(worldsDir.resolve("Arena.json"), StandardCharsets.UTF_8);
+        assertTrue(saved.contains("0.4"), saved);
+        assertFalse(saved.contains("RaritySpawnChance"), "the save drops the 1.x key it stands in for: " + saved);
+        assertEquals(0.4, cfg.spawnSettingsFor("arena_1").specialChance(), 1e-9);
 
         assertTrue(MobScalingOwnerWriter.deleteWorldFile("arena"));
         assertEquals(0, jsonFilesIn(worldsDir), "the delete removed the hand-cased file");
-        assertEquals(cfg.getRaritySpawnChance(), cfg.spawnSettingsFor("arena_1").getRaritySpawnChance(), 1e-9,
-                "the world falls back to the global");
+        assertNull(cfg.spawnSettingsFor("arena_1").specialChance(), "the world has no chance of its own again");
     }
 
     private static long jsonFilesIn(Path dir) throws Exception {
@@ -130,17 +131,17 @@ class MobScalingOwnerWriterTest {
         worlds.setOwnerDir(tmp.resolve("worlds"));
         worlds.refold();
 
-        MobScalingOwnerWriter.saveWorldFile("world_a", Map.of(MobScalingOwnerWriter.WHERE_MATCH, List.of("world_a*"), "RaritySpawnChance", 0.15));
-        MobScalingOwnerWriter.saveWorldFile("world_b", Map.of(MobScalingOwnerWriter.WHERE_MATCH, List.of("world_b*"), "RaritySpawnChance", 0.25));
-        // Re-save world_a with a new RaritySpawnChance: a PARTIAL merge into its own file; world_b untouched.
-        MobScalingOwnerWriter.saveWorldFile("world_a", Map.of("RaritySpawnChance", 0.4));
+        MobScalingOwnerWriter.saveWorldFile("world_a", Map.of(MobScalingOwnerWriter.WHERE_MATCH, List.of("world_a*"), "SpecialChance", 0.15));
+        MobScalingOwnerWriter.saveWorldFile("world_b", Map.of(MobScalingOwnerWriter.WHERE_MATCH, List.of("world_b*"), "SpecialChance", 0.25));
+        // Re-save world_a with a new SpecialChance: a PARTIAL merge into its own file; world_b untouched.
+        MobScalingOwnerWriter.saveWorldFile("world_a", Map.of("SpecialChance", 0.4));
 
-        assertEquals(0.4, worlds.effectiveById("world_a").getRaritySpawnChance(), 1e-9);
+        assertEquals(0.4, worlds.effectiveById("world_a").getSpecialChance(), 1e-9);
         assertEquals("world_a*", worlds.effectiveById("world_a").firstMatchPattern(),
                 "unwritten leaf survives the merge");
         WorldSettings b = worlds.effectiveById("world_b");
         assertNotNull(b, "the other owner world file is preserved");
-        assertEquals(0.25, b.getRaritySpawnChance(), 1e-9);
+        assertEquals(0.25, b.getSpecialChance(), 1e-9);
     }
 
     @Test
@@ -151,14 +152,14 @@ class MobScalingOwnerWriterTest {
         worlds.setOwnerDir(tmp.resolve("worlds"));
         worlds.refold();
 
-        MobScalingOwnerWriter.saveWorldFile("arena", Map.of("Match", "arena_*", "RaritySpawnChance", 0.3));
+        MobScalingOwnerWriter.saveWorldFile("arena", Map.of("Match", "arena_*", "SpecialChance", 0.3));
         Map<String, Object> clear = new LinkedHashMap<>();
-        clear.put("RaritySpawnChance", null); // blank editor field / Inherit -> remove the leaf
+        clear.put("SpecialChance", null); // blank editor field / Inherit -> remove the leaf
         MobScalingOwnerWriter.saveWorldFile("arena", clear);
 
-        assertNull(worlds.effectiveById("arena").getRaritySpawnChance(), "removed leaf inherits again");
+        assertNull(worlds.effectiveById("arena").getSpecialChance(), "removed leaf inherits again");
         String body = Files.readString(tmp.resolve("worlds").resolve("arena.json"), StandardCharsets.UTF_8);
-        assertFalse(body.contains("RaritySpawnChance"), body);
+        assertFalse(body.contains("SpecialChance"), body);
     }
 
     @Test
@@ -169,32 +170,32 @@ class MobScalingOwnerWriterTest {
         // (InspectorHud.RangeBlocks) - no owner file exists for it yet.
         worlds.applyPackLayer(Map.of(
                 "Shared_Base", JsonParser.parseString(
-                        "{ \"Difficulty\": { \"DistanceEscalation\": { \"Enabled\": false } } }").getAsJsonObject(),
+                        "{ \"Specials\": false }").getAsJsonObject(),
                 "shipped_world", JsonParser.parseString(
-                        "{ \"Where\": { \"Match\": [\"shipped_*\"] }, \"Parent\": \"Shared_Base\", \"RaritySpawnChance\": 0.5, "
+                        "{ \"Where\": { \"Match\": [\"shipped_*\"] }, \"Parent\": \"Shared_Base\", \"SpecialChance\": 0.5, "
                       + "\"InspectorHud\": { \"RangeBlocks\": 20.0 } }").getAsJsonObject()));
         assertTrue(worlds.ownerAuthoredIds().isEmpty(), "no owner file for shipped_world yet");
 
-        // A UI-style save: only the exposed leaves the admin form collected, with RaritySpawnChance blanked
+        // A UI-style save: only the exposed leaves the admin form collected, with SpecialChance blanked
         // (Inherit) - the pre-fix bug dropped everything else the shipped body authored.
 
         Map<String, Object> uiLeaves = new LinkedHashMap<>();
         uiLeaves.put("Match", "shipped_*");
-        uiLeaves.put("RaritySpawnChance", null);
+        uiLeaves.put("SpecialChance", null);
         assertTrue(MobScalingOwnerWriter.saveWorldFile("shipped_world", uiLeaves));
 
         Path ownerFile = tmp.resolve("worlds").resolve("shipped_world.json");
         String body = Files.readString(ownerFile, StandardCharsets.UTF_8);
         assertTrue(body.contains("\"RangeBlocks\": 20.0"), "unexposed leaf survives the seed: " + body);
         assertTrue(body.contains("\"Parent\": \"Shared_Base\""), "Parent survives the seed: " + body);
-        assertFalse(body.contains("\"RaritySpawnChance\""), "the blanked EXPOSED leaf is removed: " + body);
+        assertFalse(body.contains("\"SpecialChance\""), "the blanked EXPOSED leaf is removed: " + body);
 
         WorldSettings ws = worlds.effectiveById("shipped_world");
         assertNotNull(ws);
         assertNotNull(ws.getInspectorHud());
         assertEquals(20.0, ws.getInspectorHud().getRangeBlocks(), 1e-9, "unexposed leaf still decodes");
-        assertNull(ws.getRaritySpawnChance(), "blanked exposed leaf is gone (falls through to the parent/global)");
-        assertEquals(Boolean.FALSE, ws.getDifficulty().getDistanceEscalation().getEnabled(),
+        assertNull(ws.getSpecialChance(), "blanked exposed leaf is gone (falls through to the parent/global)");
+        assertEquals(Boolean.FALSE, ws.getSpecials(),
                 "the Parent chain still resolves after the seed");
         assertTrue(worlds.ownerAuthoredIds().contains("shipped_world"), "now badged as owner-authored");
     }

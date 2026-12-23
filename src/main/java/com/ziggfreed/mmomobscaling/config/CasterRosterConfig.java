@@ -12,7 +12,7 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 /**
  * The {@code defaults < pack < owner} fold authority for {@link CasterRoster}s, keyed on EVERY layer by
  * the one owner-file id key ({@link OwnerFiles#idKey}), so a shipped roster and the owner file that
- * overlays it meet at one entry however either is spelled (the {@link DifficultyConfig} keying). The fold
+ * overlays it meet at one entry however either is spelled (the {@link LandConfig} keying). The fold
  * mechanics (three layers, idempotent re-import, resolve order) live in the shared ziggfreed-common
  * {@link AbstractKeyedAssetConfig} base; the two layer mutators here re-key what they are handed before
  * the base fold sees it, and {@link #resolve} keys its argument the same way.

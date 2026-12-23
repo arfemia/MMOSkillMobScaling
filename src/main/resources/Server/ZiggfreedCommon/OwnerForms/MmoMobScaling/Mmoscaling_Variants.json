@@ -18,14 +18,6 @@
           "Hint": "mmomobscaling.form.variant.chance.hint"
         },
         {
-          "Path": "Roll.MinDifficulty",
-          "Kind": "Number",
-          "Label": "mmomobscaling.form.variant.min_difficulty",
-          "Hint": "mmomobscaling.form.variant.min_difficulty.hint",
-          "Min": 0,
-          "Max": 10000
-        },
-        {
           "Path": "Roll.AllowedRarities",
           "Kind": "List",
           "Label": "mmomobscaling.form.variant.rarities",

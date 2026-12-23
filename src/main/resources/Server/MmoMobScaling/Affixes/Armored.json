@@ -3,7 +3,7 @@
   "DisplayNameKey": "mmomobscaling.affix.armored.name",
   "DescriptionKey": "mmomobscaling.affix.armored.desc",
   "EffectId": "Mmoscaling_Affix_Armored",
-  "Roll": { "Weight": 3.0, "MinDifficulty": 5, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 3.0, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Armor_Bronze_Chest" }

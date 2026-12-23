@@ -39,16 +39,11 @@ affix.rallying.desc = Stößt einen Kriegsruf aus, der ihn und die Kreaturen um 
 name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
 
-command.desc = Admin-Werkzeuge für die Mob-Skalierung: Rückstände bereinigen, lokale Schwierigkeit prüfen, HUD-Anzeigen einstellen.
-command.arg.sub = Unterbefehl: purge entfernt Skalierungsrückstände von geladenen Mobs; inspect meldet die Schwierigkeitswerte hier; hud passt die Anzeigen an; preset wechselt die aktive Voreinstellung; worlds listet die weltspezifischen Einstellungsdateien auf; ui öffnet die Admin-Konfigurationsseite.
 command.usage = Verwendung: /mobscaling <purge|inspect|hud|preset|worlds|ui>
 command.players_only = Dieser Befehl kann nur von einem Spieler ausgeführt werden.
 command.purge.start = Entferne Skalierungsrückstände von geladenen Mobs in dieser Welt...
 command.purge.done = Skalierungsrückstände von {count} geladenen Mobs entfernt.
 command.inspect.header = Mob-Skalierung an deiner Position:
-command.inspect.world = Schwierigkeitsuntergrenze der Welt: {floor} (Skalierung aktiv: {enabled})
-command.inspect.zone = Zone {zone}: Basisuntergrenze {base}, Distanzbonus +{bonus}, effektive Untergrenze {floor}
-command.inspect.chance = Seltenheits-Spawnchance: {chance}
 
 command.preset.active = Aktives Preset: {0}
 command.preset.available = Verfügbare Presets: {0}
@@ -86,7 +81,6 @@ ui.tab.global = Global
 ui.tab.zone_hud = Zone-HUD
 ui.tab.inspector = Inspektor
 ui.tab.worlds = Welten
-ui.tab.floors = Untergrenzen
 
 ui.toggle.on = AN
 ui.toggle.off = AUS
@@ -101,19 +95,6 @@ ui.button.remove = Entfernen
 ui.global.enabled = Skalierung aktiviert
 ui.global.enabled_note = Wirkt sich beim Neustart aus (das Mod registriert seine Systeme beim Start).
 ui.global.preset = Aktives Preset
-ui.global.rarity = Seltenheits-Spawnchance
-ui.global.difficulty_header = Schwierigkeit
-ui.global.floor = Basis-Schwierigkeitsuntergrenze
-ui.global.min_cap = Minimale Schwierigkeit
-ui.global.max_cap = Maximale Schwierigkeit
-ui.global.esc_header = Seltenheit & Distanzeskalation
-ui.global.esc_enabled = Eskalation aktiviert
-ui.global.esc_origin_x = Ursprung X (Blöcke)
-ui.global.esc_origin_z = Ursprung Z (Blöcke)
-ui.global.esc_start = Startdistanz (Blöcke)
-ui.global.esc_blocks = Blöcke pro Punkt
-ui.global.esc_max_bonus = Maximaler Bonus
-ui.global.esc_rarity = Seltenheit pro Punkt
 ui.global.party_header = Gruppengröße
 ui.global.party_enabled = Gruppenskalierung
 ui.global.party_radius = Gruppenradius (Blöcke)
@@ -124,8 +105,6 @@ ui.global.party_boss_per_player = Boss-Gesundheit pro zusätzlichem Spieler
 ui.global.party_boss_most = Höchstzahl Spieler, die für einen Boss zählen
 ui.global.party_skip_groups = Gruppen, die sich selbst skalieren
 
-ui.number = {n}
-
 # Shared HUD tab rows.
 ui.hud.position = Position
 ui.hud.offset_x = Versatz X
@@ -134,7 +113,6 @@ ui.hud.offset_y = Versatz Y
 # Zone HUD tab.
 ui.zone.enabled = Zone-HUD aktiviert
 ui.zone.show_location = Ortsnamen anzeigen
-ui.zone.zone_name_prefix = Zonen-Namenspräfix
 ui.zone.biome_name_prefix = Biom-Namenspräfix
 
 # Inspector HUD tab.
@@ -155,8 +133,6 @@ ui.world.gameplay_configs = Gameplay-Configs
 ui.world.exclude_match = Welten ausschließen
 ui.world.enabled = Skalierung in dieser Welt
 ui.world.tuning_header = Abstimmung
-ui.world.floor = Basis-Schwierigkeitsuntergrenze
-ui.world.rarity = Seltenheitschance
 ui.world.pool_header = Spawn-Pool
 ui.world.pool_rarities_allow = Erlaubte Seltenheiten
 ui.world.pool_rarities_deny = Verbotene Seltenheiten
@@ -171,20 +147,8 @@ ui.world.inspector_hud_header = Inspektor-HUD
 # Appended to a blank/Inherit field's hint (a computed line, {value} is DATA); shows what it currently
 # resolves to (the parent file, then the global setting) so a blank field is never a mystery.
 ui.world.inherits = Erbt von: {value}
-ui.world.inherits_spawn = dem Spawnpunkt der Welt
 ui.world.inherits_all = (alle)
 ui.world.inherits_none = (keine)
-ui.floor.empty = Noch keine Zonen- oder Biom-Untergrenzen geladen.
-ui.floor.editor_header = Untergrenze hinzufügen / bearbeiten
-ui.floor.new = Neue Untergrenze
-ui.floor.id = Dateiname
-ui.floor.type = Gilt für
-ui.floor.type_zone = Zone
-ui.floor.type_biome = Biom
-ui.floor.type_inherit = Erben
-ui.floor.target = Zonen- oder Biomname
-ui.floor.value = Schwierigkeits-Untergrenze
-ui.floor.row_sub = {type} {target}, Untergrenze {floor}
 
 # ============================================================================
 # Inline setting hints (round-2 admin-UX hardening). ONE qualitative sentence each, no digits (magnitudes
@@ -195,15 +159,6 @@ ui.floor.row_sub = {type} {target}, Untergrenze {floor}
 
 # Global tab.
 ui.hint.enabled = Hauptschalter für die Mob-Skalierungssysteme. Das Ausschalten entfernt alle Skalierungseffekte beim Neustart.
-ui.hint.min_cap = Die niedrigste effektive Schwierigkeit, auf die sich ein Mob jemals auflösen kann, nachdem jeder Bonus hinzugefügt wurde.
-ui.hint.max_cap = Die höchste effektive Schwierigkeit, auf die sich ein Mob jemals auflösen kann, nachdem jeder Bonus hinzugefügt wurde.
-ui.hint.rarity = Die Chance, dass ein feindselig Mob mit einer seltenen oder höheren Stufe spawnt, anstatt einfach zu sein.
-ui.hint.esc_enabled = Ob die Schwierigkeit steigt, je weiter ein Spieler vom Welt-Spawnpunkt entfernt wandert.
-ui.hint.esc_origin_x = Die X-Blockkoordinate, von der die Distanzeskalation gemessen wird. Leer lassen, um vom Spawnpunkt der Welt zu messen; ein Minuszeichen ist erlaubt.
-ui.hint.esc_start = Die Entfernung vom Ursprung, die ein Spieler zurücklegen kann, bevor die Distanzeskalation beginnt, Schwierigkeit hinzuzufügen.
-ui.hint.esc_blocks = Wie viele Blöcke über die Startdistanz hinaus einen Schwierigkeitspunkt hinzufügen.
-ui.hint.esc_max_bonus = Die meiste zusätzliche Schwierigkeit, die die Distanzeskalation jemals hinzufügen kann.
-ui.hint.esc_rarity = Wie viel zusätzliche Seltenheits-Spawnchance die Distanzeskalation pro Eskalationspunkt hinzufügt.
 ui.hint.party_radius = Wie weit vom Mob ein Spieler noch zu seiner Gruppe zählt; ein Spieler genau am Rand zählt mit.
 ui.hint.party_two = Der Gesundheitsmultiplikator des Mobs, wenn genau zwei Spieler in seiner Nähe stehen.
 ui.hint.party_three = Der Gesundheitsmultiplikator des Mobs, wenn genau drei Spieler in seiner Nähe stehen.
@@ -216,7 +171,6 @@ ui.hint.party_skip_groups = NPC-Gruppen, deren Mitglieder schon von selbst mit d
 ui.hint.hud_position = Welche Bildschirmecke die Anzeige verankert.
 ui.hint.hud_offset_x = Feine Pixeleinstellung von der verankerten horizontalen Kante.
 ui.hint.hud_offset_y = Feine Pixeleinstellung von der verankerten vertikalen Kante.
-ui.hint.zone_name_prefix = Das Sprachschlüssel-Präfix, das verwendet wird, um einen benutzerfreundlichen Namen für die aktuelle Zone nachzuschlagen.
 ui.hint.biome_name_prefix = Das Sprachschlüssel-Präfix, das verwendet wird, um einen benutzerfreundlichen Namen für das aktuelle Biom nachzuschlagen. Das Basisspiel benennt keine Biome; lass es also leer, damit das Biom nicht in der Anzeige erscheint, oder setze es und füge für jedes Biom einen Schlüssel hinzu.
 
 # Inspector HUD tab.
@@ -231,7 +185,6 @@ ui.hint.world_parent = Eine andere Weltdatei, von der Einstellungen geerbt werde
 ui.hint.world_gameplay_configs = Gameplay-Config-Schlüssel, für die diese Datei gilt, durch Kommas getrennt. Der einzige stabile Griff an einer Instanzwelt, deren Name sich bei jeder Erstellung ändert.
 ui.hint.world_exclude_match = Weltnamen oder Muster, für die diese Datei nie gelten darf, durch Kommas getrennt, auch wenn ein Match oben sie erfassen würde.
 ui.hint.w_enabled = Ob die Mob-Skalierung in dieser Welt überhaupt läuft. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
-ui.hint.w_esc_enabled = Ob die Distanzeskalation in dieser Welt angewendet wird. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
 ui.hint.w_party_enabled = Ob Mobs in dieser Welt zäher werden für die Spieler in ihrer Nähe. Schalte es aus, wo die Welt für eine größere Gruppe schon mehr Gegner bringt. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
 ui.hint.pool_rarities_allow = Seltenheitsstufen, die hier rollen dürfen; leer lassen, um jede Stufe zuzulassen.
 ui.hint.pool_rarities_deny = Seltenheitsstufen, die hier nicht rollen dürfen; Verbot siegt immer über Erlaubnis.
@@ -243,10 +196,6 @@ ui.hint.pool_affixes_deny = Affixe, die hier nicht rollen dürfen; Verbot siegt 
 ui.hint.pool_extra_slots = Zusätzliche Affix-Plätze, die zusätzlich zu dem gewährt werden, was die Seltenheit und Variante bereits zulassen.
 ui.hint.w_inspector_hud = Ob die Mob-Inspektor-Anzeige in dieser Welt angezeigt werden darf. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
 ui.hint.w_insp_portrait = Ob die Inspektor-Karte in dieser Welt das Porträt des Ziels anzeigt. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
-ui.hint.floor_id = Die Datei, unter der diese Untergrenze in mods/MmoMobScaling/difficulty gespeichert wird. Benennen Sie sie nach einer mitgelieferten Zuordnung, um diese nachzustimmen; leer lassen, um sie nach der Zone oder dem Biom zu benennen.
-ui.hint.floor_type = Ob der Name unten eine Zone oder ein Biom ist. Erben behält die Antwort der mitgelieferten Zuordnung.
-ui.hint.floor_target = Der eigene Zonen- oder Biomname des Spiels, etwa Zone2_Tier1 oder Ocean1. Ein Familienname wie Zone2 deckt jede Zone2_-Unterzone ab, und * deckt ab, was die anderen Zuordnungen auslassen.
-ui.hint.floor_value = Die Schwierigkeit, mit der ein Spawn dort beginnt. Distanzeskalation kommt obendrauf, dann begrenzen Minimum und Maximum sie.
 
 # Status line.
 ui.status.saved = Gespeichert.
@@ -255,19 +204,11 @@ ui.status.world_deleted = Weltdatei entfernt. Eine mitgelieferte Datei mit demse
 ui.status.invalid_parent = Geben Sie eine andere Datei als übergeordnete Datei an (eine Datei kann nicht von sich selbst erben).
 ui.status.save_failed = Die Weltdatei konnte nicht geschrieben werden.
 ui.status.invalid_field = Geben Sie einen gültigen Wert für {field} ein. Zahlen müssen 0 oder höher sein, Chancen müssen zwischen 0 und 1 liegen, und Ganzzahl-Felder müssen eine ganze Zahl sein.
-ui.status.invalid_origin = Geben Sie für {field} eine Blockkoordinate ein, bei Bedarf mit Minuszeichen, oder lassen Sie das Feld leer, um vom Spawnpunkt der Welt zu messen.
-ui.status.invalid_caps = Maximum muss mindestens dem Minimum entsprechen.
 ui.status.unknown_preset = Unbekanntes Preset.
 ui.status.id_or_match_required = Geben Sie zuerst einen Dateinamen, ein Weltmatch-Muster oder einen Gameplay-Config-Schlüssel ein.
-ui.status.floor_deleted = Untergrenzen-Datei entfernt. Die mitgelieferte Zuordnung gilt wieder.
-ui.status.floor_incomplete = Eine neue Untergrenze braucht alle drei: wofür sie gilt, den Zonen- oder Biomnamen und die Untergrenze.
-ui.status.floor_id_required = Geben Sie zuerst einen Dateinamen oder einen Zonen- oder Biomnamen ein.
-ui.status.floor_save_failed = Die Untergrenzen-Datei konnte nicht geschrieben werden.
-ui.status.floor_delete_failed = Die Untergrenzen-Datei konnte nicht entfernt werden.
 ui.owner.section = Mob-Skalierung
 form.cries.weight = Gewicht
 form.cries.weight.hint = Wie oft dieses Affix für einen Platz gewählt wird, gegenüber den anderen Affixen, die ihn dort einnehmen dürfen. Null wählt es nie.
-form.cries.min_difficulty = Niedrigste Schwierigkeit
 form.cries.heading.cry = Der Kriegsruf
 form.cries.windup = Warnung (Sekunden)
 form.cries.windup.hint = Wie lange der Mob steht und ruft, bevor der Buff greift: die Zeit, die Spieler haben, um zurückzutreten oder zuerst zuzuschlagen.
@@ -312,10 +253,6 @@ form.affix.icon_texture.hint = Ein Texturpfad, der als sein Symbol gezeichnet wi
 form.affix.kind.stat = Wert
 form.affix.kind.behavioral = Verhalten
 form.affix.kind.hybrid = Hybrid
-form.rarity.weight = Gewicht
-form.rarity.weight.hint = Wie oft diese Stufe gewählt wird, gegenüber den anderen Stufen, die einem Mob offenstehen. Null wählt sie nie.
-form.rarity.min_difficulty = Niedrigste Schwierigkeit
-form.rarity.heading.roll = Wie oft sie gewürfelt wird
 form.rarity.loot_mult = Beutedurchgänge
 form.rarity.loot_mult.hint = Wie oft die Todesbeute der Stufe gewürfelt wird: der ganze Teil ist sicher, der Rest ist die Chance auf einen weiteren.
 form.rarity.affix_slots = Affix-Plätze
@@ -347,11 +284,8 @@ form.rarity.fam_force_roles.hint = Mob-Rollennamen, die immer mindestens diese S
 form.rarity.heading.families = Bei welchen Mobs es gewürfelt werden darf
 form.rarity.note.families = Leere Listen bedeuten keine Grenze. Erzwingen schlägt Verbieten, und Verbieten schlägt Erlauben.
 form.rarity.title = Seltenheiten
-form.rarity.desc = Die Stufen besonderer Mobs: wie oft jede gewürfelt wird, wie stark sie ist, wie viele Affixe sie trägt, wie sie aussieht und bei welchen Mobs sie gewürfelt werden darf.
 form.variant.chance = Chance
 form.variant.chance.hint = Die Chance, dass ein passender Spawn zu dieser Variante wird, von keiner bis sicher. Null würfelt sie nie.
-form.variant.min_difficulty = Niedrigste Schwierigkeit
-form.variant.min_difficulty.hint = Die niedrigste Schwierigkeit, bei der diese Variante gewürfelt werden darf.
 form.variant.rarities = Überlagert diese Stufen
 form.variant.rarities.hint = Die Seltenheitsstufen, über die sie gelegt werden darf, durch Kommas getrennt. Ein Stern erlaubt jede Stufe, auch einen einfachen Mob.
 form.variant.heading.roll = Wie oft sie gewürfelt wird
@@ -416,8 +350,6 @@ form.ability.ability_id.hint = Die ID einer Fähigkeit, die der Mob wirkt. Füll
 form.ability.native_chain = Angriffskette
 form.ability.native_chain.hint = Die ID einer nativen Angriffskette, die der Mob anstelle seines üblichen Angriffs nimmt. Fülle dies oder die Fähigkeits-ID, nie beides.
 form.ability.heading.when = Wann er auslöst
-form.ability.min_difficulty = Niedrigste Schwierigkeit
-form.ability.min_difficulty.hint = Die niedrigste Schwierigkeit, die ein Mob braucht, damit diese Fähigkeit scharf wird.
 form.ability.rarities = Stufen
 form.ability.rarities.hint = Die Stufen, bei denen sie feuert, durch Kommas getrennt. Leer bedeutet jede Stufe, auch einen einfachen Mob.
 form.ability.scope = Welche Mobs

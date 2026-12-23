@@ -23,8 +23,8 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * What this mod knows about a mob, published as ordinary factor readings any other mod's content can
  * address.
  *
- * <p>The numbers were already here - how rare the thing in front of you is, how hard the place it
- * came from is - and until now they were readable only from inside this jar. Contributing them through
+ * <p>The numbers were already here - how rare the thing in front of you is, what it carries -
+ * and until now they were readable only from inside this jar. Contributing them through
  * ziggfreed-common's process-wide door means a loot table in a third mod, a quest gate, a dialogue
  * line, or a station's rare find can all ask, with no mod in the chain depending on any other: an
  * authored file names {@code mmomobscaling:mob_rarity_tier} and a server that has this mod installed
@@ -67,16 +67,9 @@ public final class MobScalingFactors {
      */
     public static final String MOB_AFFIX = "mmomobscaling:mob_affix";
 
-    /**
-     * The target's frozen difficulty: that of the PLACE it spawned at (the zone floor and the distance ramp), which
-     * decided what specials it could roll and moves none of its health or damage. Its rarity is a separate reading
-     * ({@link #MOB_RARITY_TIER}), so content can gate on the place and on the tier independently.
-     */
-    public static final String MOB_DIFFICULTY = "mmomobscaling:mob_difficulty";
-
     /** Every id this mod claims, in the order the boot diagnostic prints them. */
     private static final List<String> IDS =
-            List.of(MOB_RARITY_TIER, MOB_RARITY, MOB_AFFIX, MOB_DIFFICULTY);
+            List.of(MOB_RARITY_TIER, MOB_RARITY, MOB_AFFIX);
 
     /**
      * This mod's OWN vocabulary, for the readings its own content takes: a rarity's authored
@@ -100,7 +93,6 @@ public final class MobScalingFactors {
         FactorContributions.register(MOB_RARITY_TIER, OWNER, MobScalingFactors::rarityTier);
         FactorContributions.register(MOB_RARITY, OWNER, MobScalingFactors::rarityPresence);
         FactorContributions.register(MOB_AFFIX, OWNER, MobScalingFactors::affixPresence);
-        FactorContributions.register(MOB_DIFFICULTY, OWNER, MobScalingFactors::difficulty);
     }
 
     /** The ids this mod publishes, sorted as the boot diagnostic prints them. */
@@ -164,13 +156,6 @@ public final class MobScalingFactors {
             }
         }
         return 0.0;
-    }
-
-    /** The target's frozen difficulty, the one its rarity, variant and affixes were rolled at. */
-    @Nullable
-    private static Double difficulty(@Nonnull FactorContext ctx) {
-        MobScaleResult result = scaleOf(ctx);
-        return result == null ? null : (double) result.difficulty();
     }
 
     // ==================== reads ====================

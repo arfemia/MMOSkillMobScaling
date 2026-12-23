@@ -4,7 +4,7 @@
   "DisplayNameKey": "mmomobscaling.affix.ward_life.name",
   "DescriptionKey": "mmomobscaling.affix.ward_life.desc",
   "EffectId": "Mmoscaling_Ward_Life",
-  "Roll": { "Weight": 1.5, "MinDifficulty": 10, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Ingredient_Life_Essence" }

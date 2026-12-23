@@ -4,7 +4,7 @@
   "DisplayNameKey": "mmomobscaling.affix.ward_arcane.name",
   "DescriptionKey": "mmomobscaling.affix.ward_arcane.desc",
   "EffectId": "Mmoscaling_Ward_Arcane",
-  "Roll": { "Weight": 1.5, "MinDifficulty": 10, "AllowedRarities": ["*"] },
+  "Roll": { "Weight": 1.5, "AllowedRarities": ["*"] },
   "Kind": "STAT",
   "ResistanceBearing": true,
   "Icon": { "ItemId": "Ingredient_Crystal_Purple" }
