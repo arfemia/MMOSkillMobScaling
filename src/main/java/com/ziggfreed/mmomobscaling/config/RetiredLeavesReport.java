@@ -114,7 +114,7 @@ public final class RetiredLeavesReport {
             new Row(EnumSet.of(Kind.CASTER), "Abilities[].MinDifficulty", "Abilities[].Rarities"),
             // The zone card names the land, in the game's own words.
             new Row(SETTINGS_AND_WORLDS, "ZoneHud.ZoneNameKeyPrefix", null),
-            // The curves over the place's difficulty: a mob is the base game's times Pace wherever it spawns.
+            // The curves over the place's difficulty: Pace is what an owner sets in their place.
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.HpPerPoint", PACE_HEALTH),
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.InDamageReductionPerPoint", PACE_HEALTH),
             new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.OutDamagePerPoint", PACE_DAMAGE),

@@ -1,5 +1,5 @@
 {
-  "$Comment": "VANILLA preset: every monster has the base game's own health and hits as hard as the base game made it. It sets Pace alone; every other setting comes from Default.json beside it. Rarities and variants still add their own steps on top, so a Rare is a quarter tougher than a plain one here too. Pick it on the /mobscaling ui page, with /mobscaling preset, or by setting ActivePreset to Vanilla in mods/MmoMobScaling/mob-scaling.json. A Pace number in that file wins over a preset's; picking a preset in game takes it out.",
+  "$Comment": "VANILLA preset: every monster has the base game's own health and hits as hard as the base game made it. It sets Pace alone; every other setting comes from Default.json beside it. On a server with MMO Skill Tree the harder lands add to both (Matches/Mmo_Trained_Fighter.json beside this folder says how much). Rarities and variants still add their own steps on top, so a Rare is a quarter tougher than a plain one here too. Pick it on the /mobscaling ui page, with /mobscaling preset, or by setting ActivePreset to Vanilla in mods/MmoMobScaling/mob-scaling.json. A Pace number in that file wins over a preset's; picking a preset in game takes it out.",
   "Name": "Vanilla",
   "Pace": {
     "Health": 1.0,

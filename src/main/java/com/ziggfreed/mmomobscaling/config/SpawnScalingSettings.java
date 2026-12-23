@@ -112,7 +112,7 @@ public interface SpawnScalingSettings {
 
     /**
      * How strong a mob of this world is ({@code Pace}, each number per world): the multipliers on the base game's
-     * health and hits, before a rarity's or a variant's step. The spawn's one strength input besides those two.
+     * health and hits, before a rarity's or a variant's step. The land's match ({@code match/LandMatches}) multiplies on top.
      */
     @Nonnull
     Pace pace();

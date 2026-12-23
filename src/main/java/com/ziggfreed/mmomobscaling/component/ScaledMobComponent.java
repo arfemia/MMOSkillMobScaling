@@ -12,6 +12,7 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
+import com.ziggfreed.mmomobscaling.scaling.LandMatch;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
@@ -111,7 +112,7 @@ public final class ScaledMobComponent implements Component<EntityStore> {
 
     @Nonnull
     private static MobScaleResult unscaled() {
-        return MobStrength.of(Pace.BASE_GAME, null, null, List.of(), MobScaleResult.SCOPE_HOSTILE);
+        return MobStrength.of(Pace.BASE_GAME, null, null, LandMatch.NONE, List.of(), MobScaleResult.SCOPE_HOSTILE);
     }
 
     @Nonnull

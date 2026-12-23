@@ -32,6 +32,7 @@ import com.ziggfreed.mmomobscaling.asset.VariantAsset;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
+import com.ziggfreed.mmomobscaling.scaling.LandMatch;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
@@ -120,7 +121,8 @@ class PerfWorldHarness {
         Rarity rarity = RarityRoster.strongerOf(rolled, forced);
         Variant variant = variantRoster.pick(rarity != null ? rarity.id() : "", 1.0, rng, variantEligible);
         List<Affix> picked = affixRoster.pick(rarity, variant, 0, a -> true, rng);
-        MobScaleResult result = MobStrength.of(PACE, rarity, variant, picked, MobScaleResult.SCOPE_HOSTILE);
+        MobScaleResult result = MobStrength.of(PACE, rarity, variant, LandMatch.NONE, picked,
+                MobScaleResult.SCOPE_HOSTILE);
         Message name = (rarity != null || variant != null) ? MobScalingRollSystem.decoratedName(base, rarity, variant)
                 : base;
         return 1L + picked.size() + (long) result.hpMult() + (name == base ? 0 : 1);

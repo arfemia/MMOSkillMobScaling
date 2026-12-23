@@ -18,7 +18,8 @@ import com.ziggfreed.mmomobscaling.caster.CasterRoster;
  * the base fold sees it, and {@link #resolve} keys its argument the same way.
  *
  * <p>The PACK layer is the jar's own files plus every pack's, folded LAZILY by the {@code LoadedAssetsEvent}
- * listener in {@code MobScalingAssetRegistrar} AFTER plugin {@code setup()}; the OWNER layer is
+ * listener in {@code MobScalingAssetRegistrar} AFTER plugin {@code setup()}, without those whose {@code Requires} names
+ * a mod this server lacks (what was refused is kept, {@link #packModGateRefused()}); the OWNER layer is
  * {@link CasterOwnerLayer}'s {@code mods/MmoMobScaling/casters/} folder, refolded right after it. Read
  * (via {@code roster/Rosters.casterRosters()}) at spawn time.
  */
@@ -38,7 +39,11 @@ public final class CasterRosterConfig extends AbstractKeyedAssetConfig<CasterRos
      */
     @Nonnull private volatile Map<String, CasterRoster> packLayer = Map.of();
 
+    /** The store's mod-gate label, which its drop lines carry. */
+    public static final String MOD_GATE_STORE = "CasterRosters";
+
     private CasterRosterConfig() {
+        super(MOD_GATE_STORE);
     }
 
     @Override

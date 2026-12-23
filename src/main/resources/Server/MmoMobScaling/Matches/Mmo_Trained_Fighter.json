@@ -1,0 +1,18 @@
+{
+  "$Comment": "MMO Skill Tree's talents make a fighter hit harder and last longer, so with this file the monsters of the harder lands get more health and hit harder to answer it. It needs MMO Skill Tree: Requires says so, and on a server without that mod this file is not there at all. The land decides, never the player: everyone meets the same monster in a land, whatever their level. No figure is written here, because they are worked out from the loaded talent trees when the server boots and again whenever a tree changes, and the server log prints them (Trained-fighter match). Health: every weapon's talent track whose points grant AnswerStat counts, with Crit its critical hits too, and the middle track sets the figure; Share is how much of it a monster's health answers. Hits: the same for a monster's hits, from the talents that grant AnswerStat (more health for the fighter), and a hit whose damage cause is in ResistCauses answers the talents' resistance to that cause as well; Share is how much of both. Shares run from 0, which answers nothing, to 1, which answers all of it. Lands is the part of the finished figures each land takes, by the land's file name under Lands/ beside this folder: 0 leaves its monsters as they are and 1 gives them all of it. A land left out of Lands takes no match, and neither does a place in no land; a dungeon takes the land its world file names (Worlds/*.json), on top of its own Pace. Companions false keeps this off the bosses of hand-made fights that let Mob Scaling scale them, and off nothing else. To tune it, write only what you change in mods/MmoMobScaling/matches.json under this file's name, for example { \"Mmo_Trained_Fighter\": { \"Health\": { \"Share\": 0.6 }, \"Lands\": { \"Howling_Sands\": 0.2 } } }, or { \"Mmo_Trained_Fighter\": { \"Enabled\": false } } to switch it off. The figures are for a fighter with every talent point the trees ship with: if your server lowers a track's Cap, lower the shares here too, or switch this off.",
+  "Requires": {
+    "Factors": [
+      { "Factor": "hytale:mod_installed", "Param": "Ziggfreed:MMOSkillTree", "Min": 1 }
+    ]
+  },
+  "Enabled": true,
+  "Companions": true,
+  "Health": { "AnswerStat": "DamageBonus", "Crit": true, "Share": 0.9 },
+  "Hits": { "AnswerStat": "Health", "Share": 0.5, "ResistCauses": ["Physical", "Projectile"] },
+  "Lands": {
+    "Emerald_Wilds": 0.0,
+    "Howling_Sands": 0.33,
+    "Whisperfrost_Frontiers": 0.67,
+    "Devastated_Lands": 1.0
+  }
+}

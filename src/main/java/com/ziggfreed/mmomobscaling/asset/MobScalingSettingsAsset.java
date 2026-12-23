@@ -80,7 +80,8 @@ public final class MobScalingSettingsAsset
             .append(new KeyedCodec<>("Pace", Pace.CODEC, false),
                     (a, v) -> a.pace = v, a -> a.pace)
             .documentation("How strong every monster is, as a multiple of the base game's: its health and its hits."
-                    + " A rarity's and a variant's Step multiply on top.")
+                    + " A rarity's and a variant's Step multiply on top, and so does a loaded match file's share for"
+                    + " the land.")
             .add()
             // Whether any mob rolls special at all; a world file has its own switch.
             .append(new KeyedCodec<>("Specials", Codec.BOOLEAN, false),

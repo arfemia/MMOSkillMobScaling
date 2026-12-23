@@ -38,8 +38,8 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
  *   <li>{@code Pace} - REUSES the settings {@link Pace} codec: how strong every mob of this world is, in place of
  *       the server's own numbers.</li>
  *   <li>{@code Land} - the land this world counts as, for a world the game gives none (an instance) or to
- *       replace its zone's own; blank reads as unset. It decides which special monsters roll, never the place's
- *       name on the zone card.</li>
+ *       replace its zone's own; blank reads as unset. It decides which special monsters roll and which share of a
+ *       loaded match file its monsters take ({@code Matches/*.json}), never the place's name on the zone card.</li>
  *   <li>{@code Specials} - whether special monsters roll here at all, over the settings' own switch.</li>
  *   <li>{@code SpecialChance} / {@code Tiers} - this world's own table, each winning over its land's
  *       ({@code Lands/*.json} has the same two leaves). {@code Tiers} replaces a {@code Parent}'s whole, as
@@ -83,7 +83,9 @@ public final class WorldSettings {
             .documentation("The land this world counts as when its special monsters roll, by the game's own name for"
                     + " it (Emerald_Wilds, Howling_Sands, Whisperfrost_Frontiers, Devastated_Lands, Oceans) or a land"
                     + " file a pack ships. Left out, a place has its own land, and a world the game gives none has"
-                    + " the first land's special monsters.")
+                    + " the first land's special monsters. Where a match file is loaded (the shipped one needs MMO"
+                    + " Skill Tree), the land named here also raises these monsters' health and hits, on top of"
+                    + " Pace.")
             .add()
             .append(new KeyedCodec<>("Specials", Codec.BOOLEAN, false),
                     (w, v) -> w.specials = v, w -> w.specials)

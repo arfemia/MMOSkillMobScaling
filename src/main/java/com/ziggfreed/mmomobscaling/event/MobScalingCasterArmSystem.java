@@ -91,7 +91,7 @@ public final class MobScalingCasterArmSystem extends RefSystem<EntityStore> {
      * Arm the live entity's caster kit from {@code result}: the roster matched by role, each entry
      * gated on the frozen result, native chains armed on the spot and abilities scheduled. The body
      * behind {@link #onEntityAdded}, and the call {@code MobScalingRollSystem} makes directly when it
-     * stamps a roll onto a LIVE entity one tick after spawn (a component added to a live entity moves
+     * stamps a roll onto a LIVE entity on a tick after its spawn (a component added to a live entity moves
      * it between archetype chunks without re-adding it, so no {@code RefSystem} sees that stamp).
      */
     public static void arm(@Nonnull Ref<EntityStore> ref, @Nonnull MobScaleResult result,

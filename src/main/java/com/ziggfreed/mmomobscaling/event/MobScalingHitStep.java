@@ -16,6 +16,7 @@ import com.hypixel.hytale.component.dependency.Order;
 import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.server.core.modules.entity.damage.Damage;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageEventSystem;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageModule;
 import com.hypixel.hytale.server.core.modules.entity.damage.DamageSystems;
@@ -26,12 +27,17 @@ import com.ziggfreed.common.stats.damage.SentOnHits;
 import com.ziggfreed.common.stats.damage.TypedDamageBonusSystem;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
+import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 
 /**
  * How hard a scaled mob hits: a {@link DamageEventSystem} in {@code DamageModule.getFilterDamageGroup()} that
- * multiplies every hit a scaled ATTACKER deals by the {@code outDmgMult} frozen on its {@link ScaledMobComponent}.
+ * multiplies every hit a scaled ATTACKER deals by what is frozen on its {@link ScaledMobComponent}: its hit factor
+ * times its land's match for the hit's own damage cause ({@link MobStrength#hitFor}).
  * Every damage cause with an entity behind it counts, a pack's own type included. It reads the attacker alone:
  * nothing here changes a hit a scaled mob takes, so what its health bar shows is what there is to get through.
+ *
+ * <p><b>The cause is the exact one the hit carries,</b> never a parent of it: a Slashing hit does not take a match's
+ * Physical figure. A cause the match does not name, or one that cannot be read, takes the match for every other hit.
  *
  * <p><b>One multiplier over the whole hit.</b> The hit arrives with the engine's outgoing-damage effects already in
  * it (a weaken on the mob, a rally), so their percents multiply with this factor, and a weaken takes its full stated
@@ -121,7 +127,7 @@ public final class MobScalingHitStep extends DamageEventSystem {
             if (scaled == null) {
                 return; // the attacker is not a scaled mob
             }
-            float factor = scaled.result().outDmgMult();
+            float factor = (float) MobStrength.hitFor(scaled.result(), causeId(damage));
             if (factor == 1f || Nearby.same(attacker, chunk.getReferenceTo(index))) {
                 return;
             }
@@ -133,6 +139,17 @@ public final class MobScalingHitStep extends DamageEventSystem {
             if (WARNED.compareAndSet(false, true)) {
                 safeWarn("scaling a mob's hit failed, so it landed as it was (said once): " + t);
             }
+        }
+    }
+
+    /** The exact damage cause of the hit, never a parent of it; null when it cannot be read. */
+    @Nullable
+    private static String causeId(@Nonnull Damage damage) {
+        try {
+            DamageCause cause = DamageCause.getAssetMap().getAsset(damage.getDamageCauseIndex());
+            return cause == null ? null : cause.getId();
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 
