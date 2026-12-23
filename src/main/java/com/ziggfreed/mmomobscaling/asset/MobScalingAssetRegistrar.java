@@ -17,9 +17,12 @@ import com.hypixel.hytale.server.core.asset.type.item.config.ItemDropList;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.npc.NPCPlugin;
+import com.ziggfreed.common.asset.AssetMergeAdapter;
 import com.ziggfreed.common.asset.AssetStoreRegistrar;
+import com.ziggfreed.common.asset.ModGateFold;
 import com.ziggfreed.common.loot.LootableConfig;
 import com.ziggfreed.common.loot.reward.RewardKinds;
+import com.ziggfreed.common.progress.gate.GateSpec;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
 import com.ziggfreed.mmomobscaling.config.AffixAssetConfig;
@@ -29,6 +32,8 @@ import com.ziggfreed.mmomobscaling.config.CasterOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterRosterConfig;
 import com.ziggfreed.mmomobscaling.config.LandConfig;
 import com.ziggfreed.mmomobscaling.config.LandOwnerLayer;
+import com.ziggfreed.mmomobscaling.config.MatchConfig;
+import com.ziggfreed.mmomobscaling.config.MatchOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.RarityOwnerLayer;
@@ -68,6 +73,8 @@ public final class MobScalingAssetRegistrar {
     private static final String VARIANTS_PATH = "MmoMobScaling/Variants";
     /** Keyed land store ({@code Server/MmoMobScaling/Lands/*.json}). */
     private static final String LANDS_PATH = "MmoMobScaling/Lands";
+    /** Keyed match store ({@code Server/MmoMobScaling/Matches/*.json}). */
+    private static final String MATCHES_PATH = "MmoMobScaling/Matches";
     /** Keyed per-world settings store ({@code Server/MmoMobScaling/Worlds/*.json}, raw Parent-able bodies). */
     private static final String WORLDS_PATH = "MmoMobScaling/Worlds";
     /** Keyed NPC caster-roster store ({@code Server/MmoMobScaling/CasterRosters/*.json}). */
@@ -134,6 +141,18 @@ public final class MobScalingAssetRegistrar {
         plugin.getEventRegistry().register(LoadedAssetsEvent.class, LandAsset.class,
                 MobScalingAssetRegistrar::onLandsLoaded);
 
+        // Matches (keyed multi-asset store, gated on each file's Requires; folded into MatchConfig on load, and
+        // worked out against the talent trees by LandMatches).
+        AssetStoreRegistrar.registerStore(
+                MatchAsset.class,
+                new DefaultAssetMap<String, MatchAsset>(),
+                MATCHES_PATH,
+                MatchAsset::getId,
+                MatchAsset.CODEC,
+                null);
+        plugin.getEventRegistry().register(LoadedAssetsEvent.class, MatchAsset.class,
+                MobScalingAssetRegistrar::onMatchesLoaded);
+
         // Per-world settings (keyed raw-Payload store, 1.0.2; Parent chains + the owner-dir layer are
         // resolved mod-side in WorldSettingsConfig, so the store just delivers raw bodies).
         AssetStoreRegistrar.registerStore(
@@ -161,7 +180,8 @@ public final class MobScalingAssetRegistrar {
 
     /**
      * Fold the loaded caster-roster assets (same all-entries fold as rarities, the jar's own files
-     * included) into {@link CasterRosterConfig}'s pack layer, refold the OWNER layer over it
+     * included, but for a file whose {@code Requires} names a mod this server lacks) into
+     * {@link CasterRosterConfig}'s pack layer, refold the OWNER layer over it
      * ({@link CasterOwnerLayer}: a partial {@code mods/MmoMobScaling/casters/<id>.json} inherits the
      * shipped roster's leaves, so it can only resolve once these have landed), rebuild
      * {@link Rosters#casterRosters()}, and run the roster-shape content checks over the FOLDED set, owner
@@ -171,15 +191,12 @@ public final class MobScalingAssetRegistrar {
      */
     static void onCasterRostersLoaded(
             LoadedAssetsEvent<String, CasterRosterAsset, DefaultAssetMap<String, CasterRosterAsset>> event) {
+        ModGateFold<CasterRosterAsset> kept = AssetMergeAdapter.gate(CasterRosterConfig.MOD_GATE_STORE,
+                event.getAssetMap(), roster -> GateSpec.missingMod(roster.requires()));
         Map<String, CasterRoster> layer = new LinkedHashMap<>();
-        for (Map.Entry<String, CasterRosterAsset> entry : event.getAssetMap().getAssetMap().entrySet()) {
-            CasterRosterAsset asset = entry.getValue();
-            if (asset != null) {
-                layer.put(entry.getKey(), asset.toDomain());
-            }
-        }
+        kept.layer().forEach((id, asset) -> layer.put(id, asset.toDomain()));
         CasterRosterConfig config = CasterRosterConfig.getInstance();
-        config.mergePackLayer(layer);
+        config.mergePackLayer(new ModGateFold<>(kept.store(), layer, kept.refused()));
         CasterOwnerLayer.getInstance().refold();
         Rosters.rebuild();
         int folded = config.all().size();
@@ -327,6 +344,21 @@ public final class MobScalingAssetRegistrar {
     }
 
     /**
+     * Fold the loaded match files into {@link MatchConfig}'s pack layer, without those whose {@code Requires} names a
+     * mod this server lacks, and read the owner's {@code mods/MmoMobScaling/matches.json} over them
+     * ({@link MatchOwnerLayer}). The value checks run over the folded set, owner entries included. The factors are
+     * worked out later, once the talent trees have loaded too ({@code match/LandMatches}).
+     */
+    static void onMatchesLoaded(
+            LoadedAssetsEvent<String, MatchAsset, DefaultAssetMap<String, MatchAsset>> event) {
+        ModGateFold<MatchAsset> kept = AssetMergeAdapter.gate(MatchConfig.MOD_GATE_STORE, event.getAssetMap(),
+                match -> GateSpec.missingMod(match.requires()));
+        MatchOwnerLayer.mergePackLayer(kept);
+        logApplied("matches", kept.layer().size());
+        warnFindings(ScalingContentValidator.validateMatches(MatchOwnerLayer.layers()));
+    }
+
+    /**
      * The ONE boot-time content audit, run from a {@code BootEvent} listener registered OUTSIDE the mod's
      * zero-cost gate (see {@code MobScalingPlugin.setup}). Two sweeps that both need EVERY asset store
      * loaded, which is exactly what {@code BootEvent} guarantees and the per-store {@code LoadedAssetsEvent}
@@ -338,8 +370,8 @@ public final class MobScalingAssetRegistrar {
      *   <li>{@link ScalingContentValidator} reference EXISTENCE - names every dangling
      *       {@code AuraEffectId} / affix {@code EffectId} / {@code Loot} table or drop list /
      *       {@code Families} group + role / caster {@code NativeChain}, at boot, instead of at whatever
-     *       future spawn first happens to touch it - and every rarity tier, share and world {@code Land} that
-     *       names something no file writes.</li>
+     *       future spawn first happens to touch it - and every rarity tier, share, world {@code Land} and match
+     *       {@code Lands} entry that names something no file writes.</li>
      * </ul>
      *
      * <p>Findings are WARNINGS only - a dangling reference degrades (the content still rolls, it just
@@ -384,6 +416,8 @@ public final class MobScalingAssetRegistrar {
             warnFindings(ScalingContentValidator.validateLandReferences(
                     RarityConfig.getInstance().all().values(), LandConfig.getInstance(),
                     WorldSettingsConfig.getInstance()));
+            warnFindings(ScalingContentValidator.validateMatchReferences(MatchOwnerLayer.layers(),
+                    LandConfig.getInstance()));
         } catch (Throwable t) {
             warnFindings(List.of("reference audit skipped: " + t));
         }

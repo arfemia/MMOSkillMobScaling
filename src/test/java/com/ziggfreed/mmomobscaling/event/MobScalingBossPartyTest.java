@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
+import com.ziggfreed.mmomobscaling.scaling.LandMatch;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.scaling.Pace;
@@ -22,7 +23,7 @@ class MobScalingBossPartyTest {
     void aPlayerJoinsOnceTheShareOnlyRisesACloneKeepsBothAndTheBossKeepsItsHealthFraction() {
         // A product of exactly 1.0: no modifier stands until the second player joins, and the first write fills the bar.
         ScaledMobComponent boss = new ScaledMobComponent(
-                MobStrength.of(Pace.BASE_GAME, null, null, List.of(), MobScaleResult.SCOPE_BOSS));
+                MobStrength.of(Pace.BASE_GAME, null, null, LandMatch.NONE, List.of(), MobScaleResult.SCOPE_BOSS));
         PartyRule rule = new PartyRule(true, 0.5, 3);
         UUID first = new UUID(0, 1);
         UUID second = new UUID(0, 2);

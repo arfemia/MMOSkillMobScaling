@@ -91,7 +91,7 @@ public final class MobScalingEffectApplySystem extends RefSystem<EntityStore> {
      * Reconcile the live entity's {@code Mmoscaling_*} effects to {@code result}: the sweep of any
      * stale infinite one, then the apply of each desired one. The body behind {@link #onEntityAdded},
      * and the call {@code MobScalingRollSystem} makes directly when it stamps a roll onto a LIVE
-     * entity one tick after spawn (a component added to a live entity moves it between archetype
+     * entity on a tick after its spawn (a component added to a live entity moves it between archetype
      * chunks without re-adding it, so no {@code RefSystem} sees that stamp). Takes either a
      * {@code CommandBuffer} (inside a system) or the {@code Store} (an encounter's boss, scaled on a world task).
      */

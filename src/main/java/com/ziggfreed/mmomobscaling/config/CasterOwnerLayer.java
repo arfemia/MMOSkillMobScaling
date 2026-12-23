@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,7 +28,9 @@ import com.hypixel.hytale.codec.ExtraInfo;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.ziggfreed.common.asset.OwnerLayerReader;
+import com.ziggfreed.common.factor.ModGates;
 import com.ziggfreed.common.owner.OwnerFileBinding;
+import com.ziggfreed.common.progress.gate.GateSpec;
 import com.ziggfreed.mmomobscaling.asset.CasterRosterAsset;
 import com.ziggfreed.mmomobscaling.caster.CasterEntry;
 import com.ziggfreed.mmomobscaling.caster.CasterRoster;
@@ -65,9 +68,10 @@ public final class CasterOwnerLayer {
             One file per roster. The filename (without .json) is the roster id, and the body uses the
             same keys as the shipped rosters under Server/MmoMobScaling/CasterRosters/.
 
-            The mod ships one example, Demo_Boss_Caster, switched off. With it on, the Ember Dragon
-            casts Fireball and an ice ball and dodges now and then. To switch it on, save this as
-            demo_boss_caster.json in this folder:
+            The mod ships one example, Demo_Boss_Caster, switched off. It needs MMO Skill Tree: on a
+            server without that mod the example is not there, and a file named after it does
+            nothing. With it on, the Ember Dragon casts Fireball and an ice ball and dodges now and
+            then. To switch it on, save this as demo_boss_caster.json in this folder:
 
               {
                 "Enabled": true
@@ -144,38 +148,61 @@ public final class CasterOwnerLayer {
      * ({@link CasterRosterConfig#packRoster}), and publish the result as the owner layer. With no owner
      * dir the layer is published EMPTY, so a dropped dir folds back to the shipped rosters. The caller
      * rebuilds {@code roster/Rosters} after it.
+     *
+     * <p>An entry over a shipped roster the mod gate refused goes with that roster, whatever it writes, and one whose
+     * own {@code Requires} names a missing mod takes its roster out; each is counted in the store's owner drop line.
      */
     public synchronized void refold() {
-        Path dir = this.ownerDir;
-        Map<String, JsonObject> bodies = dir == null ? Map.of() : OwnerFiles.scanJsonBodies(dir, CasterOwnerLayer::warn);
         CasterRosterConfig config = CasterRosterConfig.getInstance();
+        Map<String, String> refused = new HashMap<>();
+        config.packModGateRefused().forEach((id, mod) -> refused.put(OwnerFiles.idKey(id), mod));
+        Map<String, String> gatedOut = new LinkedHashMap<>();
+        List<String> dropped = new ArrayList<>();
         Map<String, CasterRoster> layer = new LinkedHashMap<>();
-        Set<String> ids = new LinkedHashSet<>();
-        for (Map.Entry<String, JsonObject> e : bodies.entrySet()) {
-            CasterRoster roster = overlay(e.getKey(), e.getValue(), config.packRoster(e.getKey()));
-            if (roster != null) {
-                layer.put(e.getKey(), roster);
-                ids.add(e.getKey());
+        for (Map.Entry<String, JsonObject> e : ownerEntries()) {
+            String key = e.getKey();
+            if (refused.containsKey(key)) {
+                dropped.add(refused.get(key));
+                continue;
             }
+            CasterRosterAsset asset = decode(key, e.getValue());
+            String missing = asset == null ? null : GateSpec.missingMod(asset.requires());
+            if (missing != null) {
+                refused.put(key, missing);
+                gatedOut.put(key, missing);
+                dropped.add(missing);
+                layer.remove(key);
+                continue;
+            }
+            CasterRoster below = layer.containsKey(key) ? layer.get(key) : config.packRoster(key);
+            CasterRoster roster = asset == null ? null : overlay(key, asset, below);
+            if (roster != null) {
+                layer.put(key, roster);
+            }
+        }
+        this.ownerIds = Collections.unmodifiableSet(new LinkedHashSet<>(layer.keySet()));
+        config.mergeOwnerLayer(layer, gatedOut);
+        ModGates.reportOwnerOverrides(CasterRosterConfig.MOD_GATE_STORE, dropped);
+    }
+
+    /** Every owner entry by id key, in the order they are laid: the folder's files, then the owner form's file. */
+    @Nonnull
+    private List<Map.Entry<String, JsonObject>> ownerEntries() {
+        Path dir = this.ownerDir;
+        List<Map.Entry<String, JsonObject>> entries = new ArrayList<>();
+        if (dir != null) {
+            entries.addAll(OwnerFiles.scanJsonBodies(dir, CasterOwnerLayer::warn).entrySet());
         }
         Path formFile = formFile();
         JsonObject formRoot = formFile == null ? null : OwnerLayerReader.readEntries("mobscaling", formFile);
         if (formRoot != null) {
             for (Map.Entry<String, JsonElement> e : formRoot.entrySet()) {
-                if (e.getKey().startsWith("$") || !e.getValue().isJsonObject()) {
-                    continue;
-                }
-                String key = OwnerFiles.idKey(e.getKey());
-                CasterRoster below = layer.containsKey(key) ? layer.get(key) : config.packRoster(key);
-                CasterRoster roster = overlay(key, e.getValue().getAsJsonObject(), below);
-                if (roster != null) {
-                    layer.put(key, roster);
-                    ids.add(key);
+                if (!e.getKey().startsWith("$") && e.getValue().isJsonObject()) {
+                    entries.add(Map.entry(OwnerFiles.idKey(e.getKey()), e.getValue().getAsJsonObject()));
                 }
             }
         }
-        this.ownerIds = Collections.unmodifiableSet(ids);
-        config.mergeOwnerLayer(layer);
+        return entries;
     }
 
     /** The owner form's file, {@code casters.json} beside the roster folder; null with no owner dir (tests). */
@@ -381,16 +408,12 @@ public final class CasterOwnerLayer {
     }
 
     /**
-     * One owner body decoded through the ONE schema authority ({@code CasterRosterAsset.CODEC}) and
-     * overlaid per leaf on {@code base}, the same-id shipped roster (null when nothing ships under this
-     * id). A body with no {@code Role} and nothing to inherit one from is a warning + skip.
+     * One decoded owner body overlaid per leaf on {@code base}, the same-id shipped roster (null when nothing ships
+     * under this id). A body with no {@code Role} and nothing to inherit one from is a warning + skip.
      */
     @Nullable
-    static CasterRoster overlay(@Nonnull String id, @Nonnull JsonObject body, @Nullable CasterRoster base) {
-        CasterRosterAsset asset = decode(id, body);
-        if (asset == null) {
-            return null;
-        }
+    private static CasterRoster overlay(@Nonnull String id, @Nonnull CasterRosterAsset asset,
+            @Nullable CasterRoster base) {
         if (base == null && !asset.authorsRole()) {
             warn("caster roster '" + id + "' skipped: no shipped roster of that id to inherit from, so the"
                     + " file must carry its own Role (and its Abilities)");
@@ -399,7 +422,10 @@ public final class CasterOwnerLayer {
         return asset.overlayOn(id, base);
     }
 
-    /** One owner body through {@code CasterRosterAsset.CODEC}; {@code null} + a warning when it does not decode. */
+    /**
+     * One owner body through the ONE schema authority ({@code CasterRosterAsset.CODEC}); {@code null} + a warning when
+     * it does not decode.
+     */
     @Nullable
     private static CasterRosterAsset decode(@Nonnull String id, @Nonnull JsonObject body) {
         try {

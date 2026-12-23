@@ -9,14 +9,15 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 
 /**
- * The ONE-TICK marker between a mob passing the spawn hook's gates and its rarity roll. The spawn
+ * The marker between a mob passing the spawn hook's gates and its rarity roll. The spawn
  * hook runs before the entity has a {@code Ref}, and two reads the roll depends on are only there
  * once it does: the engine attaches a spawned NPC's {@code SpawnMarkerReference} in a post-spawn
  * step that runs AFTER the store's add, and the encounter framework indexes a bound boss on its own
- * tick. So the hook stamps this on the holder and {@code MobScalingRollSystem} finds it on the first
- * tick, with a valid {@code Ref} in hand, rolls (or skips) and removes it. A TRANSIENT component
- * (registered with a {@code Supplier}, no codec): it never lives longer than one tick and never
- * reaches a chunk save.
+ * tick. So the hook stamps this on the holder and {@code MobScalingRollSystem} finds it on a tick, with a valid
+ * {@code Ref} in hand, rolls (or skips) and removes it: on the first tick, or, for a mob met while a match file is
+ * loaded and not yet worked out ({@code match/LandMatches.waiting}), on the first one after that. A TRANSIENT component
+ * (registered with a {@code Supplier}, no codec): it never reaches a chunk save, and a mob saved while it waits is
+ * stamped again when it loads.
  *
  * <p>Carries the classification the hook already decided, so the tick does not repeat it.
  */

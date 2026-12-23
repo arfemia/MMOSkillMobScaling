@@ -107,7 +107,8 @@ public final class WorldSettingsConfig {
               - "Land" names the land these worlds count as, such as "Howling_Sands", so their special
                 mobs are that land's. Left out, each spot is in the land the world itself has there, and
                 a dungeon or instance world, which has none, reads as "Emerald_Wilds". The lands and
-                their numbers are the files in ../lands/.
+                their numbers are the files in ../lands/. With MMO Skill Tree the land you name also
+                raises these mobs' health and hits, on top of "Pace"; ../matches.json tunes that.
               - "SpecialChance" is the share of these worlds' mobs that are special, 0 to 1, and "Tiers"
                 is how the special ones split between the rarity tiers: at 60 and 40, six in ten are
                 the first and four in ten the second, and a tier you leave out never rolls. Each wins

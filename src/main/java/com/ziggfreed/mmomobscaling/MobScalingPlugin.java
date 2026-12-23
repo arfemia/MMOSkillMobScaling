@@ -6,13 +6,16 @@ import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.event.EventPriority;
 import com.hypixel.hytale.logger.HytaleLogger;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.event.events.BootEvent;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.core.plugin.JavaPluginInit;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.mmomobscaling.asset.MobScalingAssetRegistrar;
 import com.ziggfreed.mmomobscaling.command.MobScalingCommand;
+import com.ziggfreed.common.asset.AbstractKeyedAssetConfig;
 import com.ziggfreed.common.cast.WorldEvictors;
 import com.ziggfreed.common.encounter.event.EncounterEngagedEvent;
 import com.ziggfreed.common.encounter.event.EncounterResetEvent;
@@ -41,6 +44,7 @@ import com.ziggfreed.mmomobscaling.event.MobScalingRarityAttribution;
 import com.ziggfreed.mmomobscaling.event.MobScalingRollSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingSpawnHook;
 import com.ziggfreed.mmomobscaling.factor.MobScalingFactors;
+import com.ziggfreed.mmomobscaling.match.LandMatches;
 import com.ziggfreed.mmomobscaling.pages.MobScalingOwnerMenu;
 import com.ziggfreed.mmomobscaling.world.LandResolver;
 
@@ -55,7 +59,7 @@ import com.ziggfreed.mmomobscaling.world.LandResolver;
  * config is disabled, NO systems are registered, so the mod carries no per-tick cost at all.
  * When enabled it registers the scaling systems - the spawn-lock {@code MobScalingSpawnHook}
  * (the gates and the classification at the pre-add holder; {@code MobScalingHealthHold} goes ahead of it and
- * clears a negative health amount before the engine writes the role's maximum) with its roll one tick later,
+ * clears a negative health amount before the engine writes the role's maximum) with its roll on a later tick,
  * {@code MobScalingRollSystem} (rarity/affixes + the HP reconcile on the live ref, skipping a
  * scripted spawn and an encounter's bound boss), the effect-reconcile {@code MobScalingEffectApplySystem}
  * (applies + sweeps the native aura / affix effects), the
@@ -110,7 +114,7 @@ public class MobScalingPlugin extends JavaPlugin {
         return casterKitComponentType;
     }
 
-    /** The one-tick roll marker's component type; {@code null} until {@code setup()} registers it (mod enabled). */
+    /** The pending-roll marker's component type; {@code null} until {@code setup()} registers it (mod enabled). */
     public ComponentType<EntityStore, PendingRollComponent> getPendingRollComponentType() {
         return pendingRollComponentType;
     }
@@ -186,8 +190,17 @@ public class MobScalingPlugin extends JavaPlugin {
         // assets, pack-overridable). Only when enabled, so a disabled mod registers literally nothing.
         MobScalingAssetRegistrar.registerAll(this);
 
-        // Scaling systems: the spawn-lock (HolderSystem, the gates at the pre-add holder) + its roll one
-        // tick later (EntityTickingSystem over the pending marker, where the ref is valid and a scripted
+        // What each land's monsters gain to answer the talent trees (Server/MmoMobScaling/Matches): worked out by the
+        // boot's last listener, once every tree is folded, and again after any keyed store is replaced. A plugin loaded
+        // into a running server hears no BootEvent, so it asks for its first table here.
+        AbstractKeyedAssetConfig.onAnyStoreReplaced(LandMatches::refresh);
+        getEventRegistry().register(EventPriority.LAST, BootEvent.class, event -> LandMatches.onBoot());
+        if (HytaleServer.get().isBooted()) {
+            LandMatches.onLateStart();
+        }
+
+        // Scaling systems: the spawn-lock (HolderSystem, the gates at the pre-add holder) + its roll on a
+        // later tick (EntityTickingSystem over the pending marker, where the ref is valid and a scripted
         // spawn or an encounter's bound boss can be recognised and left alone) + effect reconcile
         // (RefSystem) + the hit step + the on-hit behavioral reactions (inspect group, after
         // ApplyDamage) + the death bonus loot (native ItemDropList pulls inside the corpse window). The
@@ -268,7 +281,7 @@ public class MobScalingPlugin extends JavaPlugin {
         MobScalingFactors.logContributed();
 
         // A fight whose binding row lets a companion scale its boss (Scale.Companion) gets him scaled by the
-        // server's own pace, once per fight at the engage, forgotten at the reset. The library fires both
+        // server's own pace and the match of his land, once per fight at the engage, forgotten at the reset. The library fires both
         // events and scales nothing itself, so this is all this mod adds. Inside the enabled branch and guarded
         // the same way: a jar without the events leaves every encounter boss as the roll's skips leave him.
         try {
@@ -284,6 +297,7 @@ public class MobScalingPlugin extends JavaPlugin {
 
     @Override
     protected void shutdown() {
+        LandMatches.onShutdown();
         safeInfo("MMO Mob Scaling shutdown complete.");
     }
 

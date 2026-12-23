@@ -38,7 +38,7 @@ import com.ziggfreed.mmomobscaling.MobScalingPlugin;
  *
  * <p>Raising a maximum leaves the current health where it is, so nothing has to be remembered or put back. The key
  * stays on the stat, so the next write of the real amount ({@link MobScalingSpawnHook} in the same add, or
- * {@link MobScalingRollSystem} on the mob's first tick) replaces it and never fills the mob as a first apply would.
+ * {@link MobScalingRollSystem} at the mob's roll) replaces it and never fills the mob as a first apply would.
  * Until the roll writes it, such a mob loaded from disk has its role's own maximum.
  *
  * <p>A positive amount cannot take a maximum to nothing and is left alone, and so is a multiplying modifier an older

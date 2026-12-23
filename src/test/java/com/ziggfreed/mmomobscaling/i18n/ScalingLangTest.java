@@ -23,7 +23,7 @@ import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.Step;
 
 /**
- * Enforces the two lang invariants for this mod's {@code mmomobscaling.lang}: affix {@code .desc} values are
+ * Enforces the two lang invariants for this mod's {@code mmomobscaling.lang} and {@code mmomobscaling.mmo.lang}: affix {@code .desc} values are
  * QUALITATIVE (no digits - magnitudes live in the EntityEffect assets) and there are no em-dashes; and that
  * each translated key keeps en-US's placeholders and has a value. Also covers {@link MobScalingTextUtil}'s
  * explicit-else-convention key resolution (the C-loc1 fix).
@@ -116,11 +116,24 @@ class ScalingLangTest {
         return loadLang("en-US");
     }
 
+    /**
+     * Every key of {@code locale}'s two files, the second one's under the {@code mmo.} its file name gives them. A
+     * locale the lang wave has not reached yet may lack the second file; en-US never does.
+     */
     private static Map<String, String> loadLang(String locale) throws Exception {
         Map<String, String> out = new LinkedHashMap<>();
-        try (InputStream in = ScalingLangTest.class.getResourceAsStream(
-                "/Server/Languages/" + locale + "/mmomobscaling.lang")) {
-            assertNotNull(in, locale + " mmomobscaling.lang must be on the classpath");
+        readFile(locale, "mmomobscaling.lang", "", true, out);
+        readFile(locale, "mmomobscaling.mmo.lang", "mmo.", locale.equals("en-US"), out);
+        return out;
+    }
+
+    private static void readFile(String locale, String file, String prefix, boolean required, Map<String, String> out)
+            throws Exception {
+        try (InputStream in = ScalingLangTest.class.getResourceAsStream("/Server/Languages/" + locale + "/" + file)) {
+            if (in == null && !required) {
+                return;
+            }
+            assertNotNull(in, locale + " " + file + " must be on the classpath");
             for (String line : new String(in.readAllBytes(), StandardCharsets.UTF_8).split("\\R")) {
                 String s = line.strip();
                 if (s.isEmpty() || s.startsWith("#")) {
@@ -128,10 +141,9 @@ class ScalingLangTest {
                 }
                 int eq = s.indexOf('=');
                 if (eq > 0) {
-                    out.put(s.substring(0, eq).strip(), s.substring(eq + 1).strip());
+                    out.put(prefix + s.substring(0, eq).strip(), s.substring(eq + 1).strip());
                 }
             }
         }
-        return out;
     }
 }

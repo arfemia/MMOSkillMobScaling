@@ -29,6 +29,7 @@ import com.hypixel.hytale.codec.schema.SchemaContext;
 import com.hypixel.hytale.codec.schema.config.BooleanSchema;
 import com.hypixel.hytale.codec.schema.config.NumberSchema;
 import com.hypixel.hytale.codec.schema.config.ObjectSchema;
+import com.hypixel.hytale.codec.schema.config.Schema;
 import com.hypixel.hytale.codec.util.RawJsonReader;
 import com.ziggfreed.common.asset.OwnerLayerReader;
 import com.ziggfreed.common.loot.LootRef;
@@ -41,9 +42,11 @@ import com.ziggfreed.mmomobscaling.caster.CasterRosterMatcher;
 import com.ziggfreed.mmomobscaling.config.AffixAssetConfig;
 import com.ziggfreed.mmomobscaling.config.AffixConfig;
 import com.ziggfreed.mmomobscaling.config.CasterRosterConfig;
+import com.ziggfreed.mmomobscaling.config.MatchConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.ScalingContentValidator;
+import com.ziggfreed.mmomobscaling.match.MatchRule;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
@@ -70,6 +73,7 @@ class MobScalingAssetCodecTest {
         assertNotNull(AffixAsset.CODEC, "AffixAsset.CODEC static-init (PascalCase key guard)");
         assertNotNull(MobScalingSettingsAsset.CODEC, "MobScalingSettingsAsset.CODEC static-init");
         assertNotNull(LandAsset.CODEC, "LandAsset.CODEC static-init (PascalCase key guard)");
+        assertNotNull(MatchAsset.CODEC, "MatchAsset.CODEC static-init (PascalCase key guard)");
         assertNotNull(IconSpec.CODEC, "IconSpec.CODEC static-init (PascalCase key guard)");
         assertNotNull(WorldSettingsAsset.CODEC, "WorldSettingsAsset.CODEC static-init (raw Name+Payload)");
         // WorldSettings.CODEC is a plain BuilderCodec (the lowercase-key guard only fires for an
@@ -594,6 +598,53 @@ class MobScalingAssetCodecTest {
             assets.mergeOwnerLayer(Map.of());
             assets.mergePackLayer(Map.of());
         }
+    }
+
+    @Test
+    void aMatchFileDecodesAnOwnerChangesOneLeafOrLandAndAShareOutOfRangeIsHeldAndNamed(@TempDir Path ownerDir)
+            throws Exception {
+        // FIXTURE bodies, never the shipped numbers.
+        MatchAsset file = decodeJson("""
+                { "Requires": { "Factors": [ { "Factor": "hytale:mod_installed", "Param": "Fixture:Mod", "Min": 1 } ] },
+                  "Health": { "AnswerStat": "Swing", "Crit": true, "Share": 0.6 },
+                  "Hits": { "AnswerStat": "Body", "Share": 0.4, "ResistCauses": [ "Physical", " physical ", "Fire" ] },
+                  "Lands": { "Near": 0.25, "Far": 0.75 } }
+                """, MatchAsset.CODEC);
+        assertNotNull(file.requires(), "Requires");
+        MatchRule whole = file.toRule("Fixture");
+        assertEquals(new MatchRule("Fixture", true, "Swing", true, 0.6, "Body", 0.4, List.of("Physical", "Fire"),
+                Map.of("Near", 0.25, "Far", 0.75)), whole, "every leaf reaches the rule, an absent Companions true");
+        assertTrue(file.isEnabled(), "an absent Enabled is on");
+        MatchRule bare = decodeJson("{ \"Health\": { \"AnswerStat\": \"Swing\" } }", MatchAsset.CODEC).toRule("Bare");
+        assertEquals(new MatchRule("Bare", true, "Swing", false, 0.0, "", 0.0, List.of(), Map.of()), bare,
+                "an absent Share, side or land answers nothing");
+
+        MatchConfig config = MatchConfig.getInstance();
+        try {
+            config.mergePackLayer(Map.of("Fixture", file));
+            Path owner = ownerDir.resolve("matches.json");
+            Files.writeString(owner, "{ \"fixture\": { \"Companions\": false, \"Health\": { \"Share\": 7 },"
+                    + " \"Lands\": { \"Far\": -1, \"Other\": 0.5 } } }", StandardCharsets.UTF_8);
+            OwnerLayerReader.apply("test", owner, MatchAsset.class, MatchAsset.CODEC, config, "match");
+            MatchAsset after = config.resolve("Fixture");
+            assertEquals(new MatchRule("Fixture", false, "Swing", true, 1.0, "Body", 0.4, List.of("Physical", "Fire"),
+                    Map.of("Near", 0.25, "Far", 0.0, "Other", 0.5)), after.toRule("Fixture"),
+                    "the owner's leaves alone change, each share held to 0 through 1");
+            assertEquals(2, ScalingContentValidator.validateMatches(Map.of("match 'Fixture'", after)).size(),
+                    "Health.Share and Lands.Far are named");
+        } finally {
+            config.mergeOwnerLayer(Map.of());
+            config.mergePackLayer(Map.of());
+        }
+
+        Map<String, Schema> leaves = MatchAsset.CODEC.toSchema(new SchemaContext()).getProperties();
+        for (String on : List.of("Enabled", "Companions")) {
+            assertEquals(Boolean.TRUE, ((BooleanSchema) leaves.get(on)).getDefault(), on + " declares what it plays as");
+        }
+        assertEquals(Double.valueOf(0.0), ((NumberSchema) MatchAsset.Health.CODEC.toSchema(new SchemaContext())
+                .getProperties().get("Share")).getDefault(), "Health.Share");
+        assertEquals(Double.valueOf(0.0), ((NumberSchema) MatchAsset.Hits.CODEC.toSchema(new SchemaContext())
+                .getProperties().get("Share")).getDefault(), "Hits.Share");
     }
 
     @Test

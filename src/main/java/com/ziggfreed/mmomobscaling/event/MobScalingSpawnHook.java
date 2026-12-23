@@ -38,8 +38,8 @@ import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
  * {@code Ref}, so it decides only what a pre-add holder can answer: the mod and per-world kill
  * switches, the classification (excluded / hostile / ambient boss), and the residue cleanup for a
  * mob that must NOT be scaled on this load. A scalable mob gets a {@link PendingRollComponent}
- * stamped on the holder and nothing else; {@link MobScalingRollSystem} rolls it on the first tick,
- * with a valid ref, where the two skips a scripted spawn and an encounter-bound boss need are
+ * stamped on the holder and nothing else; {@link MobScalingRollSystem} rolls it on its first tick, or the first one
+ * after the match table it waits for is there, with a valid ref, where the two skips a scripted spawn and an encounter-bound boss need are
  * readable (the engine attaches a mob's {@code SpawnMarkerReference} in a post-spawn step that runs
  * AFTER the store's add, and the encounter framework indexes a bound subject on its own tick).
  *
@@ -140,7 +140,7 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
                 HealthUtil.reconcileMaxHealthAdditive(holder, scaled.healthMult(), HP_KEY);
                 return;
             }
-            // The roll itself waits for the first tick, where a valid Ref makes the two skips readable.
+            // The roll itself waits for a tick, where a valid Ref makes the two skips readable.
             holder.putComponent(PendingRollComponent.getComponentType(), new PendingRollComponent(scope));
         } catch (Throwable t) {
             safeWarn("spawn scale failed for role " + failRole + ": " + t);

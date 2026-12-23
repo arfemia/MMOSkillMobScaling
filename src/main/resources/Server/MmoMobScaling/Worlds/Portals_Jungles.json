@@ -1,7 +1,7 @@
 {
   "Name": "Portals_Jungles",
   "Payload": {
-    "$Comment": "The jungle a portal opens onto (the game's instance Portals/Portals_Jungles). Each one is a world named instance-Portals-Portals_Jungles, a dash and an id of its own, so this prefix pattern reaches every copy. A portal world is in no land of its own, so Land names the one its creatures come from: its special mobs come as often, and in the same rarities, as in Devastated_Lands (Lands/Devastated_Lands.json). Name another land to change that, or set SpecialChance or Tiers here to give the world its own. Its mobs are as strong as the server's own Pace makes them; give this file a Pace of its own to change them here alone.",
+    "$Comment": "The jungle a portal opens onto (the game's instance Portals/Portals_Jungles). Each one is a world named instance-Portals-Portals_Jungles, a dash and an id of its own, so this prefix pattern reaches every copy. A portal world is in no land of its own, so Land names the one its creatures come from: its special mobs come as often, and in the same rarities, as in Devastated_Lands (Lands/Devastated_Lands.json). Name another land to change that, or set SpecialChance or Tiers here to give the world its own. Its mobs are as strong as the server's own Pace makes them, and on a server with MMO Skill Tree the land raises their health and hits on top of it (Matches/Mmo_Trained_Fighter.json says how much); give this file a Pace of its own to change them here alone.",
     "Where": {
       "Match": ["instance-Portals-Portals_Jungles-*"]
     },
