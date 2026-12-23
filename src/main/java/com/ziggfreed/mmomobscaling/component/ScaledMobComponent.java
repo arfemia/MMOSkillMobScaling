@@ -140,6 +140,16 @@ public final class ScaledMobComponent implements Component<EntityStore> {
         return partyPlayers.contains(player);
     }
 
+    /** How many players are counted among those who have hurt this boss; 0 for every other mob. */
+    public int partySize() {
+        return partyPlayers.size();
+    }
+
+    /** What those players multiply this boss's health by, already in {@link #healthMult()}; 1.0 until a second joins. */
+    public double partyShare() {
+        return partyShare;
+    }
+
     /**
      * Count {@code player}, who has just hurt this boss, and take the share {@code rule} gives for everyone counted so
      * far. The share only rises: a rule that now answers less changes nothing. World thread.

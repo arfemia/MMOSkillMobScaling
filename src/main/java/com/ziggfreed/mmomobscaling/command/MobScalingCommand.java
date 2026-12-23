@@ -17,7 +17,6 @@ import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
 import com.hypixel.hytale.server.core.command.system.basecommands.CommandBase;
 import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.entity.entities.Player;
-import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.permissions.provider.HytalePermissionsProvider;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
@@ -25,14 +24,11 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.ziggfreed.common.health.HealthUtil;
-import com.ziggfreed.common.i18n.NativeNames;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
-import com.ziggfreed.mmomobscaling.config.LandConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingOwnerWriter;
-import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.event.MobScalingEffectApplySystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingSpawnHook;
@@ -40,12 +36,6 @@ import com.ziggfreed.common.ui.hud.HudPosition;
 import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage;
-import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
-import com.ziggfreed.mmomobscaling.rarity.Rarity;
-import com.ziggfreed.mmomobscaling.roster.Rosters;
-import com.ziggfreed.mmomobscaling.scaling.Pace;
-import com.ziggfreed.mmomobscaling.world.LandResolver;
-import com.ziggfreed.mmomobscaling.world.LandTable;
 
 /**
  * {@code /mobscaling <purge|inspect|hud|preset|worlds|ui>} - the admin maintenance + tuning
@@ -62,10 +52,10 @@ import com.ziggfreed.mmomobscaling.world.LandTable;
  *       registers OUTSIDE the zero-cost gate (a command carries no per-tick cost): disable scaling,
  *       run {@code /mobscaling purge} per world, then uninstall clean. Only LOADED mobs are swept;
  *       run it near the areas that matter (unloaded residue self-heals if the mod is re-enabled).</li>
- *   <li>{@code inspect} - report what a spawn at the caller's position rolls from: whether scaling is on in this
- *       world, the land (the same {@code LandResolver.landFor} read a spawn takes), the world's {@code Pace} (the
- *       multipliers on the base game's health and hits a plain mob here takes), then the chance a mob is special
- *       and each tier's share of the special ones, or that they are off here.</li>
+ *   <li>{@code inspect} - say why the monsters here are as strong as they are ({@link InspectReport}): the place (the
+ *       world file that applies, the land a spawn reads, the {@code Pace}, the trained-fighter match or why there is
+ *       none, the special chance and each tier's share and step), then the monster in the crosshair from its own
+ *       stamp.</li>
  *   <li>{@code hud --hudTarget=<zone|inspector> --hudValue=<on|off|POSITION> [--hudOffsetX=<n>] [--hudOffsetY=<n>]} - LIVE-tune the two
  *       player-facing overlays: flip one on/off for everyone, or re-anchor it to a named corner
  *       preset with optional pixel offsets, applied to all online players without a reconnect.
@@ -171,9 +161,9 @@ public final class MobScalingCommand extends CommandBase {
         // Each HUD re-resolves the corner its own world configures (a preset moves the global one).
         ZoneDifficultyHud.refreshPositionForAllOnline();
         MobInspectorHud.refreshPositionForAllOnline();
-        MobScalingOwnerWriter.saveActivePreset(cfg.getActivePreset());
+        boolean saved = MobScalingOwnerWriter.saveActivePreset(cfg.getActivePreset());
         ctx.sendMessage(Message.translation("mmomobscaling.command.preset.swapped").param("0", cfg.getActivePreset()));
-        ctx.sendMessage(Message.translation("mmomobscaling.command.preset.saved"));
+        ctx.sendMessage(savedOrNot(saved, "mmomobscaling.command.preset.saved"));
     }
 
     /** Live-tune one HUD overlay: on/off for everyone, or a named-corner reposition, saved to the owner file. */
@@ -196,17 +186,19 @@ public final class MobScalingCommand extends CommandBase {
 
         if ("on".equals(value) || "off".equals(value)) {
             boolean enabled = "on".equals(value);
-            if (zone) {
-                MobScalingOwnerWriter.saveZoneHudEnabled(enabled);
-                ZoneDifficultyHud.setEnabledForAllOnline(enabled);
-            } else {
-                MobScalingOwnerWriter.saveInspectorHudEnabled(enabled);
-                MobInspectorHud.setEnabledForAllOnline(enabled);
+            boolean saved = zone ? MobScalingOwnerWriter.saveZoneHudEnabled(enabled)
+                    : MobScalingOwnerWriter.saveInspectorHudEnabled(enabled);
+            if (saved) { // the switch is read off the file, so one that was not written changed nothing
+                if (zone) {
+                    ZoneDifficultyHud.setEnabledForAllOnline(enabled);
+                } else {
+                    MobInspectorHud.setEnabledForAllOnline(enabled);
+                }
+                ctx.sendMessage(Message.translation(enabled
+                        ? "mmomobscaling.command.hud.enabled"
+                        : "mmomobscaling.command.hud.disabled").param("target", targetName));
             }
-            ctx.sendMessage(Message.translation(enabled
-                    ? "mmomobscaling.command.hud.enabled"
-                    : "mmomobscaling.command.hud.disabled").param("target", targetName));
-            ctx.sendMessage(Message.translation("mmomobscaling.command.hud.saved"));
+            ctx.sendMessage(savedOrNot(saved, "mmomobscaling.command.hud.saved"));
             return;
         }
 
@@ -232,19 +224,27 @@ public final class MobScalingCommand extends CommandBase {
         }
         // The write is the GLOBAL corner; a world file authoring its own keeps it, so each online HUD
         // re-resolves the corner its own world configures rather than being pushed this one.
-        if (zone) {
-            MobScalingOwnerWriter.saveZoneHudPosition(preset, offsetX, offsetY);
-            ZoneDifficultyHud.refreshPositionForAllOnline();
-        } else {
-            MobScalingOwnerWriter.saveInspectorHudPosition(preset, offsetX, offsetY);
-            MobInspectorHud.refreshPositionForAllOnline();
+        boolean saved = zone ? MobScalingOwnerWriter.saveZoneHudPosition(preset, offsetX, offsetY)
+                : MobScalingOwnerWriter.saveInspectorHudPosition(preset, offsetX, offsetY);
+        if (saved) {
+            if (zone) {
+                ZoneDifficultyHud.refreshPositionForAllOnline();
+            } else {
+                MobInspectorHud.refreshPositionForAllOnline();
+            }
+            ctx.sendMessage(Message.translation("mmomobscaling.command.hud.moved")
+                    .param("target", targetName)
+                    .param("position", preset)
+                    .param("x", offsetX)
+                    .param("y", offsetY));
         }
-        ctx.sendMessage(Message.translation("mmomobscaling.command.hud.moved")
-                .param("target", targetName)
-                .param("position", preset)
-                .param("x", offsetX)
-                .param("y", offsetY));
-        ctx.sendMessage(Message.translation("mmomobscaling.command.hud.saved"));
+        ctx.sendMessage(savedOrNot(saved, "mmomobscaling.command.hud.saved"));
+    }
+
+    /** The line that closes a change to the owner file: {@code savedKey}, or that the file could not be written. */
+    @Nonnull
+    private static Message savedOrNot(boolean saved, @Nonnull String savedKey) {
+        return Message.translation(saved ? savedKey : "mmomobscaling.ui.status.global_save_failed");
     }
 
     /**
@@ -352,7 +352,7 @@ public final class MobScalingCommand extends CommandBase {
         });
     }
 
-    /** Report what a spawn at the caller's position rolls from (the tuning diagnostic). */
+    /** Report the place the caller stands in and the monster they look at ({@link InspectReport}). */
     private void inspect(@Nonnull CommandContext ctx) {
         if (!(ctx.sender() instanceof PlayerRef player)) {
             ctx.sendMessage(Message.translation("mmomobscaling.command.players_only"));
@@ -368,59 +368,11 @@ public final class MobScalingCommand extends CommandBase {
                 if (ref == null || !ref.isValid()) {
                     return;
                 }
-                Store<EntityStore> store = world.getEntityStore().getStore();
-                TransformComponent transform = store.getComponent(ref, TransformComponent.getComponentType());
-                if (transform == null) {
-                    return;
-                }
-                MobScalingConfig cfg = MobScalingConfig.getInstance();
-                // Resolve against the per-world view so inspect reports the world's ACTUAL numbers.
-                SpawnScalingSettings spawn = cfg.spawnSettingsFor(world);
-                String land = LandResolver.get().landFor(world, transform, spawn);
-
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.header"));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.world")
-                        .param("enabled", cfg.isEnabled() && spawn.isWorldScalingEnabled()));
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.zone")
-                        .param("land", land.isEmpty()
-                                ? Message.translation("mmomobscaling.command.inspect.no_land")
-                                : NativeNames.zoneNameMsg(land)));
-                // How strong a plain mob of this world is; a rarity's and a variant's Step multiply on top.
-                Pace pace = spawn.pace();
-                player.sendMessage(Message.translation("mmomobscaling.command.inspect.pace")
-                        .param("health", pace.health())
-                        .param("damage", pace.damage()));
-                sendSpecials(player, spawn, land);
+                InspectReport.send(player, world, world.getEntityStore().getStore(), ref);
             } catch (Throwable t) {
                 safeWarn("inspect failed: " + t);
             }
         });
-    }
-
-    /** The chance a mob is special here and each tier's share of the special ones, or that they are off here. */
-    private static void sendSpecials(@Nonnull PlayerRef player, @Nonnull SpawnScalingSettings spawn,
-            @Nonnull String land) {
-        if (!spawn.specials()) {
-            player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance_off"));
-            return;
-        }
-        LandTable table = LandConfig.getInstance().tableFor(land, spawn);
-        player.sendMessage(Message.translation("mmomobscaling.command.inspect.chance")
-                .param("chance", percent(table.specialChance())));
-        List<Rarity> rolled = Rosters.rarity().ladder().stream()
-                .filter(tier -> table.shareOf(tier.id()) > 0.0 && spawn.isRarityAllowed(tier.id()))
-                .toList();
-        double total = rolled.stream().mapToDouble(tier -> table.shareOf(tier.id())).sum();
-        for (Rarity tier : rolled) {
-            player.sendMessage(Message.translation("mmomobscaling.command.inspect.tier")
-                    .param("tier", Message.translation(MobScalingTextUtil.rarityNameKey(tier)))
-                    .param("share", percent(table.shareOf(tier.id()) / total)));
-        }
-    }
-
-    /** A share of one as a percentage, to one decimal: the client writes the number. */
-    private static double percent(double share) {
-        return Math.round(share * 1000.0) / 10.0;
     }
 
     private static void safeInfo(@Nonnull String message) {

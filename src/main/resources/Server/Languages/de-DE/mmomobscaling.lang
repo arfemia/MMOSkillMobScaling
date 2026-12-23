@@ -1,4 +1,4 @@
-# MMO Mob Scaling - de-DE. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
+# Ziggfreed's Mob Scaling - de-DE. Keys are UNPREFIXED (the filename is the namespace). No em-dashes.
 # Affix .desc is QUALITATIVE ONLY - no digits (magnitudes live in the EntityEffect assets).
 
 rarity.rare.name = Selten
@@ -8,33 +8,20 @@ rarity.boss.name = Boss
 variant.horrific.name = Grauenhaft
 
 affix.armored.name = Gepanzert
-affix.armored.desc = In schwere Panzerplatten gehüllt, die Schläge abgleiten lassen.
 affix.stalwart.name = Standhaft
 affix.swift.name = Flink
-affix.swift.desc = Schneller auf den Beinen, als ihm zusteht.
 affix.vampiric.name = Vampirisch
-affix.vampiric.desc = Heilt sich mit jedem Treffer, den es landet, ein wenig.
 affix.freezing.name = Frostig
-affix.freezing.desc = Nach seinen Treffern bist du kurz durchgefroren und langsam.
 affix.venomous.name = Giftig
 affix.ward_fire.name = Feuerschutz
-affix.ward_fire.desc = Erleidet weniger Schaden durch Feuer.
 affix.ward_ice.name = Frostschutz
-affix.ward_ice.desc = Erleidet weniger Schaden durch Eis.
 affix.ward_arcane.name = Zauberschutz
-affix.ward_arcane.desc = Erleidet weniger Schaden durch arkane Magie.
 affix.ward_void.name = Leerenschutz
-affix.ward_void.desc = Erleidet weniger Schaden durch die Leere.
 affix.ward_lightning.name = Blitzschutz
-affix.ward_lightning.desc = Erleidet weniger Schaden durch Blitze.
 affix.ward_water.name = Wasserschutz
-affix.ward_water.desc = Erleidet weniger Schaden durch Wasser.
 affix.ward_life.name = Lebensschutz
-affix.ward_life.desc = Erleidet weniger Schaden durch Lebensmagie.
 affix.ward_earth.name = Erdschutz
-affix.ward_earth.desc = Erleidet weniger Schaden durch Erde und Gift.
 affix.rallying.name = Anfeuernd
-affix.rallying.desc = Stößt einen Kriegsruf aus, der ihn und die Kreaturen um ihn in Raserei versetzt. Halte ihn auf, bevor er endet, oder weich aus.
 
 name.decorated = {rarity} {base}
 name.variant_decorated = {variant} {inner}
@@ -76,7 +63,7 @@ hud.inspect.hp = {current} / {max}
 # ============================================================================
 # Admin config page (/mobscaling ui). All text is client-resolved on .TextSpans.
 # ============================================================================
-ui.title = Mob-Skalierung
+ui.title = Ziggfreed's Mob Scaling
 ui.tab.global = Global
 ui.tab.zone_hud = Zone-HUD
 ui.tab.inspector = Inspektor
@@ -107,7 +94,6 @@ ui.hud.offset_y = Versatz Y
 
 # Zone HUD tab.
 ui.zone.enabled = Zone-HUD aktiviert
-ui.zone.show_location = Ortsnamen anzeigen
 ui.zone.biome_name_prefix = Biom-Namenspräfix
 
 # Inspector HUD tab.
@@ -193,7 +179,7 @@ ui.status.save_failed = Die Weltdatei konnte nicht geschrieben werden.
 ui.status.invalid_field = Geben Sie einen gültigen Wert für {field} ein. Zahlen müssen 0 oder höher sein, Chancen müssen zwischen 0 und 1 liegen, und Ganzzahl-Felder müssen eine ganze Zahl sein.
 ui.status.unknown_preset = Unbekanntes Preset.
 ui.status.id_or_match_required = Geben Sie zuerst einen Dateinamen, ein Weltmatch-Muster oder einen Gameplay-Config-Schlüssel ein.
-ui.owner.section = Mob-Skalierung
+ui.owner.section = Ziggfreed's Mob Scaling
 form.cries.weight = Gewicht
 form.cries.weight.hint = Wie oft dieses Affix für einen Platz gewählt wird, gegenüber den anderen Affixen, die ihn dort einnehmen dürfen. Null wählt es nie.
 form.cries.heading.cry = Der Kriegsruf

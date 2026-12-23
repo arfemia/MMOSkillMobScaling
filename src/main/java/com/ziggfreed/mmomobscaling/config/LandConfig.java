@@ -1,8 +1,10 @@
 package com.ziggfreed.mmomobscaling.config;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -27,6 +29,8 @@ public final class LandConfig {
 
     /** The land a new player starts in: its table stands in wherever no other is written. */
     public static final String FIRST_LAND = "Emerald_Wilds";
+
+    private static final String FIRST_KEY = OwnerFiles.idKey(FIRST_LAND);
 
     private static final LandConfig INSTANCE = new LandConfig();
 
@@ -137,25 +141,41 @@ public final class LandConfig {
         return layers;
     }
 
+    /** The owner's own file for {@code land}, as authored; {@code null} when there is none, or it does not load. */
+    @Nullable
+    public synchronized LandAsset ownerFile(@Nonnull String land) {
+        return owned.get(OwnerFiles.idKey(land));
+    }
+
+    /** What the owner's file for {@code land} is laid over: the table the land has for each leaf that file leaves out. */
+    @Nonnull
+    public synchronized LandTable beneathOwner(@Nonnull String land) {
+        return beneath(OwnerFiles.idKey(land), folded.first());
+    }
+
     private void rebuild() {
-        String firstKey = OwnerFiles.idKey(FIRST_LAND);
-        LandTable first = overlay(overlay(LandTable.NONE, shippedAsset(firstKey)).with(firstLandChance, null),
-                owned.get(firstKey));
+        LandTable first = overlay(beneath(FIRST_KEY, LandTable.NONE), owned.get(FIRST_KEY));
         Map<String, LandTable> tables = new HashMap<>();
         Map<String, String> spellings = new HashMap<>();
-        shipped.forEach((key, file) -> {
-            spellings.put(key, file.spelling());
-            tables.put(key, overlay(overlay(first, file.asset()), owned.get(key)));
-        });
-        owned.forEach((key, file) -> tables.computeIfAbsent(key, k -> overlay(first, file)));
-        tables.computeIfPresent(firstKey, (key, table) -> first);
+        shipped.forEach((key, file) -> spellings.put(key, file.spelling()));
+        Set<String> covered = new HashSet<>(shipped.keySet());
+        covered.addAll(owned.keySet());
+        for (String key : covered) {
+            tables.put(key, key.equals(FIRST_KEY) ? first : overlay(beneath(key, first), owned.get(key)));
+        }
         this.folded = new Folded(first, Map.copyOf(tables), Map.copyOf(spellings));
     }
 
-    @Nullable
-    private LandAsset shippedAsset(@Nonnull String key) {
+    /**
+     * The layers under an owner's file: the first land's shipped file with the settings' chance over it, or another
+     * land's shipped file over the whole first land.
+     */
+    @Nonnull
+    private LandTable beneath(@Nonnull String key, @Nonnull LandTable first) {
         Shipped file = shipped.get(key);
-        return file == null ? null : file.asset();
+        LandAsset asset = file == null ? null : file.asset();
+        return key.equals(FIRST_KEY) ? overlay(LandTable.NONE, asset).with(firstLandChance, null)
+                : overlay(first, asset);
     }
 
     @Nonnull

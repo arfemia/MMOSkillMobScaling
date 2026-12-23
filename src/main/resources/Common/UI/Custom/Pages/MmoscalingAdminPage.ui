@@ -5,10 +5,10 @@ $ZK = "../Common/ZigTokens.ui";
 $ZX = "../Common/ZigText.ui";
 $ZM = "../Common/ZigForm.ui";
 
-// MMO Mob Scaling admin config page (com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage).
-// SPEC-DRIVEN: every knob row (Global / Zone HUD / Inspector HUD / Worlds) is appended at
+// Ziggfreed's Mob Scaling admin config page (com.ziggfreed.mmomobscaling.pages.MobScalingAdminPage).
+// SPEC-DRIVEN: every knob row (Global / Lands / Worlds / Zone HUD / Inspector HUD) is appended at
 // runtime by the shared ziggfreed-common ui/form engine (Pages/ZigForm*Row.ui) from a Java FieldSpec
-// list - this file only lays out the STATIC shell (title, tabs, the four scrolling form containers, the
+// list - this file only lays out the STATIC shell (title, tabs, the five scrolling form containers, the
 // two-panel Worlds tab, save/new/clear buttons, the status line) plus the ONE hand-built row
 // that cannot be a FieldSpec (the preset dropdown, whose entries are dynamic). Every #Mmoscaling* id is
 // mod-prefixed (the client UI namespace is flat + cross-mod). ALL display text is pushed from Java on .TextSpans
@@ -51,7 +51,7 @@ $ZM = "../Common/ZigForm.ui";
   Style: $ZM.@ZigFormHeaderStyle;
 };
 
-// A scrolling list container (the four spec-driven forms, the world list).
+// A scrolling list container (the five spec-driven forms, Lands included, and the world list).
 @ScrollList = Group {
   FlexWeight: 1;
   LayoutMode: TopScrolling;
@@ -76,8 +76,8 @@ $ZM = "../Common/ZigForm.ui";
 
 $C.@PageOverlay {}
 
-// 1000 wide: the four view tabs (190 each with their gap) fit the column inside the frame's padding, and the
-// Worlds editor keeps its width beside the list.
+// 1000 wide: the five view tabs, Lands the second (190 each with their gap, 950 in all), fit the 964 inside the
+// frame's padding, and the Worlds editor keeps its width beside the list.
 $F.@ZigDecoratedFrame {
   @CloseButton = true;
   Anchor: (Width: 1000, Height: 680);
@@ -118,6 +118,17 @@ $F.@ZigDecoratedFrame {
         @ScrollList #MmoscalingGlobalForm {}
 
         @RichBtn #MmoscalingGlobalSave { @Style = $Z.@ZigRichPrimaryBtnStyle; Anchor: (Height: 32, Top: 6); }
+      }
+
+      // ================= LANDS (one note, then each land's header, its chance and a share per tier) =================
+      Group #MmoscalingSectionLands {
+        Visible: false;
+        FlexWeight: 1;
+        LayoutMode: Top;
+
+        @ScrollList #MmoscalingLandsForm {}
+
+        @RichBtn #MmoscalingLandsSave { @Style = $Z.@ZigRichPrimaryBtnStyle; Anchor: (Height: 32, Top: 6); }
       }
 
       // ================= ZONE HUD =================

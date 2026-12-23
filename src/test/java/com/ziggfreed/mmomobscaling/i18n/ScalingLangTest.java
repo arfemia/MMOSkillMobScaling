@@ -7,13 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -78,6 +82,19 @@ class ScalingLangTest {
                             locale + " changes the placeholders of " + key);
                 }
             }
+        }
+    }
+
+    /** The zone card asks for a land's word by its file name and shows none where the key is missing. */
+    @Test
+    void everyShippedLandHasItsWord() throws Exception {
+        Map<String, String> lang = loadLang();
+        Path lands = Path.of(ScalingLangTest.class.getResource("/Server/MmoMobScaling/Lands").toURI());
+        try (Stream<Path> files = Files.list(lands)) {
+            List<String> missing = files.map(file -> file.getFileName().toString().replace(".json", ""))
+                    .filter(land -> !lang.containsKey("mmo.land." + land.toLowerCase(Locale.ROOT)))
+                    .toList();
+            assertEquals(List.of(), missing, "lands with no land.<id> in mmomobscaling.mmo.lang");
         }
     }
 

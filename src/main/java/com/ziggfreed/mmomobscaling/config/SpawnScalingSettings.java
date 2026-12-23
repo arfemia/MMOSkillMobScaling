@@ -38,7 +38,7 @@ public interface SpawnScalingSettings {
     @Nullable
     String land();
 
-    /** Whether any mob rolls a tier, a variant or a trait here; a forced tier (a roaming boss's) stands either way. */
+    /** Whether any mob rolls a tier, a variant or an affix here; a forced tier (a roaming boss's) stands either way. */
     boolean specials();
 
     /** The world file's own special chance, over its land's; {@code null} when it writes none. */

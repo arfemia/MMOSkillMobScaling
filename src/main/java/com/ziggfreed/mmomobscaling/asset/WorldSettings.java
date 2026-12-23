@@ -91,7 +91,7 @@ public final class WorldSettings {
                     (w, v) -> w.specials = v, w -> w.specials)
             .metadata(EditorSchema.defaultValue(true))
             .documentation("Whether special monsters appear in this world. Off, no monster here rolls a tier, a"
-                    + " variant or a trait; a roaming boss keeps its tier and has no trait. Left out, the server's"
+                    + " variant or an affix; a roaming boss keeps its tier and has no affix. Left out, the server's"
                     + " own Specials decides.")
             .add()
             .append(new KeyedCodec<>("SpecialChance", Codec.DOUBLE, false),

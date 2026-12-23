@@ -89,7 +89,7 @@ class RarityRosterTest {
 
     @Test
     void aPickThatAnswersPlainStillSpendsBothDraws() {
-        // A mob's variant and traits read the same seed after this, so they must not move with what the ladder,
+        // A mob's variant and affixes read the same seed after this, so they must not move with what the ladder,
         // the land or the family left out.
         RarityRoster r = ladder();
         for (long s = 0; s < 64; s++) {

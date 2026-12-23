@@ -77,8 +77,8 @@ public final class WorldSettingsConfig {
 
     /** Body of the seeded owner-dir readme ({@link OwnerFiles#README}): what goes in this folder and how it layers. */
     private static final String OWNER_DIR_README_TEXT = """
-            MMO Mob Scaling - per-world settings
-            ====================================
+            Ziggfreed's Mob Scaling - per-world settings
+            ============================================
 
             One file per world rule. The filename (without .json) is the rule id, and the body is a
             bare WorldSettings object using the same PascalCase keys as the shipped rules:
@@ -130,6 +130,12 @@ public final class WorldSettingsConfig {
             This readme is regenerated when absent and is ignored by the loader (only *.json files
             in this folder are read).
             """;
+
+    /**
+     * The hash {@link OwnerFiles#ensureDir(Path, String, String, java.util.function.Consumer)} knows the 1.2 releases'
+     * readme by: an owner who left it as it was gets the text above.
+     */
+    private static final String README_1_2 = "d2999bb134db2f70f994c2754af1a41020d4ab548c2b0b3359a33275bc899d90";
 
     /** Same guarded-logger pattern as {@link MobScalingConfig} (this class is unit-tested). */
     @Nullable private static final HytaleLogger LOGGER = initLogger();
@@ -206,12 +212,12 @@ public final class WorldSettingsConfig {
     /**
      * Create the owner dir up front and seed a one-time {@code README.txt} explaining the one-file-per-world
      * convention ({@link OwnerFiles#ensureDir}: the readme is not a {@code *.json}, so the scan never tries
-     * to load it; a read-only mods dir only warns; an existing readme is never clobbered).
+     * to load it; a read-only mods dir only warns; a readme an owner has edited stays).
      */
     private void ensureOwnerDir() {
         Path dir = this.ownerDir;
         if (dir != null) {
-            OwnerFiles.ensureDir(dir, OWNER_DIR_README_TEXT, WorldSettingsConfig::warn);
+            OwnerFiles.ensureDir(dir, OWNER_DIR_README_TEXT, README_1_2, WorldSettingsConfig::warn);
         }
     }
 

@@ -31,7 +31,7 @@ import com.ziggfreed.mmomobscaling.asset.AffixAsset;
 
 /**
  * An affix whose mod is missing is not there, whether its own file or the owner's entry asks for the mod, and an owner's
- * entry over a refused one never comes back as an affix of its own: both fail silently, as a trait that does nothing.
+ * entry over a refused one never comes back as an affix of its own: both fail silently, as an affix that does nothing.
  * Folded through the engine's own map, as the load handler does, so the gate itself is asked.
  */
 class AffixModGateTest {

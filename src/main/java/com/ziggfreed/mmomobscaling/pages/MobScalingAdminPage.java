@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
@@ -50,10 +51,11 @@ import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
- * The in-game admin config page for MMO Mob Scaling ({@code /mobscaling ui}). SPEC-DRIVEN: four
- * {@link SettingsForm} instances (Global, Zone HUD, Inspector HUD and a per-world {@code Worlds/*.json}
- * editor) each render from an ordered {@link FieldSpec} list ({@link #buildGlobalSpecs()} /
- * {@link #buildZoneSpecs()} / {@link #buildInspectorSpecs()} / {@link #buildWorldSpecs()}) through the
+ * The in-game admin config page for Ziggfreed's Mob Scaling ({@code /mobscaling ui}). SPEC-DRIVEN: five
+ * {@link SettingsForm} instances (Global, Lands, a per-world {@code Worlds/*.json} editor, Zone HUD and
+ * Inspector HUD) each render from an ordered {@link FieldSpec} list ({@link #buildGlobalSpecs()} /
+ * {@link #buildWorldSpecs()} / {@link #buildZoneSpecs()} / {@link #buildInspectorSpecs()}, and
+ * {@link LandsForm}'s, which it makes from the loaded lands) through the
  * shared ziggfreed-common {@code ui/form} engine - a new knob later is one spec line here plus one lang
  * key, never a new {@code .ui} row or a new codec field on {@link EventData}. The Worlds tab is a
  * TWO-PANEL layout (a scrolling list on the left, the add/edit editor on the right); every
@@ -70,7 +72,8 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
  *
  * <p>Global/HUD edits persist through the ONE write-back path ({@link MobScalingOwnerWriter} -> the
  * owner file -> {@code refreshFromDisk}); world edits write their own file
- * ({@link MobScalingOwnerWriter#saveWorldFile}/{@code deleteWorldFile} -> the worlds refold). The world editor seeds from the AUTHORED body of the file
+ * ({@link MobScalingOwnerWriter#saveWorldFile}/{@code deleteWorldFile} -> the worlds refold), a land's its own
+ * ({@link MobScalingOwnerWriter#saveLand} -> the lands refold). The world editor seeds from the AUTHORED body of the file
  * ({@link WorldSettingsConfig#authoredById}), NOT the folded-effective view: seeding the merged view and saving back would materialize every inherited leaf
  * into the file and silently break inheritance - authored-seeding keeps blank field = inherit faithful,
  * and the per-field hint says what a blank field currently inherits. HUD / preset edits live-apply to
@@ -91,6 +94,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final String STATUS_SEL = "#MmoscalingStatus";
     private static final String PRESET_DROPDOWN_SEL = "#MmoscalingPresetDropdown";
     private static final String GLOBAL_FORM_SEL = "#MmoscalingGlobalForm";
+    private static final String LANDS_FORM_SEL = "#MmoscalingLandsForm";
     private static final String ZONE_FORM_SEL = "#MmoscalingZoneForm";
     private static final String INSPECTOR_FORM_SEL = "#MmoscalingInspectorForm";
     private static final String WORLD_FORM_SEL = "#MmoscalingWorldForm";
@@ -114,8 +118,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     // Leaf paths shared between two spec tables (global/world) or a spec + its instant-toggle saver,
     // named once so the two call sites can never drift apart.
     private static final String LEAF_SPECIALS = "Specials";
-    private static final String LEAF_FIRST_LAND_CHANCE = "RaritySpawnChance";
     private static final String LEAF_PARTY_ENABLED = "Party.Enabled";
+    // The special monsters switch: the Lands tab's note follows it.
+    private static final String F_SPECIALS = "specials";
+    // What every write to the owner's settings file says when it fails.
+    private static final String SAVE_FAILED = "mmomobscaling.ui.status.global_save_failed";
 
     // The 9 named corner presets (technical ids, shown literally in the position dropdowns).
     private static final String[] POSITIONS = {
@@ -146,11 +153,13 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
 
     private static final List<Tab> TABS = List.of(
             new Tab("global", "#MmoscalingSectionGlobal", "mmomobscaling.ui.tab.global"),
+            new Tab("lands", "#MmoscalingSectionLands", "mmomobscaling.ui.tab.lands"),
+            new Tab("worlds", "#MmoscalingSectionWorlds", "mmomobscaling.ui.tab.worlds"),
             new Tab("zonehud", "#MmoscalingSectionZoneHud", "mmomobscaling.ui.tab.zone_hud"),
-            new Tab("inspector", "#MmoscalingSectionInspector", "mmomobscaling.ui.tab.inspector"),
-            new Tab("worlds", "#MmoscalingSectionWorlds", "mmomobscaling.ui.tab.worlds"));
+            new Tab("inspector", "#MmoscalingSectionInspector", "mmomobscaling.ui.tab.inspector"));
 
     private final SettingsForm globalForm;
+    private final LandsForm landsForm;
     private final SettingsForm zoneForm;
     private final SettingsForm inspectorForm;
     private final SettingsForm worldForm;
@@ -180,6 +189,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         Message toggleOn = tr("mmomobscaling.ui.toggle.on");
         Message toggleOff = tr("mmomobscaling.ui.toggle.off");
         this.globalForm = new SettingsForm(GLOBAL_SPECS, toggleOn, toggleOff);
+        this.landsForm = new LandsForm(LANDS_FORM_SEL, toggleOn, toggleOff);
         this.zoneForm = new SettingsForm(ZONE_SPECS, toggleOn, toggleOff);
         this.inspectorForm = new SettingsForm(INSPECTOR_SPECS, toggleOn, toggleOff);
         this.worldForm = new SettingsForm(WORLD_SPECS, toggleOn, toggleOff);
@@ -210,6 +220,9 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         buildPresetRow(cmd, events, cfg);
         globalForm.buildRows(cmd, events, GLOBAL_FORM_SEL, MobScalingAdminPage::tr);
         actionButton(cmd, events, "#MmoscalingGlobalSave", "mmomobscaling.ui.button.save_tab", "saveGlobal");
+
+        landsForm.build(cmd, events);
+        actionButton(cmd, events, "#MmoscalingLandsSave", "mmomobscaling.ui.button.save_tab", "saveLands");
 
         zoneForm.buildRows(cmd, events, ZONE_FORM_SEL, MobScalingAdminPage::tr);
         actionButton(cmd, events, "#MmoscalingZoneSave", "mmomobscaling.ui.button.save_tab", "saveZone");
@@ -310,6 +323,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             case "press" -> handlePress(data.field);
             case "selectPreset" -> handleSelectPreset(data.value);
             case "saveGlobal" -> handleSaveGlobal();
+            case "saveLands" -> handleSaveLands();
             case "saveZone" -> handleSaveZone();
             case "saveInspector" -> handleSaveInspector();
             case "editWorld" -> handleEditWorld(data.id);
@@ -325,8 +339,8 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         if (fieldId == null || value == null) {
             return;
         }
-        if (!globalForm.cache(fieldId, value) && !zoneForm.cache(fieldId, value)
-                && !inspectorForm.cache(fieldId, value)) {
+        if (!globalForm.cache(fieldId, value) && !landsForm.cache(fieldId, value)
+                && !zoneForm.cache(fieldId, value) && !inspectorForm.cache(fieldId, value)) {
             worldForm.cache(fieldId, value);
         }
     }
@@ -347,7 +361,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         sendUpdate(cmd, events, false);
     }
 
-    /** An instant-persist toggle click, driven by {@link #toggleDefs}. */
+    /** An instant-persist toggle click, driven by {@link #toggleDefs}; one that could not be written stays as it was. */
     private void handlePress(@Nullable String fieldId) {
         if (fieldId == null) {
             return;
@@ -356,14 +370,21 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         if (def == null) {
             return;
         }
+        UICommandBuilder cmd = new UICommandBuilder();
         boolean next = !def.current().getAsBoolean();
-        def.save().accept(next);
+        if (!def.save().test(next)) {
+            err(SAVE_FAILED);
+            finish(cmd);
+            return;
+        }
         if (def.liveApply() != null) {
             def.liveApply().accept(next);
         }
         def.form().seedValue(fieldId, next ? "on" : "off");
-        UICommandBuilder cmd = new UICommandBuilder();
         def.form().applyValue(cmd, def.containerSel(), fieldId);
+        if (fieldId.equals(F_SPECIALS)) {
+            landsForm.refresh(cmd);
+        }
         ok(def.statusKey());
         finish(cmd);
     }
@@ -379,15 +400,21 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             finish(cmd);
             return;
         }
-        MobScalingOwnerWriter.saveActivePreset(cfg.getActivePreset());
+        // The preset is live from the swap on, so every form shows it even when the pick could not be written down.
+        boolean saved = MobScalingOwnerWriter.saveActivePreset(cfg.getActivePreset());
         reseedGlobalFromConfig(cfg);
         reseedZoneFromConfig(cfg);
         reseedInspectorFromConfig(cfg);
         globalForm.applyValues(cmd, GLOBAL_FORM_SEL);
         zoneForm.applyValues(cmd, ZONE_FORM_SEL);
         inspectorForm.applyValues(cmd, INSPECTOR_FORM_SEL);
+        landsForm.refresh(cmd);
         refreshHuds();
-        ok("mmomobscaling.ui.status.saved");
+        if (saved) {
+            ok("mmomobscaling.ui.status.saved");
+        } else {
+            err(SAVE_FAILED);
+        }
         finish(cmd);
     }
 
@@ -399,13 +426,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             finish(cmd);
             return;
         }
-        Map<String, Object> leaves = new LinkedHashMap<>(result.leaves());
-        if (!parseFirstLandChance(leaves, "on".equals(globalForm.value("specials")))) {
-            err(tr("mmomobscaling.ui.status.invalid_field").param("field", tr("mmomobscaling.ui.global.rarity")));
+        if (!MobScalingOwnerWriter.saveLeaves(result.leaves())) {
+            err(SAVE_FAILED); // what was typed stays in the fields
             finish(cmd);
             return;
         }
-        MobScalingOwnerWriter.saveLeaves(leaves);
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         reseedGlobalFromConfig(cfg); // reflect fold-clamped values (e.g. Pace) back
         globalForm.applyValues(cmd, GLOBAL_FORM_SEL);
@@ -413,33 +438,15 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         finish(cmd);
     }
 
-    /**
-     * Turn the first land's special chance from its typed text into what the save writes, in place: a blank removes
-     * the leaf (the land's own file decides again), a number from 0 to 1 becomes that {@code Double}. A 0 also writes
-     * {@code Specials} as its switch shows, so a 0 typed here is the first land's alone and is never read as special
-     * monsters off everywhere ({@link MobScalingConfig#reportSpecialsOff()}). {@code false} = anything else typed.
-     */
-    static boolean parseFirstLandChance(@Nonnull Map<String, Object> leaves, boolean specials) {
-        Object typed = leaves.get(LEAF_FIRST_LAND_CHANCE);
-        String text = typed == null ? "" : typed.toString().trim();
-        if (text.isEmpty()) {
-            leaves.put(LEAF_FIRST_LAND_CHANCE, null);
-            return true;
+    private void handleSaveLands() {
+        UICommandBuilder cmd = new UICommandBuilder();
+        Message problem = landsForm.save(cmd);
+        if (problem == null) {
+            ok("mmomobscaling.ui.status.lands_saved");
+        } else {
+            err(problem);
         }
-        double chance;
-        try {
-            chance = Double.parseDouble(text);
-        } catch (NumberFormatException e) {
-            return false;
-        }
-        if (!(chance >= 0.0 && chance <= 1.0)) {
-            return false;
-        }
-        leaves.put(LEAF_FIRST_LAND_CHANCE, chance);
-        if (chance == 0.0) {
-            leaves.put(LEAF_SPECIALS, specials);
-        }
-        return true;
+        finish(cmd);
     }
 
     private void handleSaveZone() {
@@ -450,7 +457,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             finish(cmd);
             return;
         }
-        MobScalingOwnerWriter.saveLeaves(result.leaves());
+        if (!MobScalingOwnerWriter.saveLeaves(result.leaves())) {
+            err(SAVE_FAILED);
+            finish(cmd);
+            return;
+        }
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         // The save is the GLOBAL corner; a world authoring its own keeps it, so each online HUD
         // re-resolves the corner its own world configures.
@@ -469,7 +480,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             finish(cmd);
             return;
         }
-        MobScalingOwnerWriter.saveLeaves(result.leaves());
+        if (!MobScalingOwnerWriter.saveLeaves(result.leaves())) {
+            err(SAVE_FAILED);
+            finish(cmd);
+            return;
+        }
         MobScalingConfig cfg = MobScalingConfig.getInstance();
         MobInspectorHud.refreshPositionForAllOnline();
         reseedInspectorFromConfig(cfg);
@@ -593,9 +608,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("enabled", onOff(cfg.isEnabled()));
         seed.put("paceHealth", num(cfg.pace().health()));
         seed.put("paceDamage", num(cfg.pace().damage()));
-        seed.put("specials", onOff(cfg.specials()));
-        // Seeds BLANK when neither the owner's file nor the preset writes it: the first land's own file decides.
-        seed.put("rarity", numOrBlank(cfg.getRaritySpawnChance()));
+        seed.put(F_SPECIALS, onOff(cfg.specials()));
         PartyRule party = cfg.partyRule();
         seed.put("partyEnabled", onOff(party.enabled()));
         seed.put("partyBossPer", num(party.bossPerPlayer()));
@@ -605,8 +618,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
 
     private void reseedZoneFromConfig(@Nonnull MobScalingConfig cfg) {
         Map<String, String> seed = new LinkedHashMap<>();
-        seed.put("zoneEnabled", onOff(cfg.isZoneHudEnabled()));
-        seed.put("zoneShowLoc", onOff(cfg.isZoneShowLocationName()));
+        seed.put("zoneEnabled", onOff(zoneCardOn(cfg)));
         seed.put("zonePos", blankToFirst(cfg.getZoneHudPosition(), POSITIONS));
         seed.put("zoneOffX", String.valueOf(cfg.getZoneHudOffsetX()));
         seed.put("zoneOffY", String.valueOf(cfg.getZoneHudOffsetY()));
@@ -665,7 +677,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         seed.put("wAffDeny", csvOrBlank(affixes == null ? null : affixes.getDeny()));
         seed.put("wAffSlots", intOrBlank(affixes == null ? null : affixes.getExtraSlots()));
         seed.put("wZoneHud", triOrInherit(zoneHud == null ? null : zoneHud.getEnabled()));
-        seed.put("wZoneShowLoc", triOrInherit(zoneHud == null ? null : zoneHud.getShowLocationName()));
         seed.put("wZonePos", dropdownOrInherit(zoneHud == null ? null : zoneHud.getPosition()));
         seed.put("wZoneOffX", intOrBlank(zoneHud == null ? null : zoneHud.getOffsetX()));
         seed.put("wZoneOffY", intOrBlank(zoneHud == null ? null : zoneHud.getOffsetY()));
@@ -696,13 +707,15 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             String fieldId = spec.id();
             String current = worldForm.value(fieldId).trim();
             boolean blank = current.isEmpty() || "inherit".equals(current);
-            Message inheritsValue = inherited.get(fieldId);
-            Message hint = tr(hintKey);
-            if (blank && inheritsValue != null) {
-                hint = Message.join(hint, Message.raw("\n"), inheritsSegment(inheritsValue));
-            }
-            worldForm.applyHint(cmd, WORLD_FORM_SEL, fieldId, hint);
+            worldForm.applyHint(cmd, WORLD_FORM_SEL, fieldId, hint(hintKey, blank ? inherited.get(fieldId) : null));
         }
+    }
+
+    /** A field's help text, with the "Inherits: X" line under it for a blank field that inherits {@code inherits}. */
+    @Nonnull
+    static Message hint(@Nonnull String hintKey, @Nullable Message inherits) {
+        Message help = tr(hintKey);
+        return inherits == null ? help : Message.join(help, Message.raw("\n"), inheritsSegment(inherits));
     }
 
     /**
@@ -780,10 +793,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         m.put("wAffDeny", csvOrFallback(affixes == null ? null : affixes.getDeny(), "mmomobscaling.ui.world.inherits_none"));
         m.put("wAffSlots", Message.raw(String.valueOf(
                 affixes != null && affixes.getExtraSlots() != null ? affixes.getExtraSlots() : cfg.getExtraAffixSlots())));
+        // The card shows only where both leaves say so, a world's own or the global one each.
         m.put("wZoneHud", onOffDisplay(
-                zoneHud != null && zoneHud.getEnabled() != null ? zoneHud.getEnabled() : cfg.isZoneHudEnabled()));
-        m.put("wZoneShowLoc", onOffDisplay(zoneHud != null && zoneHud.getShowLocationName() != null
-                ? zoneHud.getShowLocationName() : cfg.isZoneShowLocationName()));
+                (zoneHud != null && zoneHud.getEnabled() != null ? zoneHud.getEnabled() : cfg.isZoneHudEnabled())
+                && (zoneHud != null && zoneHud.getShowLocationName() != null
+                        ? zoneHud.getShowLocationName() : cfg.isZoneShowLocationName())));
         m.put("wZonePos", Message.raw(zoneHud != null && zoneHud.getPosition() != null && !zoneHud.getPosition().isBlank()
                 ? zoneHud.getPosition() : cfg.getZoneHudPosition()));
         m.put("wZoneOffX", Message.raw(String.valueOf(zoneHud != null && zoneHud.getOffsetX() != null
@@ -817,13 +831,21 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         MobInspectorHud.refreshPositionForAllOnline();
     }
 
+    /** Whether the server's zone card is on: both leaves it hides on, read as the one switch its save writes. */
+    private static boolean zoneCardOn(@Nonnull MobScalingConfig cfg) {
+        return cfg.isZoneHudEnabled() && cfg.isZoneShowLocationName();
+    }
+
     // ---------------------------------------------------------------------
     // Instant-persist toggles ("press" actions)
     // ---------------------------------------------------------------------
 
-    /** One instant-persist toggle: which form/container repaints it, how to read/save/live-apply it. */
+    /**
+     * One instant-persist toggle: which form/container repaints it, how to read, save (false when the write failed) and
+     * live-apply it.
+     */
     private record ToggleDef(@Nonnull SettingsForm form, @Nonnull String containerSel,
-            @Nonnull BooleanSupplier current, @Nonnull Consumer<Boolean> save,
+            @Nonnull BooleanSupplier current, @Nonnull Predicate<Boolean> save,
             @Nullable Consumer<Boolean> liveApply, @Nonnull String statusKey) {
     }
 
@@ -832,15 +854,13 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         Map<String, ToggleDef> m = new LinkedHashMap<>();
         m.put("enabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::isEnabled,
                 MobScalingOwnerWriter::saveEnabled, null, "mmomobscaling.ui.status.saved_restart"));
-        m.put("specials", new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::specials,
+        m.put(F_SPECIALS, new ToggleDef(globalForm, GLOBAL_FORM_SEL, cfg::specials,
                 v -> MobScalingOwnerWriter.saveLeaf(LEAF_SPECIALS, v), null, "mmomobscaling.ui.status.saved"));
         m.put("partyEnabled", new ToggleDef(globalForm, GLOBAL_FORM_SEL, () -> cfg.partyRule().enabled(),
                 v -> MobScalingOwnerWriter.saveLeaf(LEAF_PARTY_ENABLED, v), null, "mmomobscaling.ui.status.saved"));
-        m.put("zoneEnabled", new ToggleDef(zoneForm, ZONE_FORM_SEL, cfg::isZoneHudEnabled,
+        m.put("zoneEnabled", new ToggleDef(zoneForm, ZONE_FORM_SEL, () -> zoneCardOn(cfg),
                 MobScalingOwnerWriter::saveZoneHudEnabled, ZoneDifficultyHud::setEnabledForAllOnline,
                 "mmomobscaling.ui.status.saved"));
-        m.put("zoneShowLoc", new ToggleDef(zoneForm, ZONE_FORM_SEL, cfg::isZoneShowLocationName,
-                MobScalingOwnerWriter::saveZoneShowLocationName, null, "mmomobscaling.ui.status.saved"));
         m.put("inspEnabled", new ToggleDef(inspectorForm, INSPECTOR_FORM_SEL, cfg::isInspectorHudEnabled,
                 MobScalingOwnerWriter::saveInspectorHudEnabled, MobInspectorHud::setEnabledForAllOnline,
                 "mmomobscaling.ui.status.saved"));
@@ -850,12 +870,12 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     // ---------------------------------------------------------------------
-    // Spec tables (the schema for the four SettingsForm instances)
+    // Spec tables (the schema for four of the five SettingsForm instances; LandsForm makes the Lands one)
     // ---------------------------------------------------------------------
 
     /**
-     * Strength-first order: {@code enabled} note, then Pace (how strong every monster is), then special monsters (their
-     * switch, then the first land's chance; every land's own numbers are its file's), then the party rule last.
+     * Strength-first order: {@code enabled} note, then Pace (how strong every monster is), then the special monsters
+     * switch (their numbers are each land's, on the Lands tab), then the party rule last.
      */
     @Nonnull
     private static List<FieldSpec> buildGlobalSpecs() {
@@ -865,11 +885,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         s.add(FieldSpec.header("hdrPace", "mmomobscaling.ui.pace.header"));
         addPaceSpecs(s, "");
         s.add(FieldSpec.header("hdrSpecials", "mmomobscaling.ui.global.esc_header"));
-        s.add(FieldSpec.toggle("specials", "mmomobscaling.ui.global.specials").withHint("mmomobscaling.ui.hint.specials"));
-        // TEXT on purpose: blank is a value here (the land's own file decides), and a CHANCE field left blank fails the
-        // Global save (see parseFirstLandChance, which reads it).
-        s.add(FieldSpec.text("rarity", LEAF_FIRST_LAND_CHANCE, "mmomobscaling.ui.global.rarity")
-                .withHint("mmomobscaling.ui.hint.rarity"));
+        s.add(FieldSpec.toggle(F_SPECIALS, "mmomobscaling.ui.global.specials").withHint("mmomobscaling.ui.hint.specials"));
         s.add(FieldSpec.header("hdrParty", "mmomobscaling.ui.global.party_header"));
         s.add(FieldSpec.toggle("partyEnabled", "mmomobscaling.ui.global.party_enabled")
                 .withHint("mmomobscaling.ui.hint.party_enabled"));
@@ -881,8 +897,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static List<FieldSpec> buildZoneSpecs() {
         List<FieldSpec> s = new ArrayList<>();
         s.add(FieldSpec.toggle("zoneEnabled", "mmomobscaling.ui.zone.enabled").withHint("mmomobscaling.ui.hint.zone_enabled"));
-        s.add(FieldSpec.toggle("zoneShowLoc", "mmomobscaling.ui.zone.show_location")
-                .withHint("mmomobscaling.ui.hint.zone_show_location"));
         s.add(FieldSpec.dropdown("zonePos", "ZoneHud.Position", "mmomobscaling.ui.hud.position", POSITIONS)
                 .withHint("mmomobscaling.ui.hint.hud_position"));
         s.add(FieldSpec.integer("zoneOffX", "ZoneHud.OffsetX", "mmomobscaling.ui.hud.offset_x")
@@ -969,8 +983,6 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         s.add(FieldSpec.header("wHdrZoneHud", "mmomobscaling.ui.world.zone_hud_header"));
         s.add(FieldSpec.tristate("wZoneHud", "ZoneHud.Enabled", "mmomobscaling.ui.zone.enabled")
                 .withHint("mmomobscaling.ui.hint.w_zone_hud"));
-        s.add(FieldSpec.tristate("wZoneShowLoc", "ZoneHud.ShowLocationName", "mmomobscaling.ui.zone.show_location")
-                .withHint("mmomobscaling.ui.hint.w_zone_show_location"));
         s.add(FieldSpec.dropdown("wZonePos", "ZoneHud.Position", "mmomobscaling.ui.hud.position", POSITIONS_INHERIT)
                 .withHint("mmomobscaling.ui.hint.hud_position"));
         s.add(FieldSpec.integer("wZoneOffX", "ZoneHud.OffsetX", "mmomobscaling.ui.hud.offset_x")
@@ -1108,7 +1120,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     @Nonnull
-    private static Message tr(@Nonnull String key) {
+    static Message tr(@Nonnull String key) {
         return Message.translation(key);
     }
 
@@ -1200,7 +1212,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     }
 
     @Nonnull
-    private static String num(double v) {
+    static String num(double v) {
         if (v == Math.floor(v) && !Double.isInfinite(v)) {
             return String.valueOf((long) v);
         }

@@ -41,6 +41,12 @@ public record MatchRule(@Nonnull String id, boolean companions, @Nonnull String 
         return lands.getOrDefault(landKey, 0.0);
     }
 
+    /** Whether this file asks for a match in {@code landKey} at all: a share there, and a side with a stat and a share. */
+    boolean asksIn(@Nonnull String landKey) {
+        return landShare(landKey) > 0.0 && ((healthShare > 0.0 && !healthStat.isBlank())
+                || (hitsShare > 0.0 && !hitsStat.isBlank()));
+    }
+
     /** {@code authored} by id key, each share held; of two spellings of one land the later counts. */
     @Nonnull
     private static Map<String, Double> landShares(@Nonnull Map<String, Double> authored) {

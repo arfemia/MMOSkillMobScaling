@@ -78,6 +78,9 @@ public record MatchTable(@Nonnull List<Row> rows) {
         boolean on(@Nonnull String stat, @Nonnull Track track);
     }
 
+    /** A world whose rules switch nothing off. */
+    private static final Grants EVERY_GRANT = (stat, track) -> true;
+
     /**
      * One part of a factor: what {@code stat} on {@code tracks} is worth.
      *
@@ -184,12 +187,35 @@ public record MatchTable(@Nonnull List<Row> rows) {
         return new LandMatch(health, hits, byCause);
     }
 
+    /** Whether any land of any file takes a factor past 1 in a world with these {@code grants}. */
+    boolean atWork(@Nonnull Grants grants) {
+        return rows.stream().anyMatch(row -> row.rule().lands().values().stream()
+                .anyMatch(share -> row.at(share, grants).changesAnything()));
+    }
+
+    /**
+     * Why {@link #at} leaves every factor of a monster in {@code land} at 1, asked only where it does. It reads the
+     * factors and the {@code rules} this table was asked for, never {@link LandMatch#NONE}: a cause a file names is
+     * listed at 1 too, and a table that could not be built holds no row for a rule that is there.
+     */
+    @Nonnull
+    NoMatchReason whyNone(@Nonnull Collection<MatchRule> rules, @Nonnull String land) {
+        if (rules.isEmpty()) {
+            return NoMatchReason.FILE;
+        }
+        String key = OwnerFiles.idKey(land);
+        if (land.isBlank() || rules.stream().noneMatch(rule -> rule.asksIn(key))) {
+            return NoMatchReason.LAND;
+        }
+        return at(land, false, EVERY_GRANT).changesAnything() ? NoMatchReason.WORLD : NoMatchReason.TREES;
+    }
+
     /** One line per file: its id and its finished factors, before any land's share. */
     @Nonnull
     public List<String> describe() {
         return rows.stream()
                 .map(row -> "Trained-fighter match " + row.rule().id() + ": "
-                        + row.at(1.0, (stat, track) -> true).describe())
+                        + row.at(1.0, EVERY_GRANT).describe())
                 .toList();
     }
 
