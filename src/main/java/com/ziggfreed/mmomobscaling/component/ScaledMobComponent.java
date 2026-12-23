@@ -1,6 +1,7 @@
 package com.ziggfreed.mmomobscaling.component;
 
 import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
 
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
@@ -29,6 +30,10 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * <p>{@link #companion()} marks an encounter's boss scaled through his fight's binding row
  * ({@code event/EncounterSubjectScaling}) rather than rolled: he carries a health bar and a hit and nothing
  * else, so the caster arm leaves him alone when an in-place role change re-adds him. Cloned with the rest.
+ *
+ * <p>{@link #ofStripped()} is the spawn hook's cleanup stamp on a creature it does NOT scale: it is there so the
+ * effect sweep fires, and a reader that shows or answers a mob's scaling asks {@link #scaleOf}, which reads it as
+ * the unscaled creature it is.
  */
 public final class ScaledMobComponent implements Component<EntityStore> {
 
@@ -37,6 +42,9 @@ public final class ScaledMobComponent implements Component<EntityStore> {
 
     /** Whether this is an encounter boss's companion scale, never a roll. */
     private final boolean companion;
+
+    /** Whether this only marks a creature whose old scaling was taken off, never a scaled mob. */
+    private final boolean stripped;
 
     /** Death-path latch: set once by {@code MobScalingLootDropSystem} when the bonus loot has dropped. */
     private volatile boolean bonusLootDropped;
@@ -51,22 +59,40 @@ public final class ScaledMobComponent implements Component<EntityStore> {
 
     /** Engine default-supplier constructor: a benign plain result (overwritten by the populated add). */
     public ScaledMobComponent() {
-        this(MobScaleFold.plain(0.0, MobScaleResult.SCOPE_HOSTILE, MobScaleFold.DifficultyStatCurve.NONE), false);
+        this(unscaled());
     }
 
     public ScaledMobComponent(@Nonnull MobScaleResult result) {
-        this(result, false);
+        this(result, false, false);
     }
 
-    private ScaledMobComponent(@Nonnull MobScaleResult result, boolean companion) {
+    private ScaledMobComponent(@Nonnull MobScaleResult result, boolean companion, boolean stripped) {
         this.result = result;
         this.companion = companion;
+        this.stripped = stripped;
     }
 
     /** The stamp for an encounter's boss scaled through his fight's binding row ({@link #companion()}). */
     @Nonnull
     public static ScaledMobComponent ofCompanion(@Nonnull MobScaleResult result) {
-        return new ScaledMobComponent(result, true);
+        return new ScaledMobComponent(result, true, false);
+    }
+
+    /** The stamp for a creature this mod does not scale and has just taken old scaling off: nothing on any axis. */
+    @Nonnull
+    public static ScaledMobComponent ofStripped() {
+        return new ScaledMobComponent(unscaled(), false, true);
+    }
+
+    /** The scaling {@code component} gives its creature; null for an unscaled one (no stamp, or {@link #ofStripped()}). */
+    @Nullable
+    public static MobScaleResult scaleOf(@Nullable ScaledMobComponent component) {
+        return component == null || component.stripped ? null : component.result;
+    }
+
+    @Nonnull
+    private static MobScaleResult unscaled() {
+        return MobScaleFold.plain(0.0, MobScaleResult.SCOPE_HOSTILE, MobScaleFold.DifficultyStatCurve.NONE);
     }
 
     @Nonnull
@@ -117,7 +143,8 @@ public final class ScaledMobComponent implements Component<EntityStore> {
     @Nonnull
     @Override
     public Component<EntityStore> clone() {
-        ScaledMobComponent copy = new ScaledMobComponent(result, companion); // result is immutable - safe to share
+        // The result is immutable, so the copy shares it.
+        ScaledMobComponent copy = new ScaledMobComponent(result, companion, stripped);
         copy.bonusLootDropped = bonusLootDropped;
         copy.partySize = partySize;
         copy.partyHealthMult = partyHealthMult;

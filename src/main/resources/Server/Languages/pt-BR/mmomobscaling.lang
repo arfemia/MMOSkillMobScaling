@@ -171,7 +171,6 @@ ui.global.preview_rail_hp = teto de resistência ativo
 ui.global.preview_rail_out = teto de golpe ativo
 ui.global.preview_rail_both = os dois tetos ativos
 ui.global.ladder_title = Escada de raridade em D{diff}
-ui.global.ladder_note = Cada nível lê a mesma curva nesta dificuldade vezes o seu próprio multiplicador. Digite uma dificuldade acima para mover a escada; em branco, ela segue o piso base.
 ui.global.ladder_row = {name} x{mult}   D{diff}   HP {hp}   Golpe {out}   Recebido {in}%
 ui.global.ladder_plain = Simples
 ui.global.group_title = O que um grupo forte muda
@@ -270,7 +269,6 @@ ui.floor.hint = Um piso é a dificuldade de onde um surgimento parte antes que a
 
 # Global tab.
 ui.hint.enabled = Chave mestre para os sistemas de escalonamento. Desativá-la remove todo efeito de escalonamento na reinicialização.
-ui.hint.floor = A dificuldade mínima de um mundo antes de bônus de zona, bioma ou distância serem aplicados.
 ui.hint.min_cap = A dificuldade mínima efetiva para a qual uma criatura pode chegar após todos os bônus serem adicionados.
 ui.hint.max_cap = A dificuldade máxima efetiva para a qual uma criatura pode chegar após todos os bônus serem adicionados.
 ui.hint.ehp_per_point = Quanto mais tempo uma criatura leva para morrer por cada ponto de dificuldade acima da linha de base, vida e redução de dano somadas.

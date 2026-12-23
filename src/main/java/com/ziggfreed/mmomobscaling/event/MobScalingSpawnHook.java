@@ -15,6 +15,7 @@ import com.hypixel.hytale.component.dependency.Order;
 import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.HolderSystem;
+import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
 import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsSystems;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -27,8 +28,6 @@ import com.ziggfreed.mmomobscaling.component.PendingRollComponent;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 import com.ziggfreed.mmomobscaling.scaling.RegionPowerTracker;
 import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
@@ -126,7 +125,7 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
             }
             Byte scope = MobClassifier.classify(npc, holder);
             if (scope == null) {
-                cleanupResidue(holder); // now EXCLUDED (e.g. a role added to the exclude set): strip stale scaling
+                cleanupResidue(holder); // EXCLUDED (the owner's group, or it cannot fight): strip stale scaling
                 return;
             }
             if (holder.getComponent(ScaledMobComponent.getComponentType()) != null) {
@@ -147,19 +146,20 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
 
     /**
      * Strip stale native scaling off a mob that should NOT be scaled on this load (mod runtime-disabled, world
-     * kill-switch off, or newly excluded). Removes the {@code mmoscaling_hp} MAX modifier; if there WAS residue
-     * (the mob was scaled before), REPLACES any existing {@link ScaledMobComponent} with a PLAIN one (an
-     * idempotent {@code putComponent}, so a re-added holder that still carries the component never throws) so
-     * the effect {@code RefSystem} fires and sweeps the stale {@code Mmoscaling_*} auras the same add cycle.
-     * Cheap no-op for a mob that was never scaled (the modifier is absent, so nothing is stamped and no
-     * per-entity cost is added).
+     * kill-switch off, or one the classifier now excludes: in the owner's group, not hostile, or unable to
+     * fight). Removes the {@code mmoscaling_hp} MAX modifier; if there WAS residue (that modifier, or a standing
+     * {@code Mmoscaling_*} effect on a mob whose health never moved), REPLACES any existing
+     * {@link ScaledMobComponent} with {@link ScaledMobComponent#ofStripped()} (an idempotent
+     * {@code putComponent}, so a re-added holder that still carries the component never throws) so the effect
+     * {@code RefSystem} fires and sweeps the stale {@code Mmoscaling_*} auras the same add cycle. The inspector
+     * card and the mob factors read that stamp as an unscaled creature.
+     * Cheap no-op for a mob that was never scaled (neither is there, so nothing is stamped).
      */
     private static void cleanupResidue(@Nonnull Holder<EntityStore> holder) {
-        boolean hadResidue = HealthUtil.reconcileMaxHealth(holder, 1.0, HP_KEY);
-        if (hadResidue) {
-            holder.putComponent(ScaledMobComponent.getComponentType(),
-                    new ScaledMobComponent(MobScaleFold.plain(0.0, MobScaleResult.SCOPE_HOSTILE,
-                            MobScaleFold.DifficultyStatCurve.NONE)));
+        boolean hadHealth = HealthUtil.reconcileMaxHealth(holder, 1.0, HP_KEY);
+        if (hadHealth || MobScalingEffectApplySystem.carriesOwn(
+                holder.getComponent(EffectControllerComponent.getComponentType()))) {
+            holder.putComponent(ScaledMobComponent.getComponentType(), ScaledMobComponent.ofStripped());
         }
     }
 

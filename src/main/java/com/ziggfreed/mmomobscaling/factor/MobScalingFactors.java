@@ -240,8 +240,7 @@ public final class MobScalingFactors {
             if (store == null || target == null) {
                 return null;
             }
-            ScaledMobComponent comp = store.getComponent(target, type);
-            return comp == null ? null : comp.result();
+            return ScaledMobComponent.scaleOf(store.getComponent(target, type));
         } catch (Throwable t) {
             return null;
         }

@@ -143,7 +143,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
     private static final String PREVIEW_CUSTOM_LABEL_SEL = "#MmoscalingPreviewCustomLabel";
     private static final String PREVIEW_CUSTOM_FIELD_SEL = "#MmoscalingPreviewCustomField";
     private static final String PROBE_LIST = "#MmoscalingProbeList";
-    // The rarity ladder at the probed difficulty (the baseline floor while nothing is typed): a title, a
+    // The rarity ladder at the probed difficulty (the highest mapped floor while nothing is typed): a title, a
     // note and one appended preview row per rung (plain + every folded tier), re-appended on refresh.
     private static final String LADDER_TITLE_SEL = "#MmoscalingLadderTitle";
     private static final String LADDER_NOTE_SEL = "#MmoscalingLadderNote";
@@ -263,7 +263,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
 
     // The manual difficulty-probe field's cached raw text; lives OUTSIDE every SettingsForm (it has no
     // leaf path, nothing to persist) but follows the same "cache on field, refresh on demand" shape.
-    // Starts blank (a fresh page open shows no probe row, and the ladder follows the baseline floor).
+    // Starts blank (a fresh page open shows no probe row, and the ladder follows the highest mapped floor).
     @Nonnull private String customPreviewInput = "";
 
     @Nullable private Message statusMessage;
@@ -519,9 +519,11 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
      * The probe row and the rarity ladder. The probe row shows only while the field parses to a
      * difficulty &gt;= 1, deliberately UNCLAMPED to the live Min/Max band (it probes an arbitrary
      * difficulty, not a sample of the operating range; the curve's own rails still bound the result). The
-     * ladder is read at the probed difficulty or, with nothing typed, at the baseline floor from the form,
-     * and its rows are cleared + re-appended each time (a preview row carries no button, so there is
-     * nothing to rebind), so a tier a pack adds takes its place on the ladder without a page reopen.
+     * ladder is read at the probed difficulty or, with nothing typed, at the highest zone or biome floor (the
+     * hardest place the overworld has; the Global tab's own floor covers only places with no mapping, and at
+     * its shipped lowest no tier rolls), and its rows are cleared + re-appended each time (a preview row
+     * carries no button, so there is nothing to rebind), so a tier a pack adds takes its place on the ladder
+     * without a page reopen.
      */
     private void refreshProbeAndLadder(@Nonnull UICommandBuilder cmd, @Nonnull MobScaleFold.DifficultyStatCurve curve,
             @Nonnull MobScaleFold.Clamps clamps, @Nonnull Baseline base) {
@@ -531,7 +533,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             paintPreviewRow(cmd, PROBE_LIST + "[0]", ScalingPreview.sample(curve, probe), base);
         }
         double at = probe != null ? probe
-                : Math.max(1.0, previewValue("floor", MobScalingConfig.getInstance().getDifficultyFloor()));
+                : Math.max(1.0, DifficultyConfig.getInstance().highestFloor(1.0));
         // The title's difficulty is the number every rung multiplies, so it is shown as read (one decimal),
         // never rounded to a whole: a rung's D must be the title times the tier's multiplier by hand.
         cmd.set(LADDER_TITLE_SEL + ".TextSpans",
@@ -1130,6 +1132,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
         refreshFloorHints(cmd, "");
         UIEventBuilder events = new UIEventBuilder();
         buildFloorList(cmd, events);
+        refreshPreview(cmd); // the ladder follows the highest mapped floor
         ok("mmomobscaling.ui.status.floor_deleted");
         finish(cmd, events);
     }
@@ -1174,6 +1177,7 @@ public final class MobScalingAdminPage extends ZigPage<MobScalingAdminPage.Event
             refreshFloorHints(cmd, id);
             UIEventBuilder events = new UIEventBuilder();
             buildFloorList(cmd, events);
+            refreshPreview(cmd); // the ladder follows the highest mapped floor
             ok("mmomobscaling.ui.status.saved");
             finish(cmd, events);
         } else {

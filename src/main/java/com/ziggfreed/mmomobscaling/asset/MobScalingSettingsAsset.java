@@ -286,8 +286,9 @@ public final class MobScalingSettingsAsset
      */
     public static final class Difficulty {
         public static final BuilderCodec<Difficulty> CODEC = BuilderCodec.builder(Difficulty.class, Difficulty::new)
-                // The WORLD-BASELINE difficulty floor: the LOWEST-precedence floor under the authored
-                // zone/biome Difficulty/*.json mappings - used only when no mapping matches. 0.0 = none.
+                // The WORLD-BASELINE difficulty floor: what a place no authored zone/biome Difficulty/*.json
+                // mapping covers starts from, never added to a mapping's own. Ships at the lowest
+                // difficulty, so a world this mod knows nothing about plays as authored.
                 .append(new KeyedCodec<>("Floor", Codec.DOUBLE, false),
                         (d, v) -> d.floor = v, d -> d.floor)
                 .add()

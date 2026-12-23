@@ -171,7 +171,6 @@ ui.global.preview_rail_hp = dayanıklılık sınırı tutuyor
 ui.global.preview_rail_out = vuruş sınırı tutuyor
 ui.global.preview_rail_both = iki sınır da tutuyor
 ui.global.ladder_title = Z{diff} zorlukta nadirlik merdiveni
-ui.global.ladder_note = Her kademe aynı eğriyi bu zorluğun kendi çarpanıyla çarpımında okur. Merdiveni kaydırmak için yukarıya bir zorluk yazın; boşken temel tabanı izler.
 ui.global.ladder_row = {name} x{mult}   Z{diff}   HP {hp}   Vuruş {out}   Alınan {in}%
 ui.global.ladder_plain = Sıradan
 ui.global.group_title = Güçlü bir grup neyi değiştirir
@@ -482,7 +481,6 @@ form.ability.position.hint = Bu yeteneğin listesindeki yeri, ilk 1'dir.
 
 # Global tab.
 ui.hint.enabled = Yaratık-ölçekleme sistemleri için ana şalter. Bunu kapatmak yeniden başlatmada tüm ölçekleme etkilerini kaldırır.
-ui.hint.floor = Bir dünyanın bölge, biome veya mesafe bonuları uygulanmadan önce düştüğü en düşük zorluk.
 ui.hint.min_cap = Bir yaratığın tüm bonuslar eklendikten sonra ulaşabileceği en düşük etkin zorluk.
 ui.hint.max_cap = Bir yaratığın tüm bonuslar eklendikten sonra ulaşabileceği en yüksek etkin zorluk.
 ui.hint.ehp_per_point = Bir yaratığın taban seviyesinin üzerindeki her zorluk noktası için öldürülmesinin ne kadar daha uzun sürdüğü, sağlık ve hasar azaltma birlikte.

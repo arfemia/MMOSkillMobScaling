@@ -74,10 +74,14 @@ public final class MobScalingCasterArmSystem extends RefSystem<EntityStore> {
                 return;
             }
             ScaledMobComponent comp = store.getComponent(ref, scaledType);
-            if (comp == null || comp.companion()) {
+            MobScaleResult result = ScaledMobComponent.scaleOf(comp);
+            if (result == null) {
+                return; // no stamp, or the cleanup's on a creature this mod does not scale: nothing to gate a kit on
+            }
+            if (comp.companion()) {
                 return; // an encounter boss's companion scale carries no caster kit, re-added or not
             }
-            arm(ref, comp.result(), cb);
+            arm(ref, result, cb);
         } catch (Throwable t) {
             safeWarn("caster arm failed: " + t);
         }

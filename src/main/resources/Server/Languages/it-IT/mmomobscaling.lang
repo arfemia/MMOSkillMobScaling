@@ -173,7 +173,6 @@ ui.global.preview_rail_hp = limite di robustezza attivo
 ui.global.preview_rail_out = limite di colpo attivo
 ui.global.preview_rail_both = entrambi i limiti attivi
 ui.global.ladder_title = Scala di rarità a D{diff}
-ui.global.ladder_note = Ogni livello legge la stessa curva a questa difficoltà per il proprio moltiplicatore. Scrivi una difficoltà sopra per spostare la scala; vuota, segue la soglia base.
 ui.global.ladder_row = {name} x{mult}   D{diff}   PV {hp}   Colpo {out}   Assorbito {in}%
 ui.global.ladder_plain = Semplice
 ui.global.group_title = Cosa cambia un gruppo forte
@@ -277,7 +276,6 @@ ui.floor.hint = Una soglia è la difficoltà da cui parte una comparsa prima che
 
 # Global tab.
 ui.hint.enabled = Interruttore principale dei sistemi di ridimensionamento. Disattivarlo rimuove ogni effetto di ridimensionamento al riavvio.
-ui.hint.floor = La difficoltà più bassa a cui un mondo cade prima che vengano applicati bonus di zona, bioma o distanza.
 ui.hint.min_cap = La difficoltà effettiva più bassa che una creatura può raggiungere dopo l'aggiunta di ogni bonus.
 ui.hint.max_cap = La difficoltà effettiva più alta che una creatura può raggiungere dopo l'aggiunta di ogni bonus.
 ui.hint.ehp_per_point = Quanto più a lungo una creatura resiste prima di morire per ogni punto di difficoltà sopra il valore base, salute e riduzione del danno insieme.
