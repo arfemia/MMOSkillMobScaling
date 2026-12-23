@@ -202,7 +202,7 @@ public final class RarityAsset implements JsonAssetWithMap<String, DefaultAssetM
 
     /**
      * The reward multiplier (absent = 1.0, the plain baseline): how often the tier's loot is rolled. A tier's
-     * health, damage dealt and damage taken are not here; they all follow from the top-level
+     * health and damage dealt are not here; both follow from the top-level
      * {@code DifficultyMultiplier}, and kill XP follows the health.
      */
     public static final class Multipliers {

@@ -29,9 +29,10 @@ import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.event.EncounterSubjectScaling;
 import com.ziggfreed.mmomobscaling.event.MobScalingCasterArmSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingCasterTickSystem;
-import com.ziggfreed.mmomobscaling.event.MobScalingDamageFilter;
 import com.ziggfreed.mmomobscaling.event.MobScalingEffectApplySystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingEngageSystem;
+import com.ziggfreed.mmomobscaling.event.MobScalingHealthHold;
+import com.ziggfreed.mmomobscaling.event.MobScalingHitStep;
 import com.ziggfreed.mmomobscaling.event.MobScalingHudSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingLootDropSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingOnHitSystem;
@@ -52,11 +53,12 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * <p>It loads {@link MobScalingConfig} and applies the ZERO-COST registration gate: when the
  * config is disabled, NO systems are registered, so the mod carries no per-tick cost at all.
  * When enabled it registers the scaling systems - the spawn-lock {@code MobScalingSpawnHook}
- * (the gates and the classification at the pre-add holder) with its roll one tick later,
+ * (the gates and the classification at the pre-add holder; {@code MobScalingHealthHold} goes ahead of it and
+ * clears a negative health amount before the engine writes the role's maximum) with its roll one tick later,
  * {@code MobScalingRollSystem} (rarity/affixes + the HP reconcile on the live ref, skipping a
  * scripted spawn and an encounter's bound boss), the effect-reconcile {@code MobScalingEffectApplySystem}
- * (applies + sweeps the native aura / affix effects and the outgoing-damage effect), the
- * {@code MobScalingDamageFilter} (the incoming damage multiply, pinned before armor and ziggfreed-common's
+ * (applies + sweeps the native aura / affix effects), the
+ * {@code MobScalingHitStep} (multiplies the hits a scaled mob deals, pinned before armor and ziggfreed-common's
  * route step, which every consumer's damage fold follows), and the
  * {@code MobScalingOnHitSystem} (lifesteal + the Freezing on-hit slow, in the inspect group), and
  * (1.1.0) the NPC caster roster - {@code MobScalingCasterArmSystem} (arms a matching, gate-eligible
@@ -185,22 +187,24 @@ public class MobScalingPlugin extends JavaPlugin {
         // Scaling systems: the spawn-lock (HolderSystem, the gates at the pre-add holder) + its roll one
         // tick later (EntityTickingSystem over the pending marker, where the ref is valid and a scripted
         // spawn or an encounter's bound boss can be recognised and left alone) + effect reconcile
-        // (RefSystem) + the damage-multiply filter + the on-hit behavioral reactions (inspect group, after
-        // ApplyDamage) + the death bonus loot (native ItemDropList pulls inside the corpse window).
+        // (RefSystem) + the hit step + the on-hit behavioral reactions (inspect group, after
+        // ApplyDamage) + the death bonus loot (native ItemDropList pulls inside the corpse window). The
+        // health hold runs before the engine writes a mob's role maximum and the spawn-lock after it, on
+        // every add.
+        getEntityStoreRegistry().registerSystem(new MobScalingHealthHold());
         getEntityStoreRegistry().registerSystem(new MobScalingSpawnHook());
         getEntityStoreRegistry().registerSystem(new MobScalingRollSystem());
         getEntityStoreRegistry().registerSystem(new MobScalingEffectApplySystem());
-        // The damage filter is the one system that names OTHER jars' classes to order itself against
-        // (ziggfreed-common's route step and the engine's armor reduction). If either name is gone,
-        // constructing or registering it throws, and an unguarded throw here would fail the whole
-        // plugin - taking /mobscaling purge down with it, which is the command a server owner needs
-        // most at exactly that moment. So it is registered on its own: scaled mobs then keep their
-        // health, loot, abilities and their outgoing-damage effect and simply stop scaling the damage
-        // they take, and the log says so.
+        // The hit step orders itself against a class the engine has marked deprecated (its armor reduction)
+        // and one of ziggfreed-common's (the route step). If either name is gone, constructing or registering
+        // it throws, and an unguarded throw here would fail the whole plugin - taking /mobscaling purge down
+        // with it, which is the command a server owner needs most at exactly that moment. So it is registered
+        // on its own: scaled mobs then keep their health, loot and abilities and hit for the damage they were
+        // made with, and the log says so.
         try {
-            getEntityStoreRegistry().registerSystem(new MobScalingDamageFilter());
+            getEntityStoreRegistry().registerSystem(new MobScalingHitStep());
         } catch (Throwable t) {
-            safeSevere("Mob scaling could not install its damage filter, so scaled mobs take ORDINARY "
+            safeSevere("Mob scaling could not install its hit step, so scaled mobs deal ORDINARY "
                     + "damage this session; everything else about them still works. This means a "
                     + "system it orders itself against is missing, so check that the ziggfreed-common jar is "
                     + "at least the version this mod's manifest asks for. Cause: " + t);

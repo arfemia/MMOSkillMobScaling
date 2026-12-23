@@ -18,7 +18,7 @@ public class MobScalingRarityAttributionTest {
 
     private static MobScaleResult result(String rarityId) {
         return new MobScaleResult(25f, rarityId, "", new String[0],
-                1f, 1f, 1f, 1f, MobScaleResult.SCOPE_HOSTILE);
+                1f, 1f, 1f, MobScaleResult.SCOPE_HOSTILE);
     }
 
     @Test

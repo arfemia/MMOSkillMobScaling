@@ -21,6 +21,7 @@ import com.hypixel.hytale.server.core.modules.entitystats.EntityStatsSystems;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
+import com.hypixel.hytale.server.npc.systems.BalancingInitialisationSystem;
 import com.hypixel.hytale.server.npc.systems.RoleBuilderSystem;
 import com.ziggfreed.common.health.HealthUtil;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
@@ -33,7 +34,8 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 /**
  * The spawn-lock: a {@link HolderSystem} over the structural {@code Archetype.of(NPCComponent, EntityStatMap)}
  * query (copied from {@code BalancingInitialisationSystem}), ordered {@code AFTER RoleBuilderSystem +
- * EntityStatsSystems.Setup} so the role + stat map are built. It runs BEFORE the entity has a
+ * EntityStatsSystems.Setup} so the role + stat map are built, and {@code AFTER BalancingInitialisationSystem} so the
+ * role's own maximum is on the stat. It runs BEFORE the entity has a
  * {@code Ref}, so it decides only what a pre-add holder can answer: the mod and per-world kill
  * switches, the classification (excluded / hostile / ambient boss), and the residue cleanup for a
  * mob that must NOT be scaled on this load. A scalable mob gets a {@link PendingRollComponent}
@@ -45,10 +47,13 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * <p><b>Rolled at most once per entity per life.</b> An in-place role change is a remove and a
  * re-add: the engine's {@code RoleChangeSystem} hands the holder back with its components and adds
  * it again through every registered {@code HolderSystem} with a fresh {@code Ref}, at every phase
- * swap of a multi-phase boss. A holder that already carries a {@link ScaledMobComponent} was decided
- * in an earlier life of this same holder and is left as it is, so a boss is never re-rolled or
- * re-scaled mid-fight. (A chunk reload is a different case: the component is transient, so a reloaded
- * mob carries none and is rolled again from its stable seed to the identical result, which is what
+ * swap of a multi-phase boss. A section waking and a world change re-add a live holder the same way. A holder
+ * that already carries a {@link ScaledMobComponent} was decided
+ * in an earlier life of this same holder and keeps that decision, so a boss is never re-rolled mid-fight:
+ * only the amount his multiplier adds is worked out again, on the maximum his role has now. His current health
+ * is never set: it stays where it was, or comes down to a maximum lower than it. (Only a load from disk is a
+ * different case: the component is transient, so a mob read back from a save
+ * carries none and is rolled again from its stable seed to the identical result, which is what
  * reconciles a retune onto a saved mob.) The residue cleanup runs BEFORE that guard, so a mod- or
  * world-disabled mob and a newly excluded one are still stripped on every load.
  *
@@ -60,7 +65,12 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  */
 public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
 
-    /** Mod-prefixed HP-modifier key (the {@code reconcileMaxHealth} idempotency handle; the purge command strips it too). */
+    /**
+     * Mod-prefixed key of the one additive Health maximum this mod writes
+     * ({@code HealthUtil.reconcileMaxHealthAdditive}): the roll, the party count, an encounter's boss and this hook
+     * all write it, and the purge command strips it. A multiplying modifier a save still holds under it is replaced
+     * by the amount, without a heal.
+     */
     public static final String HP_KEY = "mmoscaling_hp";
 
     @Nonnull private final ComponentType<EntityStore, NPCComponent> npcType = NPCComponent.getComponentType();
@@ -69,7 +79,9 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
     @Nonnull
     private final Set<Dependency<EntityStore>> dependencies = Set.of(
             new SystemDependency<>(Order.AFTER, RoleBuilderSystem.class),
-            new SystemDependency<>(Order.AFTER, EntityStatsSystems.Setup.class));
+            new SystemDependency<>(Order.AFTER, EntityStatsSystems.Setup.class),
+            // The health amount is worked out from the role's maximum, so the engine writes that one first.
+            new SystemDependency<>(Order.AFTER, BalancingInitialisationSystem.class));
 
     @Nonnull
     private final Query<EntityStore> query = Archetype.of(npcType, statType);
@@ -123,8 +135,13 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
                 cleanupResidue(holder); // EXCLUDED (the owner's group, or it cannot fight): strip stale scaling
                 return;
             }
-            if (holder.getComponent(ScaledMobComponent.getComponentType()) != null) {
-                return; // decided in an earlier life of this holder (an in-place role change re-adds it): rolled once
+            ScaledMobComponent scaled = holder.getComponent(ScaledMobComponent.getComponentType());
+            if (scaled != null) {
+                // Decided in an earlier life of this holder (a role change, a section waking or a world change
+                // re-adds it): rolled once. Its amount is worked out again on the maximum its role has now, the same
+                // multiplier over a new base; the key is still there, so this replaces and never heals.
+                HealthUtil.reconcileMaxHealthAdditive(holder, scaled.healthMult(), HP_KEY);
+                return;
             }
             // The roll itself waits for the first tick, where a valid Ref makes the two skips readable.
             holder.putComponent(PendingRollComponent.getComponentType(), new PendingRollComponent(scope));
@@ -142,17 +159,19 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
     /**
      * Strip stale native scaling off a mob that should NOT be scaled on this load (mod runtime-disabled, world
      * kill-switch off, or one the classifier now excludes: in the owner's group, not hostile, or unable to
-     * fight). Removes the {@code mmoscaling_hp} MAX modifier; if there WAS residue (that modifier, or a standing
-     * {@code Mmoscaling_*} effect on a mob whose health never moved), REPLACES any existing
+     * fight). Removes the {@code mmoscaling_hp} MAX modifier; if there WAS residue (that modifier, a standing
+     * {@code Mmoscaling_*} effect on a mob whose health never moved, or a {@link ScaledMobComponent} a re-added
+     * holder still carries, whose hit would go on being scaled), REPLACES any existing
      * {@link ScaledMobComponent} with {@link ScaledMobComponent#ofStripped()} (an idempotent
-     * {@code putComponent}, so a re-added holder that still carries the component never throws) so the effect
-     * {@code RefSystem} fires and sweeps the stale {@code Mmoscaling_*} auras the same add cycle. The inspector
-     * card and the mob factors read that stamp as an unscaled creature.
-     * Cheap no-op for a mob that was never scaled (neither is there, so nothing is stamped).
+     * {@code putComponent}, so a re-added holder that still carries the component never throws). That stamp scales
+     * no hit, and it makes the effect {@code RefSystem} fire and sweep the stale {@code Mmoscaling_*} auras the same
+     * add cycle. The inspector card and the mob factors read it as an unscaled creature.
+     * Cheap no-op for a mob that was never scaled (none of the three is there, so nothing is stamped).
      */
     private static void cleanupResidue(@Nonnull Holder<EntityStore> holder) {
-        boolean hadHealth = HealthUtil.reconcileMaxHealth(holder, 1.0, HP_KEY);
-        if (hadHealth || MobScalingEffectApplySystem.carriesOwn(
+        ScaledMobComponent scaled = holder.getComponent(ScaledMobComponent.getComponentType());
+        boolean hadHealth = HealthUtil.reconcileMaxHealthAdditive(holder, 1.0, HP_KEY);
+        if (hadHealth || scaled != null || MobScalingEffectApplySystem.carriesOwn(
                 holder.getComponent(EffectControllerComponent.getComponentType()))) {
             holder.putComponent(ScaledMobComponent.getComponentType(), ScaledMobComponent.ofStripped());
         }

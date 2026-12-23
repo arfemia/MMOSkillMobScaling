@@ -39,9 +39,9 @@ class ScalingContentValidatorTest {
         assertTrue(ScalingContentValidator.validateRarities(List.of(epic, boss)).isEmpty(),
                 "the shipped ladder shapes (incl. the weight-0 force-only boss) are clean");
 
-        Affix armored = new Affix("armored", "", "", "eff", 3, 5, List.of("*"), List.of(), 0, 0, 0, 0, 0.15,
+        Affix armored = new Affix("armored", "", "", "eff", 3, 5, List.of("*"), List.of(), 0, 0, 0, 0.15,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix vampiric = new Affix("vampiric", "", "", null, 2, 20, List.of("*"), 0, 0, 0, 0, Affix.KIND_BEHAVIORAL, "vampiric", false);
+        Affix vampiric = new Affix("vampiric", "", "", null, 2, 20, List.of("*"), 0, 0, 0, Affix.KIND_BEHAVIORAL, "vampiric", false);
         assertTrue(ScalingContentValidator.validateAffixes(List.of(armored, vampiric)).isEmpty(),
                 "shipped affix shapes are clean");
     }
@@ -57,11 +57,11 @@ class ScalingContentValidatorTest {
 
     @Test
     void resistanceMirrorShapeIsValidated() {
-        Affix immune = new Affix("immune", "", "", "eff", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0, 1.0,
+        Affix immune = new Affix("immune", "", "", "eff", 1, 0, List.of("*"), List.of(), 0, 0, 0, 1.0,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix negative = new Affix("negative", "", "", "eff", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0, -0.1,
+        Affix negative = new Affix("negative", "", "", "eff", 1, 0, List.of("*"), List.of(), 0, 0, 0, -0.1,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix orphan = new Affix("orphan", "", "", null, 1, 0, List.of("*"), List.of(), 0.1, 0, 0, 0, 0.2,
+        Affix orphan = new Affix("orphan", "", "", null, 1, 0, List.of("*"), List.of(), 0.1, 0, 0, 0.2,
                 Affix.KIND_STAT, null, false, null, null);
         List<String> findings = ScalingContentValidator.validateAffixes(List.of(immune, negative, orphan));
         assertEquals(3, findings.size(), "1.0 (immunity), a negative mirror, and a mirror with no EffectId: " + findings);
@@ -69,20 +69,20 @@ class ScalingContentValidatorTest {
 
     @Test
     void resistanceMirrorDriftAgainstTheEffectIsReported() {
-        Affix armored = new Affix("armored", "", "", "Eff_Armored", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0, 0.15,
+        Affix armored = new Affix("armored", "", "", "Eff_Armored", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0.15,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix stale = new Affix("stale", "", "", "Eff_Stale", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0, 0.15,
+        Affix stale = new Affix("stale", "", "", "Eff_Stale", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0.15,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix undeclared = new Affix("undeclared", "", "", "Eff_Undeclared", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0, 0.0,
+        Affix undeclared = new Affix("undeclared", "", "", "Eff_Undeclared", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0.0,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix unbacked = new Affix("unbacked", "", "", "Eff_Unbacked", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0, 0.3,
+        Affix unbacked = new Affix("unbacked", "", "", "Eff_Unbacked", 1, 0, List.of("*"), List.of(), 0, 0, 0, 0.3,
                 Affix.KIND_STAT, null, true, null, null);
-        Affix swift = new Affix("swift", "", "", "Eff_Swift", 1, 0, List.of("*"), 0, 0, 0, 0, Affix.KIND_STAT, null, false);
-        Affix vampiric = new Affix("vampiric", "", "", null, 1, 0, List.of("*"), 0, 0, 0, 0, Affix.KIND_BEHAVIORAL, "vampiric", false);
+        Affix swift = new Affix("swift", "", "", "Eff_Swift", 1, 0, List.of("*"), 0, 0, 0, Affix.KIND_STAT, null, false);
+        Affix vampiric = new Affix("vampiric", "", "", null, 1, 0, List.of("*"), 0, 0, 0, Affix.KIND_BEHAVIORAL, "vampiric", false);
         Map<String, Double> effects = Map.of(
                 "Eff_Armored", 0.15,     // declared == actual: clean
                 "Eff_Stale", 0.4,        // declared 0.15, effect grants 0.4: drift
-                "Eff_Undeclared", 0.4,   // effect resists, affix declares nothing: the rail under-counts
+                "Eff_Undeclared", 0.4,   // effect resists, affix declares nothing: the mirror is missing
                 "Eff_Unbacked", 0.0,     // affix declares 0.3, effect has no percent resistance
                 "Eff_Swift", 0.0);       // neither side: clean
         List<String> findings = ScalingContentValidator.validateAffixResistanceMirrors(
@@ -145,9 +145,9 @@ class ScalingContentValidatorTest {
 
     @Test
     void noOpAndUndispatchableAffixesAreFlagged() {
-        Affix noOp = new Affix("noop", "", "", null, 1, 0, List.of("*"), 0, 0, 0, 0, Affix.KIND_STAT, null, false);
-        Affix silent = new Affix("silent", "", "", "eff", 1, 0, List.of("*"), 0, 0, 0, 0, Affix.KIND_HYBRID, null, false);
-        Affix weird = new Affix("weird", "", "", "eff", 1, 0, List.of("*"), 0, 0, 0, 0, "MAGICAL", null, false);
+        Affix noOp = new Affix("noop", "", "", null, 1, 0, List.of("*"), 0, 0, 0, Affix.KIND_STAT, null, false);
+        Affix silent = new Affix("silent", "", "", "eff", 1, 0, List.of("*"), 0, 0, 0, Affix.KIND_HYBRID, null, false);
+        Affix weird = new Affix("weird", "", "", "eff", 1, 0, List.of("*"), 0, 0, 0, "MAGICAL", null, false);
         List<String> findings = ScalingContentValidator.validateAffixes(List.of(noOp, silent, weird));
         assertEquals(3, findings.size(), "no-op STAT, BehaviorId-less HYBRID, unknown Kind all flagged: " + findings);
     }
@@ -390,7 +390,7 @@ class ScalingContentValidatorTest {
     @Test
     void danglingAffixEffectIdIsFlagged() {
         Affix broken = new Affix("offensive", "", "", "Mmoscaling_Affix_Offensive", 1, 0, List.of("*"),
-                1, 0, 0, 0, Affix.KIND_STAT, null, false);
+                1, 0, 0, Affix.KIND_STAT, null, false);
         List<String> findings = ScalingContentValidator.validateAffixReferences(
                 List.of(broken), rejecting("Mmoscaling_Affix_Offensive"));
         assertEquals(1, findings.size(), findings.toString());
@@ -401,9 +401,9 @@ class ScalingContentValidatorTest {
     @Test
     void resolvableAndBlankAffixEffectIdsAreClean() {
         Affix resolvable = new Affix("armored", "", "", "Mmoscaling_Armored", 1, 0, List.of("*"),
-                0, 0, 0, 0, Affix.KIND_STAT, null, true);
+                0, 0, 0, Affix.KIND_STAT, null, true);
         Affix effectless = new Affix("vampiric", "", "", null, 1, 0, List.of("*"),
-                0, 0, 0, 0, Affix.KIND_BEHAVIORAL, "vampiric", false);
+                0, 0, 0, Affix.KIND_BEHAVIORAL, "vampiric", false);
         // The effectless affix must stay clean even against a resolver that rejects everything.
         Predicate<String> no = id -> false;
         var strict = new ScalingContentValidator.ReferenceResolvers(no, no, no, no, no, no);

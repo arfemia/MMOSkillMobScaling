@@ -65,14 +65,6 @@
           "Max": 10
         },
         {
-          "Path": "FoldDeltas.InDamage",
-          "Kind": "Signed",
-          "Label": "mmomobscaling.form.affix.in_damage",
-          "Hint": "mmomobscaling.form.affix.in_damage.hint",
-          "Min": -1,
-          "Max": 10
-        },
-        {
           "Path": "FoldDeltas.LootBonus",
           "Kind": "Signed",
           "Label": "mmomobscaling.form.affix.loot",

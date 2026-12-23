@@ -350,7 +350,6 @@ class MobScalingAssetCodecTest {
         assertEquals("Mmoscaling_Affix_Armored", a.effectId(), "EffectId");
         assertEquals(Affix.KIND_STAT, a.kind(), "Kind");
         assertTrue(a.resistanceBearing(), "ResistanceBearing");
-        assertEquals(0.0, a.inDamageDelta(), 1e-9, "mitigation is native (no pipeline delta)");
         assertTrue(a.allowsRarity("legendary"), "wildcard AllowedRarities allows any rarity");
         // Icon (shared IconSpec): the item-id form decodes to iconItemId, no texture path.
         assertTrue(a.hasIcon(), "Armored ships an Icon");
@@ -598,7 +597,7 @@ class MobScalingAssetCodecTest {
 
     @Test
     void affixWithoutIconHasNoIcon() {
-        Affix plain = new Affix("x", "", "", null, 1, 0, java.util.List.of("*"), 0, 0, 0, 0,
+        Affix plain = new Affix("x", "", "", null, 1, 0, java.util.List.of("*"), 0, 0, 0,
                 Affix.KIND_STAT, null, false);
         assertTrue(!plain.hasIcon(), "the pre-icon convenience constructor yields no icon");
         assertNull(plain.iconItemId(), "no item id");
@@ -687,7 +686,7 @@ class MobScalingAssetCodecTest {
         assertEquals(1.8, cfg.resolve("EPIC").difficultyMultiplier(), 1e-9, "resolve is case-insensitive");
 
         AffixConfig acfg = AffixConfig.getInstance();
-        Affix armored = new Affix("Armored", "", "", "eff", 3, 5, java.util.List.of("*"), 0, 0, 0, 0, Affix.KIND_STAT, null, true);
+        Affix armored = new Affix("Armored", "", "", "eff", 3, 5, java.util.List.of("*"), 0, 0, 0, Affix.KIND_STAT, null, true);
         acfg.mergePackLayer(Map.of("Armored", armored));
         assertNotNull(acfg.resolve("armored"), "affix fold lower-cases too");
     }

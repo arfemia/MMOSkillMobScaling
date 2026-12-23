@@ -5,9 +5,9 @@ import javax.annotation.Nonnull;
 /**
  * The FROZEN scaling result for one mob: the resolved difficulty + rarity/affix identity + the pre-folded
  * multipliers everything downstream reads. Computed ONCE at spawn by {@link MobScaleFold} and stamped on the
- * mob's {@code ScaledMobComponent}; there is zero per-tick recompute. The damage filter reads
- * {@link #inDmgMult}, the effect-apply carries {@link #outDmgMult} as a native outgoing-damage effect and
- * reads {@link #rarityId}/{@link #affixIds} to resolve the native aura + affix effects, the death path reads
+ * mob's {@code ScaledMobComponent}; there is zero per-tick recompute. The roll writes {@link #hpMult} onto the
+ * mob's maximum health, the hit step multiplies every hit it deals by {@link #outDmgMult}, the effect-apply reads
+ * {@link #rarityId}/{@link #affixIds} to resolve the native aura + affix effects, the death path reads
  * {@link #lootMult}, and the caster arm gates on {@link #difficulty}.
  *
  * <p>{@link #difficulty} is the place's: what the mob's rarity, variant, affixes and caster abilities rolled at,
@@ -16,9 +16,9 @@ import javax.annotation.Nonnull;
  * <p>No kill-reward multiplier lives here: kill XP follows a mob's maximum health (R610), which already carries
  * its rarity and its party.
  *
- * <p>All affix damage is PRE-FOLDED into the scalar mults here, so neither damage direction walks affixes
- * per hit. Pure data (no engine coupling); {@code affixIds} identity-compares in record equality, which is
- * fine since results are never used as map keys.
+ * <p>All affix damage is PRE-FOLDED into the scalar mults here, so no hit walks affixes. Pure data (no
+ * engine coupling); {@code affixIds} identity-compares in record equality, which is fine since results are never
+ * used as map keys.
  */
 public record MobScaleResult(
         float difficulty,
@@ -27,7 +27,6 @@ public record MobScaleResult(
         @Nonnull String[] affixIds,
         float hpMult,
         float outDmgMult,
-        float inDmgMult,
         float lootMult,
         byte scope) {
 

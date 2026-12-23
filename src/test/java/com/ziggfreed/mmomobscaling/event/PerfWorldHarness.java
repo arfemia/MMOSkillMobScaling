@@ -61,7 +61,7 @@ class PerfWorldHarness {
     /** A test curve and rails, never the shipped numbers: the fold's cost does not depend on them. */
     private static final MobScaleFold.DifficultyStatCurve CURVE =
             new MobScaleFold.DifficultyStatCurve(0.05, 0.85, 0.2, 1.3, 20.0, 60.0);
-    private static final MobScaleFold.Clamps CLAMPS = new MobScaleFold.Clamps(0.1, 1.0, 0.5, 0.5, 4.0);
+    private static final MobScaleFold.Clamps CLAMPS = new MobScaleFold.Clamps(0.1, 0.5, 0.5, 4.0);
 
     @Test
     void spawnRollOnTheShippedRosters() throws Exception {
