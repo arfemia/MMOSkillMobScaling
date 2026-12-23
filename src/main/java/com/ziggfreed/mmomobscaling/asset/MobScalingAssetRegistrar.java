@@ -31,11 +31,10 @@ import com.ziggfreed.mmomobscaling.config.CasterOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterRosterConfig;
 import com.ziggfreed.mmomobscaling.config.DifficultyConfig;
 import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
-import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
-import com.ziggfreed.mmomobscaling.config.LegacyIntensityReport;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.RarityOwnerLayer;
+import com.ziggfreed.mmomobscaling.config.RetiredLeavesReport;
 import com.ziggfreed.mmomobscaling.config.ScalingContentValidator;
 import com.ziggfreed.mmomobscaling.config.VariantConfig;
 import com.ziggfreed.mmomobscaling.config.VariantOwnerLayer;
@@ -127,7 +126,7 @@ public final class MobScalingAssetRegistrar {
                 MobScalingAssetRegistrar::onVariantsLoaded);
 
         // Difficulty-floor mappings (keyed multi-asset store; folded into DifficultyConfig on load,
-        // read per spawn/presence/HUD resolve through ZoneDifficultyResolver).
+        // read per spawn/HUD resolve through ZoneDifficultyResolver).
         AssetStoreRegistrar.registerStore(
                 DifficultyMappingAsset.class,
                 new DefaultAssetMap<String, DifficultyMappingAsset>(),
@@ -249,12 +248,6 @@ public final class MobScalingAssetRegistrar {
             } catch (Throwable ignored) {
                 // log-manager-less JVMs
             }
-            // The caps cross-check treats an unreadable power bound (a unit JVM, an older ziggfreed-common)
-            // as clean: it is an advisory calibration check, never a load blocker.
-            warnFindings(ScalingContentValidator.validateDifficultyCaps(
-                    MobScalingConfig.getInstance().getDifficultyMinCap(),
-                    MobScalingConfig.getInstance().getDifficultyMaxCap(),
-                    PlayerPowerReads.min(), PlayerPowerReads.max()));
         }
     }
 
@@ -363,27 +356,20 @@ public final class MobScalingAssetRegistrar {
      * <p>Findings are WARNINGS only - a dangling reference degrades (the content still rolls, it just
      * applies nothing), it never fails the load.
      *
-     * <p>The same moment names every settings layer still authoring the retired {@code Intensity}
-     * multiplier or a retired curve leaf ({@link LegacyIntensityReport}), rewriting nothing, and only
-     * {@code BootEvent} sees all of them whatever order the stores load in. The audit registers outside the
-     * zero-cost gate, so the report runs enabled or not, but what it can see follows the gate: the owner
-     * file, the owner world files (adopted and scanned at {@code setup()}, before the gate) and every pack's
-     * settings files (read raw off each loaded pack's root, no store needed) are reported either way; a jar
-     * or pack WORLD body reaches {@code WorldSettingsConfig} only through the {@code Worlds} store's
-     * {@code LoadedAssetsEvent}, and that store registers in the enabled branch ({@link #registerAll}), so
-     * those are reported only while the mod is enabled. The gate stays: a disabled mod registers nothing
-     * and costs nothing.
+     * <p>The same moment names every setting an owner's file or a pack still carries that this mod no longer
+     * reads ({@link RetiredLeavesReport}), rewriting nothing. It reads the files themselves, so it reports the
+     * same whether the mod is enabled or not.
      */
     public static void runBootAudit() {
         PackDependencyAudit.run();
         validateReferences();
-        reportLegacyIntensity();
+        reportRetiredLeaves();
     }
 
     /** The retired-settings report, never a boot failure. */
-    private static void reportLegacyIntensity() {
+    private static void reportRetiredLeaves() {
         try {
-            LegacyIntensityReport.run();
+            RetiredLeavesReport.run();
         } catch (Throwable t) {
             warnFindings(List.of("retired-settings report skipped: " + t));
         }

@@ -19,18 +19,18 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
  * {@code mods/MmoMobScaling/mob-scaling.json} (the SAME PascalCase codec shape, partial allowed).
  *
  * <p><b>Cohesive knob groups are NESTED sub-objects, not flat prefixed keys</b> (the schema-design
- * rule; a nested group keeps the schema navigable and future-proof - a new open-world knob lands
- * inside {@code OpenWorld} instead of growing a flat 25-key soup). The nested classes each carry
+ * rule; a nested group keeps the schema navigable and future-proof - a new party knob lands
+ * inside {@code Party} instead of growing a flat 25-key soup). The nested classes each carry
  * their own {@link BuilderCodec} (the {@code QuestGiverAsset.Offset}/{@code Match} pattern):
- * {@link OpenWorld} (group-power aggregation), {@link Difficulty} (caps + the nested
+ * {@link Party} (the party in front of a mob), {@link Difficulty} (caps + the nested
  * {@link DistanceEscalation} with its own nested {@link EscalationOrigin}, {@link StatCurve} and
  * {@link Clamps}), {@link Hud} ({@code ZoneHud}) and {@link InspectorHud}.
  *
  * <p><b>Fields are NULLABLE wrappers on purpose, at every nesting level.</b> {@code decodeJson}
  * calls a field's setter ONLY for a key present in the JSON, so decoding the jar Default.json
  * yields all-non-null (authoritative defaults), decoding a partial owner file yields non-null only
- * for owner-set keys - including a partially-filled nested group ({@code "OpenWorld": {"RegionSizeChunks": 5}}
- * leaves every other {@code OpenWorld} leaf {@code null}) - and {@code MobScalingConfig} folds
+ * for owner-set keys - including a partially-filled nested group ({@code "Party": {"Radius": 20}}
+ * leaves every other {@code Party} leaf {@code null}) - and {@code MobScalingConfig} folds
  * owner-over-store-over-jar PER LEAF with NO values baked into Java.
  *
  * <p>Decoded SYNCHRONOUSLY at plugin {@code setup()} via {@code CODEC.decodeJson(...)} (the owner
@@ -49,7 +49,6 @@ public final class MobScalingSettingsAsset
     @Nullable private String activePreset;
     @Nullable private Boolean enabled;
     @Nullable private Double raritySpawnChance;
-    @Nullable private OpenWorld openWorld;
     @Nullable private Difficulty difficulty;
     @Nullable private Hud zoneHud;
     @Nullable private InspectorHud inspectorHud;
@@ -81,15 +80,11 @@ public final class MobScalingSettingsAsset
             .append(new KeyedCodec<>("RaritySpawnChance", Codec.DOUBLE, false),
                     (a, v) -> a.raritySpawnChance = v, a -> a.raritySpawnChance)
             .add()
-            // Open-world group-power aggregation (region buckets, fold mode, band, the protected ring).
-            .append(new KeyedCodec<>("OpenWorld", OpenWorld.CODEC, false),
-                    (a, v) -> a.openWorld = v, a -> a.openWorld)
-            .add()
             // Effective-difficulty clamps + the distance-from-spawn escalation curve + the stat curve.
             .append(new KeyedCodec<>("Difficulty", Difficulty.CODEC, false),
                     (a, v) -> a.difficulty = v, a -> a.difficulty)
             .add()
-            // Zone-difficulty HUD (per-player overlay: effective local difficulty + own/group power).
+            // Zone-difficulty HUD (per-player overlay: the effective local difficulty).
             .append(new KeyedCodec<>("ZoneHud", Hud.CODEC, false),
                     (a, v) -> a.zoneHud = v, a -> a.zoneHud)
             .add()
@@ -114,7 +109,6 @@ public final class MobScalingSettingsAsset
     @Nullable public String getActivePreset() { return activePreset; }
     @Nullable public Boolean getEnabled() { return enabled; }
     @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
-    @Nullable public OpenWorld getOpenWorld() { return openWorld; }
     @Nullable public Difficulty getDifficulty() { return difficulty; }
     @Nullable public Hud getZoneHud() { return zoneHud; }
     @Nullable public InspectorHud getInspectorHud() { return inspectorHud; }
@@ -192,95 +186,6 @@ public final class MobScalingSettingsAsset
     }
 
     /**
-     * Open-world group-power aggregation: how nearby players fold into a region's group delta, which moves what a
-     * mob rolls (rarity, variant, affixes, casters) and, by {@code GroupDeltaStatShare}, its health and damage.
-     */
-    public static final class OpenWorld {
-        public static final BuilderCodec<OpenWorld> CODEC = BuilderCodec.builder(OpenWorld.class, OpenWorld::new)
-                // How a region's participant powers fold: SOLO | AVERAGE | PEAK | WEIGHTED | DISABLED.
-                .append(new KeyedCodec<>("AggregationMode", Codec.STRING, false),
-                        (o, v) -> o.aggregationMode = v, o -> o.aggregationMode)
-                .metadata(EditorSchema.oneOfDocumented(
-                        "SOLO", "Each player's own power only",
-                        "AVERAGE", "The mean of nearby participants",
-                        "PEAK", "The strongest nearby participant",
-                        "WEIGHTED", "A proximity-weighted fold",
-                        "DISABLED", "No group aggregation"))
-                .add()
-                // Proximity sub-grid size (chunks per side) WITHIN a native zone; also the whole
-                // region key in a world without zone data (the chunk-grid fallback). A world file may
-                // set its own: a region bucket is keyed by world, so the grid only has to agree within one.
-                .append(new KeyedCodec<>("RegionSizeChunks", Codec.INTEGER, false),
-                        (o, v) -> o.regionSizeChunks = v, o -> o.regionSizeChunks)
-                .add()
-                // Max absolute difficulty swing the region-power delta may add over the floor.
-                .append(new KeyedCodec<>("GroupDeltaBandWidth", Codec.DOUBLE, false),
-                        (o, v) -> o.groupDeltaBandWidth = v, o -> o.groupDeltaBandWidth)
-                .add()
-                // When true, the group-power delta may only RAISE a region's difficulty over the floor,
-                // never lower it (a weak lone arrival never softens a zone below its authored baseline).
-                .append(new KeyedCodec<>("OnlyRaiseDifficulty", Codec.BOOLEAN, false),
-                        (o, v) -> o.onlyRaiseDifficulty = v, o -> o.onlyRaiseDifficulty)
-                .add()
-                // Whether player/group-based scaling (the region-power group delta) applies at all.
-                // false pins difficulty to the escalated floor regardless of nearby player power - the
-                // per-world toggle a fixed-difficulty authored dungeon overrides to false.
-                .append(new KeyedCodec<>("PlayerScalingEnabled", Codec.BOOLEAN, false),
-                        (o, v) -> o.playerScalingEnabled = v, o -> o.playerScalingEnabled)
-                .add()
-                // Protected radius around the world spawn (blocks, XZ Euclidean) inside which the
-                // player/group power delta does NOT apply, so a newcomer's home area is never inflated by a
-                // passing strong group. Its OWN knob, fully independent of
-                // Difficulty.DistanceEscalation.StartDistanceBlocks (which only gates the additive
-                // distance bonus). 0 = no protected ring, player/group scaling applies everywhere.
-                .append(new KeyedCodec<>("PlayerScalingStartRingBlocks", Codec.DOUBLE, false),
-                        (o, v) -> o.playerScalingStartRingBlocks = v, o -> o.playerScalingStartRingBlocks)
-                .add()
-                // The share of the group's move that also reaches health and damage (SpawnDifficulty.stat). The
-                // group always moves what a mob rolls (rarity, variant, affixes, casters); this decides whether it
-                // moves the mob's numbers too.
-                .append(new KeyedCodec<>("GroupDeltaStatShare", Codec.DOUBLE, false),
-                        (o, v) -> o.groupDeltaStatShare = v, o -> o.groupDeltaStatShare)
-                .metadata(EditorSchema.defaultValue(0.0))
-                .documentation("How much of a nearby group's power also raises mob health and damage, from 0 to 1."
-                        + " At 0 a mob's health and damage come from the place alone, and a strong group meets"
-                        + " rarer mobs, more affixes and more casters, never tougher ones. At 1 the group's power"
-                        + " raises health and damage as well, by as much as it moves what mobs roll. Between the"
-                        + " two blends: 0.5 gives health and damage half the group's move.")
-                .add()
-                // How much more often a spawn is special at all for a strong group (the tier choice already rises
-                // with the group; this is the chance of being special in the first place).
-                .append(new KeyedCodec<>("GroupRarityChanceBoost", Codec.DOUBLE, false),
-                        (o, v) -> o.groupRarityChanceBoost = v, o -> o.groupRarityChanceBoost)
-                .metadata(EditorSchema.defaultValue(0.5))
-                .documentation("How much more often a spawn is a Rare, Epic or Legendary mob (any special tier) when a"
-                        + " strong group is nearby, from 0 to 1, as a share of the normal special chance. The boost"
-                        + " grows with how far the group lifts what mobs roll, up to the full amount at"
-                        + " GroupDeltaBandWidth. 0 turns it off: the special chance is the same whoever walks up."
-                        + " 0.5 lets the strongest group meet special mobs 1.5 times as often.")
-                .add()
-                .build();
-
-        @Nullable private String aggregationMode;
-        @Nullable private Integer regionSizeChunks;
-        @Nullable private Double groupDeltaBandWidth;
-        @Nullable private Boolean onlyRaiseDifficulty;
-        @Nullable private Boolean playerScalingEnabled;
-        @Nullable private Double playerScalingStartRingBlocks;
-        @Nullable private Double groupDeltaStatShare;
-        @Nullable private Double groupRarityChanceBoost;
-
-        @Nullable public String getAggregationMode() { return aggregationMode; }
-        @Nullable public Integer getRegionSizeChunks() { return regionSizeChunks; }
-        @Nullable public Double getGroupDeltaBandWidth() { return groupDeltaBandWidth; }
-        @Nullable public Boolean getOnlyRaiseDifficulty() { return onlyRaiseDifficulty; }
-        @Nullable public Boolean getPlayerScalingEnabled() { return playerScalingEnabled; }
-        @Nullable public Double getPlayerScalingStartRingBlocks() { return playerScalingStartRingBlocks; }
-        @Nullable public Double getGroupDeltaStatShare() { return groupDeltaStatShare; }
-        @Nullable public Double getGroupRarityChanceBoost() { return groupRarityChanceBoost; }
-    }
-
-    /**
      * Effective-difficulty clamps + the world-baseline floor + the nested distance-from-spawn escalation,
      * the difficulty-to-stat curve and the safety clamps under it.
      */
@@ -292,7 +197,7 @@ public final class MobScalingSettingsAsset
                 .append(new KeyedCodec<>("Floor", Codec.DOUBLE, false),
                         (d, v) -> d.floor = v, d -> d.floor)
                 .add()
-                // Lower clamp on the resolved effective difficulty (floor + escalation + group delta).
+                // Lower clamp on the resolved effective difficulty (floor + escalation).
                 .append(new KeyedCodec<>("MinCap", Codec.DOUBLE, false),
                         (d, v) -> d.minCap = v, d -> d.minCap)
                 .add()
@@ -352,9 +257,7 @@ public final class MobScalingSettingsAsset
      *
      * <p><b>Where the distance is measured FROM is the nested {@link EscalationOrigin} ({@code Origin}).</b>
      * Unset (the shipped default), the origin is the world's own spawn point as its spawn provider answers
-     * it; an authored {@code X} or {@code Z} pins that axis outright. The protected newcomer ring
-     * ({@code OpenWorld.PlayerScalingStartRingBlocks}) is a separate knob measured from the spawn point
-     * and does not move with this origin.
+     * it; an authored {@code X} or {@code Z} pins that axis outright.
      */
     public static final class DistanceEscalation {
         public static final BuilderCodec<DistanceEscalation> CODEC = BuilderCodec

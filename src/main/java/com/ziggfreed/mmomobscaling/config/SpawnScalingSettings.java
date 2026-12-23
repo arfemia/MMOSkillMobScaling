@@ -8,8 +8,8 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
  * The spawn-time settings surface a mob-scaling spawn resolves against - the exact getters
- * {@code ZoneDifficultyResolver.resolve} + {@code MobScalingSpawnHook.resolveSpawnScaling} +
- * {@code MobScalingPresenceSystem.mode} (+ the HUD tick) read per world. {@link MobScalingConfig}
+ * {@code ZoneDifficultyResolver.resolve} + {@code MobScalingSpawnHook.resolveSpawnScaling}
+ * (+ the HUD tick) read per world. {@link MobScalingConfig}
  * implements it (the GLOBAL folded values); {@code MobScalingConfig.spawnSettingsFor(worldName)}
  * returns a per-world OVERLAY view ({@link ResolvedWorldSettings}) for a world matched by a
  * {@code Worlds/*.json} rule (1.0.2), or the config itself when nothing matches (zero-alloc
@@ -18,7 +18,7 @@ import com.ziggfreed.mmomobscaling.scaling.PartyRule;
  * <p>This is the ONLY seam the per-world overlay flows through: the resolver + hook take a
  * {@code SpawnScalingSettings} rather than the {@code MobScalingConfig} singleton, so an authored
  * world file tunes a dungeon's kill-switch / baseline floor / rarity chance / difficulty caps /
- * stat curve and clamps / open-world behavior / HUD placement and visibility /
+ * stat curve and clamps / HUD placement and visibility /
  * rarity-variant-affix pool without touching the global config.
  */
 public interface SpawnScalingSettings {
@@ -75,54 +75,6 @@ public interface SpawnScalingSettings {
 
     /** Upper clamp on the resolved effective difficulty. */
     double getDifficultyMaxCap();
-
-    /**
-     * Proximity sub-grid size (chunks per side) for the region-power bucket. A region bucket is keyed
-     * by world, so the size only has to agree within one world; {@code RegionPowerTracker} purges a
-     * world's tracked presence when its size changes, since every key composed under the old size
-     * is stale.
-     */
-    int getRegionSizeChunks();
-
-    /** Max absolute difficulty swing the region-power group delta may add over the floor. */
-    double getGroupDeltaBandWidth();
-
-    /**
-     * The share of the group delta that also reaches a mob's health and damage ({@code OpenWorld.GroupDeltaStatShare},
-     * in {@code [0, 1]}): 0 keeps them on the place alone (the group moves only what a mob rolls), 1 gives them
-     * the whole move (the single resolve), anything between blends ({@code scaling/SpawnDifficulty}).
-     */
-    double getGroupDeltaStatShare();
-
-    /**
-     * How much more often a spawn is special at all (any rarity tier) for the strongest group, as a share of the
-     * base chance ({@code OpenWorld.GroupRarityChanceBoost}, in {@code [0, 1]}): 0 is off (the base chance
-     * whatever the group), 0.5 gives a group that moves the roll the whole band 1.5 times the base chance
-     * ({@code scaling/SpawnDifficulty#boostedChance}).
-     */
-    double getGroupRarityChanceBoost();
-
-    /** When true, the group delta may only RAISE difficulty over the floor, never soften it. */
-    boolean isOnlyRaiseDifficulty();
-
-    /**
-     * Whether player/group-based scaling (the region-power group delta) applies in this world (1.0.1).
-     * {@code false} pins difficulty to the escalated floor regardless of nearby player power - the
-     * per-world toggle authored instances (e.g. a fixed-difficulty dungeon) use.
-     */
-    boolean isPlayerScalingEnabled();
-
-    /**
-     * Protected radius around the world spawn (blocks, XZ Euclidean) inside which the player/group power
-     * delta does NOT apply - so a newcomer's home area is never inflated by a passing strong group.
-     * {@code 0} = no protected ring (player/group scaling applies everywhere). Fully INDEPENDENT of
-     * {@link #getEscalationStartDistanceBlocks()}, which only gates the additive distance bonus.
-     */
-    double getPlayerScalingStartRingBlocks();
-
-    /** The open-world group-power aggregation mode name (folded through {@code AggregationMode.fromName}). */
-    @Nonnull
-    String getOpenWorldAggregationMode();
 
     /**
      * Whether the zone-difficulty HUD shows in this world (1.0.2). A per-world {@code false} HIDES the

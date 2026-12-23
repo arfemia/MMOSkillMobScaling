@@ -178,29 +178,6 @@ class ScalingContentValidatorTest {
     }
 
     @Test
-    void difficultyCaps_crossCheckAgainstPowerClamp() {
-        // Aligned scales (the shipped pairing: both 1..200) are clean.
-        assertTrue(ScalingContentValidator.validateDifficultyCaps(1.0, 200.0, 1.0, 200.0).isEmpty(),
-                "matching caps are clean");
-        // Unreadable MMO clamp (null bounds) validates as clean - advisory only.
-        assertTrue(ScalingContentValidator.validateDifficultyCaps(1.0, 200.0, null, null).isEmpty(),
-                "null power bounds are clean");
-        // A max ABOVE the power ceiling is a supported choice, not a finding: it is how the zone floor and
-        // the distance escalation reach difficulties no player's power can, so mobs can out-scale a fully
-        // geared group. Warning on it told owners to undo what they wanted.
-        assertTrue(ScalingContentValidator.validateDifficultyCaps(1.0, 400.0, 1.0, 200.0).isEmpty(),
-                "a difficulty ceiling above the MMO power ceiling is intentional and clean");
-        assertTrue(ScalingContentValidator.validateDifficultyCaps(1.0, 200.0, 1.0, 120.0).isEmpty(),
-                "still clean when the MMO's own ceiling is the lower of the two");
-        // A max BELOW it IS a miscalibration: power can exceed the cap the group delta is clamped to.
-        assertEquals(1, ScalingContentValidator.validateDifficultyCaps(1.0, 120.0, 1.0, 200.0).size(),
-                "a difficulty ceiling below the MMO power ceiling flattens the group delta");
-        // A drifted min is flagged in either direction (the two scales should share a floor).
-        assertEquals(1, ScalingContentValidator.validateDifficultyCaps(5.0, 200.0, 1.0, 200.0).size());
-        assertEquals(2, ScalingContentValidator.validateDifficultyCaps(5.0, 150.0, 1.0, 200.0).size());
-    }
-
-    @Test
     void cleanCasterRosterPasses() {
         CasterEntry ability = new CasterEntry(CasterEntry.Kind.ABILITY, "fireball", null, 20.0, List.of(),
                 CasterEntry.Scope.BOSS, false, 14_000L, 3_000L,
@@ -389,7 +366,6 @@ class ScalingContentValidatorTest {
                 "dungeon", """
                         { "Where": { "Match": ["instance-dungeon_*"] }, "Parent": "base", "Enabled": true,
                           "Difficulty": { "Floor": 45.0, "MinCap": 40.0, "MaxCap": 120.0 },
-                          "OpenWorld": { "PlayerScalingEnabled": false },
                           "Pool": { "Rarities": { "Deny": ["legendary"] } } }
                         """));
         assertTrue(ScalingContentValidator.validateWorldSettings(worlds).isEmpty(),

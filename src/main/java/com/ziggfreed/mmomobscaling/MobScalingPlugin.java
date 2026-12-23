@@ -16,7 +16,6 @@ import com.ziggfreed.mmomobscaling.command.MobScalingCommand;
 import com.ziggfreed.common.cast.WorldEvictors;
 import com.ziggfreed.common.encounter.event.EncounterEngagedEvent;
 import com.ziggfreed.common.encounter.event.EncounterResetEvent;
-import com.ziggfreed.common.encounter.seam.EncounterSeams;
 import com.ziggfreed.common.progress.runtime.ProgressionRuntime;
 import com.ziggfreed.mmomobscaling.component.CasterKitComponent;
 import com.ziggfreed.mmomobscaling.component.EngageWatchComponent;
@@ -26,7 +25,6 @@ import com.ziggfreed.mmomobscaling.config.AffixOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.CasterOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.DifficultyOwnerLayer;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
-import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
 import com.ziggfreed.mmomobscaling.config.WorldSettingsConfig;
 import com.ziggfreed.mmomobscaling.event.EncounterSubjectScaling;
 import com.ziggfreed.mmomobscaling.event.MobScalingCasterArmSystem;
@@ -37,21 +35,18 @@ import com.ziggfreed.mmomobscaling.event.MobScalingEngageSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingHudSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingLootDropSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingOnHitSystem;
-import com.ziggfreed.mmomobscaling.event.MobScalingPresenceSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingRarityAttribution;
 import com.ziggfreed.mmomobscaling.event.MobScalingRollSystem;
 import com.ziggfreed.mmomobscaling.event.MobScalingSpawnHook;
-import com.ziggfreed.mmomobscaling.factor.EncounterPowerFill;
 import com.ziggfreed.mmomobscaling.factor.MobScalingFactors;
 import com.ziggfreed.mmomobscaling.pages.MobScalingOwnerMenu;
-import com.ziggfreed.mmomobscaling.scaling.RegionPowerTracker;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
 /**
  * Entry point for MMO Mob Scaling, a standalone open-world mob difficulty-scaling
  * companion to the MMO Skill Tree mod, running on ziggfreed-common alone: every exchange with the MMO
- * goes through a ziggfreed-common seam the MMO fills when installed (player power, a creature's ability
- * cast) or contributes to (the kill qualifier), so the MMO is an optional presence,
+ * goes through a ziggfreed-common seam the MMO fills when installed (a creature's ability cast) or
+ * contributes to (the kill qualifier), so the MMO is an optional presence,
  * never a dependency.
  *
  * <p>It loads {@link MobScalingConfig} and applies the ZERO-COST registration gate: when the
@@ -69,15 +64,13 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * {@code MobScalingCasterTickSystem} (casts an {@code ABILITY} entry through ziggfreed-common's
  * {@code NpcAbilityCasts} or re-arms a {@code NATIVE_CHAIN} entry's native attack override, both on the
  * roster's own cadence) - plus the kill qualifier contributed to ziggfreed-common's
- * progression runtime, and the fill of ziggfreed-common's encounter power seam (a bound fight reads the
- * tracked power of the region its boss stands in). Player power itself is read through ziggfreed-common's
- * player power seam ({@code PlayerPowerReads}), which MMO Skill Tree fills where it is installed.
+ * progression runtime.
  *
  * <p>Version story: the compile pin in {@code gradle.properties} follows ziggfreed-common's version in
  * lockstep, and the manifest floor is the oldest version this mod really needs, moving up only for
  * newer API; see build.gradle. The
  * {@link LinkageError} guards around the newer seams (the kill qualifier, the encounter
- * runtime and power seam) are a safety net for a mis-installed server, not advertised
+ * events) are a safety net for a mis-installed server, not advertised
  * compatibility with an older jar.
  */
 public class MobScalingPlugin extends JavaPlugin {
@@ -233,17 +226,11 @@ public class MobScalingPlugin extends JavaPlugin {
                     + "casters are edited in their files under mods/MmoMobScaling alone. Cause: " + e);
         }
 
-        // Open-world group delta: track player presence per region grid (updates only on region cross)
-        // so the spawn hook reads a CACHED per-region power scalar - never a per-spawn player scan.
-        getEntityStoreRegistry().registerSystem(new MobScalingPresenceSystem());
-        getEntityStoreRegistry().registerSystem(new MobScalingPresenceSystem.Removal());
-
         // The per-world caches drop a removed world: ziggfreed-common's own RemoveWorldEvent listener fans
-        // the removal out to these, so an instance world (a dungeon run, an event round) leaves no zone memo,
-        // settings view or region bucket behind, and a later world reusing its name starts fresh.
+        // the removal out to these, so an instance world (a dungeon run, an event round) leaves no zone memo or
+        // settings view behind, and a later world reusing its name starts fresh.
         WorldEvictors.registerEvictor(world -> ZoneDifficultyResolver.get().onWorldRemoved(world.getName()));
         WorldEvictors.registerEvictor(world -> MobScalingConfig.getInstance().onWorldRemoved(world.getName()));
-        WorldEvictors.registerEvictor(world -> RegionPowerTracker.get().onWorldRemoved(world.getName()));
 
         // Player-facing overlays: the zone-difficulty card + the crosshair mob inspector, driven by one
         // per-player ticking system (lazy HUD install self-heals world-transfer teardown). Registered
@@ -265,26 +252,12 @@ public class MobScalingPlugin extends JavaPlugin {
                     + "victim's rarity. Cause: " + e);
         }
 
-        // Publish what this mod knows about a mob (rarity, affixes, difficulty, region power) as ordinary
+        // Publish what this mod knows about a mob (rarity, affixes, difficulty) as ordinary
         // factor readings, so ANY mod's authored content can gate and scale on them with no dependency in
         // either direction. Inside the enabled branch on purpose: a switched-off mod must publish nothing,
         // so content written against these ids fails closed exactly as it does where the mod is absent.
         MobScalingFactors.contribute();
         MobScalingFactors.logContributed();
-
-        // Hand the boss framework the one number it cannot know for itself: a bound fight's power is
-        // the tracked power of the region its boss stands in. Inside the enabled branch on purpose (a
-        // switched-off mod tracks nothing, so the seam keeps its own unfilled posture rather than a
-        // fill that answers nothing), and guarded the way the rarity seam above is: a ziggfreed-common
-        // jar older than the framework has no seam to fill, and the LinkageError degrades to a fight
-        // that reads zero power with one warning instead of refusing to load the mod.
-        try {
-            EncounterSeams.fillPowerSource(new EncounterPowerFill());
-            safeInfo("Encounter power seam filled: a bound fight reads the tracked region power at its boss.");
-        } catch (LinkageError e) {
-            safeWarn("ziggfreed-common's encounter power seam is unavailable on this jar (needs 2.1.0 or "
-                    + "newer); a bound fight reads zero power. Cause: " + e);
-        }
 
         // A fight whose binding row lets a companion scale its boss (Scale.Companion) gets him scaled with the
         // level his adds read, once per fight at the engage, forgotten at the reset. The library fires both
@@ -297,10 +270,6 @@ public class MobScalingPlugin extends JavaPlugin {
             safeWarn("ziggfreed-common's encounter events are unavailable on this jar; no encounter boss is "
                     + "scaled, whatever his fight's binding row allows. Cause: " + e);
         }
-
-        // Say once, when every plugin has set up (so a mod that fills ziggfreed-common's player power seam has
-        // filled it), whose reading of player power the scaling reads and on what scale.
-        getEventRegistry().register(BootEvent.class, event -> safeInfo(PlayerPowerReads.sourceLine()));
 
         safeInfo("Mob scaling enabled; systems registered.");
     }

@@ -13,20 +13,17 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalat
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.OpenWorld;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 
 /**
  * A per-world overlay view over the global config: every EXPOSED leaf is
  * {@code world-file-leaf ?? global} (the world file is already {@code Parent}-merged by
  * {@code WorldSettingsConfig}, so the chain-then-global fall-through happens per leaf). Every leaf
- * overlays the same way, {@code RegionSizeChunks}, the two HUD groups, the stat curve and the clamps
- * included: a region bucket is keyed by world, so the proximity grid only has to agree within one,
- * and a HUD reads the view of the world its player stands in.
+ * overlays the same way, the two HUD groups, the stat curve and the clamps included: a HUD reads the
+ * view of the world its player stands in.
  *
  * <p>The {@code Pool} allow/deny lists are compiled ONCE at construction into lower-cased
  * {@code Set}s, and the curve and clamps records are built once too (this object is cached per world
@@ -117,10 +114,6 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
         return d == null ? null : d.getDistanceEscalation();
     }
 
-    @Nullable private OpenWorld ow() {
-        return ws.getOpenWorld();
-    }
-
     @Override public boolean isWorldScalingEnabled() {
         Boolean v = ws.getEnabled();
         return v != null ? v : g.isWorldScalingEnabled();
@@ -192,54 +185,6 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
         Difficulty d = ws.getDifficulty();
         double max = d != null && d.getMaxCap() != null ? d.getMaxCap() : g.getDifficultyMaxCap();
         return Math.max(min, max); // an inverted cap pair is a footgun
-    }
-
-    @Override public int getRegionSizeChunks() {
-        OpenWorld o = ow();
-        return o != null && o.getRegionSizeChunks() != null
-                ? Math.max(1, o.getRegionSizeChunks()) : g.getRegionSizeChunks();
-    }
-
-    @Override public double getGroupDeltaBandWidth() {
-        OpenWorld o = ow();
-        return o != null && o.getGroupDeltaBandWidth() != null
-                ? Math.max(0.0, o.getGroupDeltaBandWidth()) : g.getGroupDeltaBandWidth();
-    }
-
-    @Override public double getGroupDeltaStatShare() {
-        OpenWorld o = ow();
-        return o != null && o.getGroupDeltaStatShare() != null
-                ? SpawnDifficulty.share(o.getGroupDeltaStatShare()) : g.getGroupDeltaStatShare();
-    }
-
-    @Override public double getGroupRarityChanceBoost() {
-        OpenWorld o = ow();
-        return o != null && o.getGroupRarityChanceBoost() != null
-                ? SpawnDifficulty.clampChanceBoost(o.getGroupRarityChanceBoost()) : g.getGroupRarityChanceBoost();
-    }
-
-    @Override public boolean isOnlyRaiseDifficulty() {
-        OpenWorld o = ow();
-        return o != null && o.getOnlyRaiseDifficulty() != null
-                ? o.getOnlyRaiseDifficulty() : g.isOnlyRaiseDifficulty();
-    }
-
-    @Override public boolean isPlayerScalingEnabled() {
-        OpenWorld o = ow();
-        return o != null && o.getPlayerScalingEnabled() != null
-                ? o.getPlayerScalingEnabled() : g.isPlayerScalingEnabled();
-    }
-
-    @Override public double getPlayerScalingStartRingBlocks() {
-        OpenWorld o = ow();
-        return o != null && o.getPlayerScalingStartRingBlocks() != null
-                ? Math.max(0.0, o.getPlayerScalingStartRingBlocks()) : g.getPlayerScalingStartRingBlocks();
-    }
-
-    @Nonnull @Override public String getOpenWorldAggregationMode() {
-        OpenWorld o = ow();
-        String v = o == null ? null : o.getAggregationMode();
-        return v != null && !v.isBlank() ? v : g.getOpenWorldAggregationMode();
     }
 
     @Nullable private Hud zoneHud() {

@@ -183,11 +183,10 @@ public final class EncounterSubjectScaling {
         if (remembered != null) {
             return remembered;
         }
-        // His adds' health and damage read the stat difficulty (the place, plus the world's GroupDeltaStatShare of
-        // the group's move), so he does too, anchored at the place: at the shipped share of 0 he is exactly what
+        // His adds read the place's difficulty, so he does too, anchored at the place itself: he is exactly what
         // his role and his fight make him, and his fight's own per-player steps count the party.
         MobScalingSpawnHook.SpawnScaling level = MobScalingRollSystem.resolveSpawnScaling(world, store, subject, spawn);
-        MobScaleResult result = MobScaleFold.anchored(level.difficulty().stat(), level.difficulty().place(), scope,
+        MobScaleResult result = MobScaleFold.anchored(level.difficulty(), level.difficulty(), scope,
                 spawn.statCurveModel(), companion.health(), companion.damage());
         if (BY_RUN.size() >= MAX_RUNS) {
             BY_RUN.clear();

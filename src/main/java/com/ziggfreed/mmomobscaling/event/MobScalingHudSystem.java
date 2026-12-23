@@ -33,7 +33,6 @@ import com.ziggfreed.mmomobscaling.affix.Affix;
 import com.ziggfreed.mmomobscaling.component.ScaledMobComponent;
 import com.ziggfreed.mmomobscaling.config.AffixConfig;
 import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
-import com.ziggfreed.mmomobscaling.config.PlayerPowerReads;
 import com.ziggfreed.mmomobscaling.config.RarityConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.config.VariantConfig;
@@ -41,7 +40,6 @@ import com.ziggfreed.mmomobscaling.hud.MobInspectorHud;
 import com.ziggfreed.mmomobscaling.hud.ZoneDifficultyHud;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
-import com.ziggfreed.mmomobscaling.scaling.SpawnDifficulty;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 
 /**
@@ -55,7 +53,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
  * nothing native re-attaches them), so the overlays survive teleports without lifecycle plumbing.
  *
  * <p><b>Steady-state cost:</b> per player per tick, two config reads + two throttle checks; ALL
- * real work (the power read, the crosshair raycast, a packet) happens at most once per HUD
+ * real work (the floor resolve, the crosshair raycast, a packet) happens at most once per HUD
  * interval (1s zone / 250ms inspector), and an unchanged readout is skipped inside the HUD. The
  * inspector resolves its target through the engine's own {@code TargetUtil.getTargetEntity}
  * (spatial-index sphere + ray-vs-AABB, the exact code path behind the vanilla "entity in view"
@@ -150,23 +148,15 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         boolean visible = playerWantsVisible && cfg.isEnabled()
                 && spawn.isWorldScalingEnabled() && spawn.isZoneHudEnabled();
         if (!visible) {
-            hud.pushUpdate(spawn, SpawnDifficulty.placeOnly(0.0), 0, 0, false, "", "");
+            hud.pushUpdate(spawn, 0.0, false, "", "");
             return;
         }
         int chunkX = ChunkUtil.chunkCoordinate(transform.getPosition().x);
         int chunkZ = ChunkUtil.chunkCoordinate(transform.getPosition().z);
         MobScalingSpawnHook.SpawnScaling scaling = MobScalingSpawnHook.resolveSpawnScaling(
                 world, chunkX, chunkZ, spawn);
-        // ziggfreed-common's player power seam: MMO Skill Tree's Power Level where it fills it, else the library's
-        // reading of worn gear. 0 only when the seam is unreadable (a mis-installed library).
-        Double readPower = PlayerPowerReads.of(store, ref);
-        double playerPower = readPower != null ? readPower : 0.0;
-        // scaling.difficulty() is the spot's two numbers: the place (what the card names) and what the tracked
-        // (zone, sub-grid) aggregate scaling.regionPower() adds on top (shown only when someone is tracked there -
-        // the same source the group delta reads). The location line and the name-key prefixes are the world's
-        // own (the per-world view decides both).
-        hud.pushUpdate(spawn, scaling.difficulty(), playerPower, scaling.regionPower(), true,
-                scaling.zoneName(), scaling.biomeName());
+        // The difficulty of the spot, and the location line and name-key prefixes of the world's own view.
+        hud.pushUpdate(spawn, scaling.difficulty(), true, scaling.zoneName(), scaling.biomeName());
     }
 
     // ---------------------------------------------------------------------
@@ -251,14 +241,12 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         Variant variant = null;
         List<Affix> affixes = List.of();
         double difficulty = 0.0;
-        double rollDifficulty = 0.0;
         boolean scaled = false;
         MobScaleResult result = ScaledMobComponent.scaleOf(
                 store.getComponent(target, ScaledMobComponent.getComponentType()));
         if (result != null) {
             scaled = true;
             difficulty = result.difficulty();
-            rollDifficulty = result.rollDifficulty();
             if (result.hasRarity()) {
                 rarity = RarityConfig.getInstance().resolve(result.rarityId());
             }
@@ -278,7 +266,7 @@ public final class MobScalingHudSystem extends EntityTickingSystem<EntityStore> 
         }
 
         return new MobInspectorHud.TargetSnapshot(
-                targetKey(store, target), name, rarity, variant, affixes, difficulty, rollDifficulty, scaled,
+                targetKey(store, target), name, rarity, variant, affixes, difficulty, scaled,
                 health.get(), health.getMax(), modelRole);
     }
 

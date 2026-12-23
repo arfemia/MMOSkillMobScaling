@@ -7,15 +7,13 @@ $ZT = "../Common/ZigType.ui";
 
 @ZoneTitleStyle = (FontSize: $ZT.@ZigFontEmphasis, TextColor: #b7b8b9, RenderBold: true, RenderUppercase: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
 
-@ZoneTierStyle = (FontSize: $ZT.@ZigFontHeading, TextColor: #e0e0e0, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
-
 @ZoneValueStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #ca9f37, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
 
 @ZoneLineStyle = (FontSize: $ZT.@ZigFontCaption, TextColor: #b7b8b9, RenderBold: true, LetterSpacing: 1, HorizontalAlignment: Start, VerticalAlignment: Center);
 
 Group {
   Group #MmoscalingZonePanel {
-    Anchor: (Top: 90, Left: 16, Width: 320, Height: 124);
+    Anchor: (Top: 90, Left: 16, Width: 320, Height: 92);
     LayoutMode: Top;
     Padding: (Horizontal: 16, Top: 12, Bottom: 6);
     Background: (TexturePath: "ObjectivePanelContainer.png", Border: 15);
@@ -32,34 +30,10 @@ Group {
       Style: @ZoneLineStyle;
     }
 
-    Group {
+    Label #MmoscalingZoneValue {
+      Text: "";
       Anchor: (Height: 26);
-      LayoutMode: Left;
-
-      Label #MmoscalingZoneTier {
-        Text: "";
-        Anchor: (Height: 26);
-        Style: @ZoneTierStyle;
-      }
-
-      Label #MmoscalingZoneValue {
-        Text: "";
-        Anchor: (Height: 26);
-        Padding: (Left: 8);
-        Style: @ZoneValueStyle;
-      }
-    }
-
-    Label #MmoscalingZonePower {
-      Text: "";
-      Anchor: (Height: 16);
-      Style: @ZoneLineStyle;
-    }
-
-    Label #MmoscalingZoneGroup {
-      Text: "";
-      Anchor: (Height: 16);
-      Style: @ZoneLineStyle;
+      Style: @ZoneValueStyle;
     }
   }
 }

@@ -35,8 +35,6 @@ public final class MobScalingOwnerWriter {
     // Top-level leaves.
     private static final String ENABLED = "Enabled";
     private static final String ACTIVE_PRESET = "ActivePreset";
-    // OpenWorld group.
-    private static final String PLAYER_SCALING = "OpenWorld.PlayerScalingEnabled";
     // Difficulty group (nested DistanceEscalation).
     private static final String ESC_ENABLED = "Difficulty.DistanceEscalation.Enabled";
     // ZoneHud group.
@@ -100,7 +98,6 @@ public final class MobScalingOwnerWriter {
 
     public static boolean saveEnabled(boolean v) { return saveLeaf(ENABLED, v); }
     public static boolean saveActivePreset(@Nonnull String name) { return saveLeaf(ACTIVE_PRESET, name); }
-    public static boolean savePlayerScalingEnabled(boolean v) { return saveLeaf(PLAYER_SCALING, v); }
     public static boolean saveEscalationEnabled(boolean v) { return saveLeaf(ESC_ENABLED, v); }
 
     // ---------------------------------------------------------------------
@@ -149,7 +146,7 @@ public final class MobScalingOwnerWriter {
      * {@code $Comment}, and every leaf, exposed by the admin UI or not) before the caller's leaves
      * merge on top. Without this seed step, a fresh owner file would carry ONLY the leaves the caller
      * passed (the admin UI's ~40 exposed knobs), silently dropping anything unexposed the shipped body
-     * authored (per-world HUD position/offsets/range/prefixes, {@code RegionSizeChunks}, a
+     * authored (per-world HUD position/offsets/range/prefixes, a
      * {@code $Comment}, ...) - an owner file otherwise replaces the shipped body wholesale by id
      * (layering is id-replace, inheritance is {@code Parent}'s job). A leaf the caller sets to
      * {@code null} still removes that leaf from the seeded copy, exactly as it would from an existing
