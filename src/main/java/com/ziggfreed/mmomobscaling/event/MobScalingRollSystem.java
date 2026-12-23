@@ -22,9 +22,6 @@ import com.hypixel.hytale.server.core.entity.effect.EffectControllerComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.DisplayNameComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.PersistentDisplayName;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.modules.entitystats.EntityStatMap;
-import com.hypixel.hytale.server.core.modules.entitystats.EntityStatValue;
-import com.hypixel.hytale.server.core.modules.entitystats.asset.DefaultEntityStatTypes;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.npc.components.SpawnMarkerReference;
@@ -41,7 +38,6 @@ import com.ziggfreed.mmomobscaling.config.MobScalingConfig;
 import com.ziggfreed.mmomobscaling.config.SpawnScalingSettings;
 import com.ziggfreed.mmomobscaling.family.MobFamilyMatcher;
 import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
-import com.ziggfreed.mmomobscaling.pages.RoleBaseHealthResolver;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
@@ -101,8 +97,6 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     private final ComponentType<EntityStore, ScaledMobComponent> scaledType = ScaledMobComponent.getComponentType();
     @Nonnull
     private final ComponentType<EntityStore, NPCComponent> npcType = NPCComponent.getComponentType();
-    @Nonnull
-    private final ComponentType<EntityStore, EntityStatMap> statType = EntityStatMap.getComponentType();
 
     @Nonnull
     private final Query<EntityStore> query = pendingType;
@@ -260,10 +254,6 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
             decorateDisplayName(store, ref, cb, rarity, variant);
         }
 
-        // Observed-spawn ground truth for the admin-page preview: the CURRENT Health-stat max, read BEFORE
-        // this system's own modifier lands below.
-        recordObservedBaseHealth(npc, store, ref);
-
         // HP: RECONCILE the mmoscaling_hp MAX modifier to the fresh hpMult on the live stat map (hpMult==1
         // removes any prior modifier; a shrink auto-clamps current HP; the first apply heals to the new max).
         // This is the place's health; the party joins later through scaled.healthMult().
@@ -293,36 +283,6 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         return MobScalingSpawnHook.resolveSpawnScaling(world,
                 ChunkUtil.chunkCoordinate(transform.getPosition().x),
                 ChunkUtil.chunkCoordinate(transform.getPosition().z), settings);
-    }
-
-    /**
-     * Feed {@link RoleBaseHealthResolver} a ground-truth base-health reading for this role: the
-     * {@code Health} stat's CURRENT max, read right before the {@code mmoscaling_hp} modifier is
-     * applied, so it is the native-balanced base PLUS whatever any earlier-ordered mod's own modifier
-     * already stacked on, never this mod's own key. A RELOADED already-scaled mob still carries the
-     * persisted modifier at this point (its max is post-scale, not base) and is skipped; fresh spawns
-     * supply the true reading. Best-effort, fully try-guarded: a display-only diagnostic never gates
-     * gameplay.
-     */
-    private void recordObservedBaseHealth(@Nonnull NPCComponent npc, @Nonnull Store<EntityStore> store,
-            @Nonnull Ref<EntityStore> ref) {
-        try {
-            String roleName = npc.getRoleName();
-            if (roleName == null) {
-                return;
-            }
-            EntityStatMap stats = store.getComponent(ref, statType);
-            if (stats == null) {
-                return;
-            }
-            EntityStatValue health = stats.get(DefaultEntityStatTypes.getHealth());
-            if (health == null || health.getModifier(MobScalingSpawnHook.HP_KEY) != null) {
-                return;
-            }
-            RoleBaseHealthResolver.recordObserved(roleName, Math.round(health.getMax()));
-        } catch (Throwable ignored) {
-            // best-effort: the preview simply falls back to RoleBaseHealthResolver's template read
-        }
     }
 
     /**

@@ -134,20 +134,6 @@ ui.global.party_boss_per_player = Vida do chefe por jogador extra
 ui.global.party_boss_most = Máximo de jogadores que um chefe conta
 ui.global.party_skip_groups = Grupos que escalam sozinhos
 
-# Skeleton preview panel (Global tab, right column). {diff}/{hp}/{out}/{in} are DATA, not translated prose.
-ui.global.preview_title = Pré-visualização: Esqueleto
-ui.global.preview_note = Um esqueleto simples passado pela curva à esquerda, em cinco dificuldades entre o seu mínimo e o seu máximo. Vida e golpe mostram o número real assim que o mod viu um: a vida com que um esqueleto surgiu e o último golpe que um deles acertou. O tempo de abate diz quantas vezes mais demora para morrer do que uma criatura sem escala. Um aviso âmbar de teto significa que um limite segura aquela linha; subir a inclinação não muda nada ali.
-ui.global.preview_row = D{diff}   HP {hp}   Golpe {out}   Recebido {in}%
-ui.global.preview_custom = Teste uma dificuldade
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Tempo de abate x{ttk}
-ui.global.preview_rail_hp = teto de resistência ativo
-ui.global.preview_rail_out = teto de golpe ativo
-ui.global.preview_rail_both = os dois tetos ativos
-ui.global.ladder_title = Escada de raridade em D{diff}
-ui.global.ladder_row = {name} x{mult}   D{diff}   HP {hp}   Golpe {out}   Recebido {in}%
-ui.global.ladder_plain = Simples
 ui.number = {n}
 
 # Difficulty stat curve values (shared by the Global tab and the per-world editor).

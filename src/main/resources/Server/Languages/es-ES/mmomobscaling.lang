@@ -135,20 +135,6 @@ ui.global.party_boss_per_player = Salud del jefe por jugador extra
 ui.global.party_boss_most = Máximo de jugadores que cuenta un jefe
 ui.global.party_skip_groups = Grupos que se escalan solos
 
-# Panel de vista previa de esqueleto (pestaña Global, columna derecha). {diff}/{hp}/{out}/{in} son DATOS, no prosa traducida.
-ui.global.preview_title = Vista previa: Esqueleto
-ui.global.preview_note = Un esqueleto simple pasado por la curva de la izquierda, a cinco dificultades entre su mínimo y su máximo. Salud y golpe muestran el número real en cuanto el mod ha visto uno: la salud con la que apareció un esqueleto y el último golpe que uno asestó. El tiempo de muerte es cuántas veces más tarda en morir que una criatura sin escalar. Un aviso ámbar de tope significa que un techo sujeta esa fila; subir la pendiente no cambia nada ahí.
-ui.global.preview_row = D{diff}   HP {hp}   Golpe {out}   Recibido {in}%
-ui.global.preview_custom = Prueba una dificultad
-ui.global.preview_mult = x{mult}
-ui.global.preview_mult_abs = x{mult} ({abs})
-ui.global.preview_detail = Tiempo de muerte x{ttk}
-ui.global.preview_rail_hp = tope de dureza activo
-ui.global.preview_rail_out = tope de golpe activo
-ui.global.preview_rail_both = ambos topes activos
-ui.global.ladder_title = Escalera de rareza en D{diff}
-ui.global.ladder_row = {name} x{mult}   D{diff}   HP {hp}   Golpe {out}   Recibido {in}%
-ui.global.ladder_plain = Simple
 ui.number = {n}
 
 # Valores de curva de estadísticas de dificultad (compartidos por la pestaña Global y el editor por mundo).
