@@ -138,7 +138,6 @@ ui.world.inherits_none = (egyik sem)
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = A Mob-méretezés rendszereinek főkapcsolója; kikapcsolása az újraindítást követően minden skálázási hatást eltávolít.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = A képernyő mely sarka rögzíti a kijelzőt.
@@ -166,7 +165,6 @@ ui.hint.pool_variant_chance = Azt szabja meg, milyen gyakran dobódik egy jogosu
 ui.hint.pool_affixes_allow = Affixumok, amelyek itt dobhatók; hagyd üresen, hogy minden affixumot engedélyezz.
 ui.hint.pool_affixes_deny = Affixumok, amelyek tiltottak ebben a világban; a tiltás mindig nyer az engedélyezéssel szemben.
 ui.hint.pool_extra_slots = Extra affixumhelyek azon felül, amit a ritkaság és a változat már megenged.
-ui.hint.w_inspector_hud = Az szörnyvizsgáló kijelző megengedett-e ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
 ui.hint.w_insp_portrait = A vizsgáló kártya megmutatja-e a cél portréját ebben a világban; az öröklés a szülő fájlt, majd a globális beállítást követi.
 
 # Status line.

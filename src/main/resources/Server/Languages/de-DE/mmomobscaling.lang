@@ -139,7 +139,6 @@ ui.world.inherits_none = (keine)
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = Hauptschalter für die Mob-Skalierungssysteme. Das Ausschalten entfernt alle Skalierungseffekte beim Neustart.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
 ui.hint.hud_position = Welche Bildschirmecke die Anzeige verankert.
@@ -167,7 +166,6 @@ ui.hint.pool_variant_chance = Passt an, wie oft ein berechtigtes Varianten-Overl
 ui.hint.pool_affixes_allow = Affixe, die hier rollen dürfen; leer lassen, um jedes Affix zuzulassen.
 ui.hint.pool_affixes_deny = Affixe, die hier nicht rollen dürfen; Verbot siegt immer über Erlaubnis.
 ui.hint.pool_extra_slots = Zusätzliche Affix-Plätze, die zusätzlich zu dem gewährt werden, was die Seltenheit und Variante bereits zulassen.
-ui.hint.w_inspector_hud = Ob die Mob-Inspektor-Anzeige in dieser Welt angezeigt werden darf. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
 ui.hint.w_insp_portrait = Ob die Inspektor-Karte in dieser Welt das Porträt des Ziels anzeigt. Erben folgt der übergeordneten Datei, dann der globalen Einstellung.
 
 # Status line.

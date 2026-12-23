@@ -1,5 +1,7 @@
 package com.ziggfreed.mmomobscaling.asset;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import javax.annotation.Nonnull;
@@ -8,12 +10,15 @@ import javax.annotation.Nullable;
 import com.hypixel.hytale.codec.Codec;
 import com.hypixel.hytale.codec.KeyedCodec;
 import com.hypixel.hytale.codec.builder.BuilderCodec;
+import com.hypixel.hytale.server.core.Message;
 import com.ziggfreed.common.asset.EditorSchema;
+import com.ziggfreed.common.i18n.Msg;
 import com.ziggfreed.common.world.WorldSelector;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
+import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
 
 /**
  * The ONE structured schema authority for a per-world settings body (1.0.2): what a
@@ -181,36 +186,29 @@ public final class WorldSettings {
     }
 
     /**
-     * A short, literal one-line rendering of {@code Where} for a listing: the first authored value
-     * from whichever axes are present, each labelled by its axis so a config key is never mistaken
-     * for a name pattern. {@code null} for a pool-only base, which a caller renders in its own
-     * words.
+     * A short one-line rendering of {@code Where} for a listing: the first authored value from
+     * whichever of its three lists are present, the two that hold no name pattern to match labelled
+     * in the reader's language, so a config key is never mistaken for a pattern. A dash when none of
+     * the three is authored; a caller renders a pool-only base ({@link #isMatchable}) in its own
+     * words. It may nest as a param of another message.
      */
-    @Nullable
-    public String whereSummary() {
-        WorldSelector selector = where;
-        if (selector == null) {
-            return null;
+    @Nonnull
+    public Message whereSummary() {
+        WorldSelector selector = selector();
+        List<Message> parts = new ArrayList<>();
+        String config = first(selector.getGameplayConfig());
+        if (config != null) {
+            parts.add(Msg.keyNamed("mmomobscaling.ui.world.row.config", Map.of("config", config)));
         }
-        StringBuilder sb = new StringBuilder();
-        appendAxis(sb, "config", first(selector.getGameplayConfig()));
-        appendAxis(sb, null, first(selector.getMatch()));
-        appendAxis(sb, "not", first(selector.getExcludeMatch()));
-        return sb.length() == 0 ? null : sb.toString();
-    }
-
-    private static void appendAxis(@Nonnull StringBuilder sb, @Nullable String label,
-            @Nullable String value) {
-        if (value == null) {
-            return;
+        String match = first(selector.getMatch());
+        if (match != null) {
+            parts.add(Msg.raw(match));
         }
-        if (sb.length() > 0) {
-            sb.append(' ');
+        String not = first(selector.getExcludeMatch());
+        if (not != null) {
+            parts.add(Msg.keyNamed("mmomobscaling.ui.world.row.not", Map.of("pattern", not)));
         }
-        if (label != null) {
-            sb.append(label).append(':');
-        }
-        sb.append(value);
+        return parts.isEmpty() ? Msg.raw("-") : MobScalingTextUtil.separated(parts, " ");
     }
 
     @Nullable

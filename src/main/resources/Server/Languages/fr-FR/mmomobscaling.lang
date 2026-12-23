@@ -133,7 +133,6 @@ ui.world.inherits_none = (aucun)
 # ============================================================================
 
 # Global tab.
-ui.hint.enabled = Interrupteur maître des systèmes de mise à l'échelle. Le désactiver supprime tous les effets de mise à l'échelle au redémarrage.
 
 # Zone HUD tab.
 ui.hint.hud_position = Coin de l'écran auquel la superposition s'ancre.
@@ -161,7 +160,6 @@ ui.hint.pool_variant_chance = Contrôle la fréquence à laquelle une variante a
 ui.hint.pool_affixes_allow = Affixes autorisés à être générés ici; laissez vide pour autoriser tous les affixes.
 ui.hint.pool_affixes_deny = Affixes interdits à la génération ici; l'interdiction l'emporte toujours.
 ui.hint.pool_extra_slots = Emplacements d'affix supplémentaires accordés en plus de ce que la rareté et la variante autorisent déjà.
-ui.hint.w_inspector_hud = Si la superposition d'inspecteur de créature est autorisée à s'afficher dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
 ui.hint.w_insp_portrait = Si la carte d'inspection affiche le portrait de la cible dans ce monde. Héritage suit le fichier parent, puis le paramètre global.
 
 # Status line.

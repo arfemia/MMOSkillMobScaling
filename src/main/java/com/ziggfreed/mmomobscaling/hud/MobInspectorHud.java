@@ -23,7 +23,7 @@ import com.ziggfreed.mmomobscaling.variant.Variant;
 /**
  * The MOB INSPECTOR overlay: a two-column card for the entity under the player's crosshair - a generated
  * mob PORTRAIT ({@code Icons/ModelsGenerated/<role>.png}, the native Memories still) plus its display name
- * (already rarity-decorated by the spawn hook for scaled mobs), a coloured rarity tag
+ * (already rarity-decorated by the roll for scaled mobs), a coloured rarity tag
  * ({@code Rarity.NameColor}, pack-authorable), a live HP bar (fill width +
  * {@code current / max} text), and the rolled affixes as separate icon CHIPS under that header (a
  * codec-driven {@link com.ziggfreed.common.icon.IconSpec} icon + the localized name, with the localized
@@ -215,7 +215,7 @@ public final class MobInspectorHud extends ScalingHud {
             cmd.set("#MmoscalingInspectPortrait.AssetPath", Portraits.pathFor(target.modelRole()));
         }
 
-        // Name (already rarity-decorated for scaled mobs by the spawn hook's DisplayNameComponent stamp).
+        // Name (already rarity-decorated for scaled mobs by the roll's DisplayNameComponent stamp).
         boolean hasName = target.name() != null;
         cmd.set("#MmoscalingInspectName.Visible", hasName);
         if (hasName) {

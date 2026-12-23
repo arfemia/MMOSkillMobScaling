@@ -28,12 +28,14 @@ import com.ziggfreed.mmomobscaling.roster.Rosters;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
 
 /**
- * The post-add companion to {@code MobScalingSpawnHook} that arms a scaled mob's caster kit: a
- * {@link RefSystem} (query = the {@code ScaledMobComponent} archetype, mirroring
- * {@code MobScalingEffectApplySystem} exactly) that fires with a VALID ref the same add cycle,
- * resolves the mob's role via {@code CasterRosterMatcher}, gates each candidate ability against the
- * frozen {@link MobScaleResult}, and stamps a {@link CasterKitComponent} holding only the entries that
- * cleared the gate.
+ * Arms a scaled mob's caster kit: resolves the mob's role via {@code CasterRosterMatcher}, gates each
+ * candidate ability against the frozen {@link MobScaleResult}, and stamps a {@link CasterKitComponent}
+ * holding only the entries that cleared the gate.
+ *
+ * <p>{@code MobScalingRollSystem} calls {@link #arm} itself when it stamps a fresh roll. The
+ * {@link RefSystem} half (query = the {@code ScaledMobComponent} archetype, mirroring
+ * {@code MobScalingEffectApplySystem}) covers a mob that enters the store with its stamp already on it: a
+ * live one added again by a role change, a section waking or a world change.
  *
  * <p>A {@code NATIVE_CHAIN} entry is armed onto the mob's native {@code CombatSupport} ONCE HERE (via
  * {@link NativeChainAttacker#arm}) and is deliberately NOT tracked in the stamped kit - native
@@ -49,8 +51,9 @@ import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
  * <p>The common case (no roster targets this mob's role, or the roster's entries all fail the
  * rarity/scope gate) adds NO component at all - zero per-tick cost downstream, since the
  * cadence system's query excludes any mob without {@link CasterKitComponent}. Whole body try-guarded;
- * idempotent (a chunk reload re-adds {@code ScaledMobComponent}, which re-fires this system, which
- * re-resolves and re-stamps identically).
+ * idempotent (a live mob added again is resolved again from the same stamp, and its kit replaced). A load from
+ * disk drops the transient stamp, so this system does not fire for it: the mob is rolled again, and the roll
+ * arms it.
  */
 public final class MobScalingCasterArmSystem extends RefSystem<EntityStore> {
 

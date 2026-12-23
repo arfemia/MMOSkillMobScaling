@@ -17,7 +17,7 @@ import com.ziggfreed.common.asset.AbstractRawJsonAsset;
  *
  * <p>The asset store is pure discovery / merge / reload; {@code WorldSettingsConfig} owns the
  * pool + fold. Filename = id = the {@code Parent} target; the world SELECTOR is the body's own
- * {@code Match} field (a body with no {@code Match} is a pool-only BASE other files inherit from).
+ * {@code Where} group (a body with no {@code Where} is a pool-only BASE other files inherit from).
  *
  * <p>Pack JSON shape: <pre>{@code { "Name": "...", "Payload": { ...WorldSettings body... } }}</pre>
  */

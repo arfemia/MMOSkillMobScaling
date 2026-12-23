@@ -136,7 +136,9 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
             if (scaled != null) {
                 // Decided in an earlier life of this holder (a role change, a section waking or a world change
                 // re-adds it): rolled once. Its amount is worked out again on the maximum its role has now, the same
-                // multiplier over a new base; the key is still there, so this replaces and never heals.
+                // multiplier over a new base; the key is still there, so this replaces and never heals. The
+                // cleanup's stamp is such a decision too: a mob stripped while scaling was off for it stays as the
+                // base game made it until its chunk is next loaded from disk.
                 HealthUtil.reconcileMaxHealthAdditive(holder, scaled.healthMult(), HP_KEY);
                 return;
             }
@@ -164,8 +166,12 @@ public final class MobScalingSpawnHook extends HolderSystem<EntityStore> {
      * no hit, and it makes the effect {@code RefSystem} fire and sweep the stale {@code Mmoscaling_*} auras the same
      * add cycle. The inspector card and the mob factors read it as an unscaled creature.
      * Cheap no-op for a mob that was never scaled (none of the three is there, so nothing is stamped).
+     *
+     * <p>A {@link PendingRollComponent} a re-added holder still carries goes first, residue or not: the roll system
+     * asks neither the switches nor the classifier again, so a marker left on would scale the mob all the same.
      */
     private static void cleanupResidue(@Nonnull Holder<EntityStore> holder) {
+        holder.tryRemoveComponent(PendingRollComponent.getComponentType());
         ScaledMobComponent scaled = holder.getComponent(ScaledMobComponent.getComponentType());
         boolean hadHealth = HealthUtil.reconcileMaxHealthAdditive(holder, 1.0, HP_KEY);
         if (hadHealth || scaled != null || MobScalingEffectApplySystem.carriesOwn(

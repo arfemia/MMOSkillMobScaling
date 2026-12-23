@@ -309,7 +309,6 @@ form.ability.position.hint = Dónde está esta habilidad en la lista de su roste
 # ============================================================================
 
 # Pestaña Global.
-ui.hint.enabled = Interruptor maestro del sistema de escalado de criaturas. Desactivarlo elimina todos los efectos de escalado al reiniciar.
 
 # Pestaña HUD de Zona (hud_position/hud_offset_x/hud_offset_y se comparten con la pestaña HUD del Inspector a continuación).
 ui.hint.hud_position = En qué esquina de la pantalla se ancla la superposición.
@@ -337,5 +336,4 @@ ui.hint.pool_variant_chance = Escala la frecuencia con la que una superposición
 ui.hint.pool_affixes_allow = Afijos permitidos para tirar aquí; dejar en blanco para permitir cada afijo.
 ui.hint.pool_affixes_deny = Afijos prohibidos para tirar aquí; la denegación siempre prevalece sobre la permitida.
 ui.hint.pool_extra_slots = Espacios de afijo adicionales otorgados además de lo que la rareza y variante ya permiten.
-ui.hint.w_inspector_hud = Si se permite que la superposición del inspector de criaturas se muestre en este mundo. Heredar sigue el archivo padre, luego el ajuste global.
 ui.hint.w_insp_portrait = Si la tarjeta del inspector muestra el retrato del objetivo en este mundo. Heredar sigue el archivo padre, luego el ajuste global.
