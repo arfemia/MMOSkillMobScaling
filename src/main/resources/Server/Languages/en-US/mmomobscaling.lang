@@ -25,11 +25,10 @@ command.inspect.header = Mob scaling at your position:
 command.inspect.world = World difficulty floor: {floor} (scaling active: {enabled})
 command.inspect.zone = Zone {zone}: base floor {base}, distance bonus +{bonus}, effective floor {floor}
 command.inspect.distance = Distance from the world spawn point: {distance} blocks
-command.inspect.place = The place: difficulty {place}. Mob health and damage come from it.
-command.inspect.curve = Plain-mob stat curve here: HP x{hp}, outgoing dmg x{out}, incoming taken x{in}
+command.inspect.pace = Pace here, on the base game's monsters: health x{health}, damage x{damage}
 command.inspect.chance = Rarity spawn chance: {chance}
 
-# /mobscaling preset - switch the active settings preset live (Default, Casual, Hardcore, Playtest).
+# /mobscaling preset - switch the active settings preset live (Default, Vanilla, Harsh, and any a pack adds).
 command.preset.active = Active preset: {0}
 command.preset.available = Available presets: {0}
 command.preset.swapped = Switched to preset {0}.
@@ -51,25 +50,20 @@ command.hud.enabled = HUD enabled for all players: {target}
 command.hud.disabled = HUD disabled for all players: {target}
 command.hud.moved = Repositioned {target} to {position} (offset {x}, {y}).
 command.hud.saved = Saved: the HUD change now persists across restarts.
-command.hud.target.zone = zone difficulty HUD
+command.hud.target.zone = zone card
 command.hud.target.inspector = mob inspector HUD
 command.arg.hud_target = Which HUD: zone or inspector.
 command.arg.hud_value = on, off, or a position preset such as TOP_LEFT.
 command.arg.hud_offset_x = Optional pixel offset from the anchored horizontal edge.
 command.arg.hud_offset_y = Optional pixel offset from the anchored vertical edge.
 
-# Zone-difficulty HUD.
-hud.zone.title = ZONE DIFFICULTY
-hud.zone.difficulty = Difficulty {value}
-
 # Mob-inspector HUD (name + rarity render from their own keys; these are the fixed frames).
-hud.inspect.difficulty = Difficulty {value}
 hud.inspect.hp = {current} / {max}
 
 affix.armored.name = Armored
 affix.armored.desc = Clad in heavy plating that turns aside blows.
 affix.stalwart.name = Stalwart
-affix.stalwart.desc = Hard to knock down, and harder to knock back.
+affix.stalwart.desc = Stands its ground, whatever hits it. No blow knocks it back.
 affix.swift.name = Swift
 affix.swift.desc = Faster on its feet than it has any right to be.
 affix.vampiric.name = Vampiric
@@ -77,7 +71,7 @@ affix.vampiric.desc = Heals a little with every hit it lands.
 affix.freezing.name = Freezing
 affix.freezing.desc = Its hits leave you cold and slow for a moment.
 affix.venomous.name = Venomous
-affix.venomous.desc = Its bite hits harder than a spider's should.
+affix.venomous.desc = Its bite poisons you. An Antidote cures the poison and keeps you safe from more for a while.
 affix.ward_fire.name = Fireward
 affix.ward_fire.desc = Takes less damage from fire.
 affix.ward_ice.name = Iceward
@@ -133,8 +127,6 @@ ui.global.esc_start = Start distance (blocks)
 ui.global.esc_blocks = Blocks per point
 ui.global.esc_max_bonus = Max bonus
 ui.global.esc_rarity = Rarity per point
-ui.global.stat_curve_header = Difficulty stat curve
-ui.global.clamps_header = Safety clamps
 ui.global.party_header = Party size
 ui.global.party_enabled = Party scaling
 ui.global.party_radius = Party radius (blocks)
@@ -148,17 +140,10 @@ ui.global.party_skip_groups = Groups that scale themselves
 # A bare typed number frame.
 ui.number = {n}
 
-# Difficulty stat curve values (shared by the Global tab and the per-world editor).
-ui.curve.ehp_per_point = Toughness per point
-ui.curve.hp_share = Visible health share
-ui.curve.out_scale = Outgoing damage scale
-ui.curve.out_shape = Outgoing damage shape
-ui.curve.max_ehp = Max toughness multiplier
-ui.curve.max_out = Max outgoing damage multiplier
-ui.clamps.min_hp = Min health multiplier
-ui.clamps.min_out = Min outgoing damage multiplier
-ui.clamps.min_loot = Min loot passes
-ui.clamps.max_loot = Max loot passes
+# Pace: what every hostile mob is, as a share of the base game's own (the Global tab and the per-world editor).
+ui.pace.header = Pace
+ui.pace.health = Mob health
+ui.pace.damage = Mob damage
 
 # Shared HUD tab rows.
 ui.hud.position = Position
@@ -202,7 +187,7 @@ ui.world.pool_affixes_deny = Denied affixes
 ui.world.pool_extra_slots = Extra affix slots
 ui.world.zone_hud_header = Zone HUD
 ui.world.inspector_hud_header = Inspector HUD
-ui.world.hint = Every setting here is editable: tuning, distance escalation, party size, the difficulty stat curve, the spawn pool, and both HUD overlays. A blank field or Inherit falls back to the parent file, then the global value. Allow/deny lists are comma-separated ids; deny wins.
+ui.world.hint = Every setting here is editable: Pace, tuning, distance escalation, party size, the spawn pool, and both HUD overlays. A blank field or Inherit falls back to the parent file, then the global value. Allow/deny lists are comma-separated ids; deny wins.
 # Appended to a blank/Inherit field's hint (a computed line, {value} is a NESTED Message - the localized
 # on/off toggle label, one of the two keys below, or a literal number/id list); shows what it currently
 # resolves to (the parent file, then the global setting) so a blank field is never a mystery.
@@ -224,30 +209,22 @@ ui.floor.type_inherit = Inherit
 ui.floor.target = Zone or biome name
 ui.floor.value = Floor difficulty
 ui.floor.row_sub = {type} {target}, floor {floor}
-ui.floor.hint = A floor is the difficulty a spawn starts from before distance adds to it. The most specific mapping wins: an exact zone name, then a zone family such as Zone2 for every Zone2_ sub-zone, then the same for biomes, then the * wildcards, then the baseline floor on the Global tab. Leave a field blank to keep what the shipped mapping says.
+ui.floor.hint = A floor is the difficulty a spawn starts from before distance adds to it. Difficulty decides which special mobs may appear there and how often; a mob's health and damage come from Pace instead. The most specific mapping wins: an exact zone name, then a zone family such as Zone2 for every Zone2_ sub-zone, then the same for biomes, then the * wildcards, then the baseline floor on the Global tab. Leave a field blank to keep what the shipped mapping says.
 
 # ============================================================================
-# Inline setting hints (round-2 admin-UX hardening). ONE qualitative sentence each, no digits (magnitudes
-# live in the values themselves / would drift if restated here). A world-form field that mirrors an
+# Inline setting hints (round-2 admin-UX hardening). Qualitative, no shipped value restated (it lives
+# in the settings themselves and would drift here); a hint may state a field's bounds, which are fixed in code. A world-form field that mirrors an
 # IDENTICAL global concept reuses the matching hint key below (see MobScalingAdminPage.buildWorldSpecs);
 # a tri-state, a pool gate, or a world-identity field has no true global equivalent and gets its own key.
 # ============================================================================
 
 # Global tab.
 ui.hint.enabled = Master switch for the mob-scaling systems. Turning it off removes every scaling effect on restart.
-ui.hint.floor = The difficulty of a place no zone or biome floor covers, such as a dungeon or another mod's world. A zone or biome floor replaces it and is never added to it. At 1, the lowest, plain mobs there keep the health and damage they were made with.
+ui.hint.pace_health = How much health a hostile mob has, against the base game's own. 1 is the base game's health; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
+ui.hint.pace_damage = How hard a hostile mob hits, against the base game's own. 1 is the base game's damage; 1.25 is a quarter more. From 0.25 to 4. A special mob's tier multiplies it again.
+ui.hint.floor = The difficulty of a place no zone or biome floor covers, such as a dungeon or another mod's world. A zone or biome floor replaces it and is never added to it. It decides which special mobs may appear there and changes no mob's health or damage.
 ui.hint.min_cap = The lowest effective difficulty a mob can ever resolve to, after every bonus is added.
 ui.hint.max_cap = The highest effective difficulty a mob can ever resolve to, after every bonus is added.
-ui.hint.ehp_per_point = How much longer a mob takes to kill for each point of difficulty above the baseline, health and damage reduction together.
-ui.hint.hp_share = How much of that toughness shows as health on the bar; the rest is quiet damage reduction, and the time to kill stays the same either way.
-ui.hint.out_scale = How fast a mob's hit grows with difficulty; with the shape at 1.0 this is the extra damage per point of difficulty above the baseline.
-ui.hint.out_shape = How the damage curve bends: 1.0 is a straight line, above it low difficulties hit only a little harder while high ones hit much harder.
-ui.hint.max_ehp = The most times longer than a baseline mob any mob may take to kill, an affix's resistance counted; keep it well above the top of the curve or every tier ends up identical there.
-ui.hint.max_out = The most times its base hit any mob may deal. Keep it well above the top of the curve, or every tier hits alike up there.
-ui.hint.clamp_min_hp = The least a mob's health may ever be scaled to, as a share of its base.
-ui.hint.clamp_min_out = The least a mob's hit may ever be scaled to, as a share of its base hit.
-ui.hint.clamp_min_loot = The fewest passes any death loot block is rolled.
-ui.hint.clamp_max_loot = The most passes any death loot block is rolled, whatever the rarity, variant and affix multipliers come to.
 ui.hint.rarity = The chance a hostile mob spawns with a rare or higher tier instead of plain.
 ui.hint.esc_enabled = Whether difficulty climbs the farther a player wanders from the world spawn point.
 ui.hint.esc_origin_x = The X block coordinate distance escalation is measured from. Leave it blank to measure from the world spawn point; a minus sign is allowed.
@@ -256,7 +233,7 @@ ui.hint.esc_start = The distance from the origin a player can travel before dist
 ui.hint.esc_blocks = How many blocks past the start distance add one more point of difficulty.
 ui.hint.esc_max_bonus = The most extra difficulty distance escalation can ever add.
 ui.hint.esc_rarity = How much extra rarity spawn chance distance escalation adds per escalation point.
-ui.hint.party_enabled = Whether a mob grows tougher for the players standing near it the first time it turns on one of them. Off leaves its health to the place alone.
+ui.hint.party_enabled = Whether a mob grows tougher for the players standing near it the first time it turns on one of them. Off leaves its health to Pace and its own tier.
 ui.hint.party_radius = How far from the mob a player counts toward its party; a player right at the edge counts.
 ui.hint.party_two = The mob's health multiplier when exactly two players stand near it.
 ui.hint.party_three = The mob's health multiplier when exactly three players stand near it.
@@ -266,8 +243,8 @@ ui.hint.party_boss_most = For a boss or an elite: the most players it counts. Pl
 ui.hint.party_skip_groups = NPC groups whose members already grow with the party by themselves, comma-separated. They are left as they are, so a party never pays twice.
 
 # Zone HUD tab (hud_position/hud_offset_x/hud_offset_y are shared with the Inspector HUD tab below).
-ui.hint.zone_enabled = Whether the zone difficulty overlay shows on screen at all.
-ui.hint.zone_show_location = Whether the overlay names the current zone, and its biome too when a biome name key prefix is set.
+ui.hint.zone_enabled = Whether the card with the zone's name shows on screen at all.
+ui.hint.zone_show_location = Whether the card names the zone you stand in, and its biome too when a biome name key prefix is set. The name is all the card holds, so off hides it.
 ui.hint.hud_position = Which screen corner the overlay anchors to.
 ui.hint.hud_offset_x = Fine pixel adjustment from the anchored horizontal edge.
 ui.hint.hud_offset_y = Fine pixel adjustment from the anchored vertical edge.
@@ -296,9 +273,9 @@ ui.hint.pool_variant_chance = Scales how often an eligible variant overlay rolls
 ui.hint.pool_affixes_allow = Affixes permitted to roll here; leave blank to allow every affix.
 ui.hint.pool_affixes_deny = Affixes forbidden from rolling here; denial always wins over allow.
 ui.hint.pool_extra_slots = Extra affix slots granted on top of whatever the rarity and variant already allow.
-ui.hint.w_zone_hud = Whether the zone difficulty overlay is allowed to show in this world. Inherit follows the parent file, then the global setting.
+ui.hint.w_zone_hud = Whether the card with the zone's name is allowed to show in this world. Inherit follows the parent file, then the global setting.
 ui.hint.w_inspector_hud = Whether the mob inspector overlay is allowed to show in this world. Inherit follows the parent file, then the global setting.
-ui.hint.w_zone_show_location = Whether the overlay names the current zone in this world, and its biome too when a biome name key prefix is set. Inherit follows the parent file, then the global setting.
+ui.hint.w_zone_show_location = Whether the card names the zone you stand in, and its biome too when a biome name key prefix is set. The name is all the card holds, so off hides it in this world. Inherit follows the parent file, then the global setting.
 ui.hint.w_insp_portrait = Whether the inspector card shows the target's portrait in this world. Inherit follows the parent file, then the global setting.
 ui.hint.floor_id = The file this floor is saved under in mods/MmoMobScaling/difficulty. Name it after a shipped mapping to retune that one; leave it blank to name it after the zone or biome.
 ui.hint.floor_type = Whether the name below is a zone or a biome. Inherit keeps the shipped mapping's answer.
@@ -350,32 +327,22 @@ form.cries.cast_effect.hint = The id of the effect the mob wears while it cries,
 form.cries.sound = Cry sound
 form.cries.sound.hint = The id of the sound played where the mob stands as it starts to cry. Leave it blank for a silent cry.
 ui.owner.settings.title = Settings
-ui.owner.settings.line = Difficulty, party size, special mob chance, the two mob panels, the worlds and the zone floors.
+ui.owner.settings.line = Pace, party size, special mob chance, the two mob panels, the worlds and the zone floors.
 form.affix.title = Affixes
-form.affix.desc = Every affix a special mob can carry: how often it rolls, what it does to health and damage, how it is built, and for a war cry how the cry works. A weight of zero switches an affix off.
+form.affix.desc = Every affix a special mob can carry: how often it rolls, the effect it uses, how it is built, and for a war cry how the cry works. A weight of zero switches an affix off.
 form.affix.heading.roll = How often it rolls
 form.affix.note.roll = An affix is picked for a slot against the other affixes allowed there. Zero in the weight never picks it.
-form.affix.heading.fold = What it changes on the mob
-form.affix.note.fold = Each is a share of the mob's own value, written as a decimal. Leave a value at zero for no change. A ward's resistance below must match the effect it names.
 form.affix.heading.identity = How it is built
 form.affix.rarities = Allowed rarities
 form.affix.rarities.hint = The rarity tiers whose mobs may take this affix, separated by commas. A star allows every tier.
 form.affix.variants = Allowed variants
 form.affix.variants.hint = The variants that may grant this affix, separated by commas. Leave it blank and only the rarity tiers grant it.
-form.affix.hp = Extra health
-form.affix.hp.hint = Extra health as a share of the mob's own, written as a decimal: a quarter more is a quarter. Zero changes nothing.
-form.affix.out_damage = Extra damage dealt
-form.affix.out_damage.hint = Extra damage the mob deals as a share, written as a decimal. A negative number lowers it. Zero changes nothing.
-form.affix.loot = Extra loot
-form.affix.loot.hint = Extra death loot passes as a share: one half rolls the loot half a pass more. Zero changes nothing.
-form.affix.resist = Resistance of its effect
-form.affix.resist.hint = The share of every hit the affix's own effect turns away, stated again here so the health limit can count it. Keep it equal to the effect's own resistance. Zero for an affix with no resistance.
 form.affix.effect = Effect
-form.affix.effect.hint = The id of the effect the mob wears while it carries this affix. What the effect does is its own file's.
+form.affix.effect.hint = The id of the effect this affix uses. A stat affix wears it, a hybrid one puts it on whoever the mob hits. What the effect does is its own file's.
 form.affix.resist_bearing = Counts as resistance
 form.affix.resist_bearing.hint = On when the affix's effect resists damage, so a mob carries only one such affix. Off for any other.
 form.affix.kind = Kind
-form.affix.kind.hint = Stat affixes change numbers through their effect, behavioral ones act on a hit, hybrid ones do both.
+form.affix.kind.hint = A stat affix is an effect the mob wears, a behavioral one acts when the mob lands a hit, and a hybrid one puts its effect on whoever the mob hits.
 form.affix.behavior = Behavior id
 form.affix.behavior.hint = The id of the hit behavior a behavioral or hybrid affix runs. Leave it blank for a stat affix or a war cry.
 form.affix.name_key = Name key
@@ -394,8 +361,12 @@ form.rarity.weight.hint = How often this tier is picked against the other tiers 
 form.rarity.min_difficulty = Lowest difficulty
 form.rarity.min_difficulty.hint = The lowest difficulty this tier may roll at.
 form.rarity.heading.roll = How often it rolls
-form.rarity.difficulty_mult = Strength
-form.rarity.difficulty_mult.hint = The tier's strength against a plain mob: its health and damage are read at the place's difficulty times this. One is a plain mob. Keep the tiers rising in order.
+form.rarity.rank = Rank
+form.rarity.rank.hint = Where this tier stands among the others: the higher number is the stronger tier, and a mob that could be two keeps the higher one. Leave gaps so another tier fits between. A tier with none counts as 0, the lowest.
+form.rarity.step_health = Health step
+form.rarity.step_health.hint = This tier's health against a plain mob in the same place. 1 is the same health; 1.25 is a quarter more. From 0.25 to 10.
+form.rarity.step_hits = Damage step
+form.rarity.step_hits.hint = How hard this tier hits against a plain mob in the same place. 1 is the same damage; 1.05 is a twentieth more. From 0.25 to 10.
 form.rarity.loot_mult = Loot passes
 form.rarity.loot_mult.hint = How many times the tier's death loot is rolled: the whole part is certain, the rest is a chance of one more.
 form.rarity.affix_slots = Affix slots
@@ -435,8 +406,10 @@ form.variant.min_difficulty.hint = The lowest difficulty this variant may roll a
 form.variant.rarities = Overlays these tiers
 form.variant.rarities.hint = The rarity tiers it may be laid over, separated by commas. A star allows any tier, a plain mob included.
 form.variant.heading.roll = How often it rolls
-form.variant.difficulty_mult = Extra strength
-form.variant.difficulty_mult.hint = Multiplies the tier's own strength. One adds nothing. Keep it small, since it stacks with every tier it covers.
+form.variant.step_health = Health step
+form.variant.step_health.hint = Multiplies the mob's health on top of its tier's. 1 adds nothing; 1.1 is a tenth more. From 0.25 to 10.
+form.variant.step_hits = Damage step
+form.variant.step_hits.hint = Multiplies how hard the mob hits on top of its tier's. 1 adds nothing; 1.1 is a tenth more. From 0.25 to 10.
 form.variant.loot_mult = Loot passes
 form.variant.loot_mult.hint = Multiplies how many times the death loot is rolled, on top of the tier's.
 form.variant.affix_slots = Affix slots

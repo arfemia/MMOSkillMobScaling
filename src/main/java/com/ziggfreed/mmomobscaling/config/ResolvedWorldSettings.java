@@ -7,26 +7,24 @@ import java.util.Set;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Clamps;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.DistanceEscalation;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.EscalationOrigin;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
-import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.StatCurve;
 import com.ziggfreed.mmomobscaling.asset.WorldSettings;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 import com.ziggfreed.mmomobscaling.scaling.PartyRule;
 
 /**
  * A per-world overlay view over the global config: every EXPOSED leaf is
  * {@code world-file-leaf ?? global} (the world file is already {@code Parent}-merged by
  * {@code WorldSettingsConfig}, so the chain-then-global fall-through happens per leaf). Every leaf
- * overlays the same way, the two HUD groups, the stat curve and the clamps included: a HUD reads the
- * view of the world its player stands in.
+ * overlays the same way, the two HUD groups and the pace included: a HUD reads the view of the world its
+ * player stands in.
  *
  * <p>The {@code Pool} allow/deny lists are compiled ONCE at construction into lower-cased
- * {@code Set}s, and the curve and clamps records are built once too (this object is cached per world
+ * {@code Set}s, and the pace and party records are built once too (this object is cached per world
  * in {@code MobScalingConfig.worldViewCache}), so the hot spawn path does a set-contains and a field
  * read, never a list scan or a rebuild. Immutable + stateless beyond its references, safe to cache +
  * read cross-thread.
@@ -45,9 +43,8 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
     @Nullable private final Set<String> denyAffixes;
     private final double variantChanceMultiplier;
     private final int extraAffixSlots;
-    // The per-world curve and rails, resolved once per leaf against the global.
-    @Nonnull private final MobScaleFold.DifficultyStatCurve statCurve;
-    @Nonnull private final MobScaleFold.Clamps clamps;
+    // The per-world pace, resolved once per leaf against the global.
+    @Nonnull private final Pace pace;
     // The per-world party rule, resolved once per leaf against the global.
     @Nonnull private final PartyRule partyRule;
 
@@ -68,20 +65,7 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
         this.variantChanceMultiplier = mult != null ? Math.max(0.0, mult) : g.getVariantChanceMultiplier();
         Integer extra = affixes == null ? null : affixes.getExtraSlots();
         this.extraAffixSlots = extra != null ? Math.max(0, extra) : g.getExtraAffixSlots();
-        StatCurve c = ws.getDifficulty() == null ? null : ws.getDifficulty().getStatCurve();
-        this.statCurve = MobScalingConfig.buildCurve(
-                c != null && c.getEffectiveHpPerPoint() != null ? c.getEffectiveHpPerPoint() : g.getStatCurveEffectiveHpPerPoint(),
-                c != null && c.getVisibleHpShare() != null ? c.getVisibleHpShare() : g.getStatCurveVisibleHpShare(),
-                c != null && c.getOutDamageScale() != null ? c.getOutDamageScale() : g.getStatCurveOutDamageScale(),
-                c != null && c.getOutDamageShape() != null ? c.getOutDamageShape() : g.getStatCurveOutDamageShape(),
-                c != null && c.getMaxEffectiveHpMult() != null ? c.getMaxEffectiveHpMult() : g.getStatCurveMaxEffectiveHpMult(),
-                c != null && c.getMaxOutDamageMult() != null ? c.getMaxOutDamageMult() : g.getStatCurveMaxOutDamageMult());
-        Clamps k = ws.getDifficulty() == null ? null : ws.getDifficulty().getClamps();
-        this.clamps = MobScalingConfig.buildClamps(
-                k != null && k.getMinHpMult() != null ? k.getMinHpMult() : g.getClampMinHpMult(),
-                k != null && k.getMinOutDamageMult() != null ? k.getMinOutDamageMult() : g.getClampMinOutDamageMult(),
-                k != null && k.getMinLootMult() != null ? k.getMinLootMult() : g.getClampMinLootMult(),
-                k != null && k.getMaxLootMult() != null ? k.getMaxLootMult() : g.getClampMaxLootMult());
+        this.pace = MobScalingConfig.overlayPace(ws.getPace(), g.pace());
         this.partyRule = MobScalingConfig.overlayParty(ws.getParty(), g.partyRule());
     }
 
@@ -287,14 +271,8 @@ final class ResolvedWorldSettings implements SpawnScalingSettings {
 
     @Nonnull
     @Override
-    public MobScaleFold.DifficultyStatCurve statCurveModel() {
-        return statCurve;
-    }
-
-    @Nonnull
-    @Override
-    public MobScaleFold.Clamps clampsModel() {
-        return clamps;
+    public Pace pace() {
+        return pace;
     }
 
     @Nonnull

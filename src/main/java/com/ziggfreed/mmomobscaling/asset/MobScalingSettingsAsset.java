@@ -22,9 +22,9 @@ import com.hypixel.hytale.codec.builder.BuilderCodec;
  * rule; a nested group keeps the schema navigable and future-proof - a new party knob lands
  * inside {@code Party} instead of growing a flat 25-key soup). The nested classes each carry
  * their own {@link BuilderCodec} (the {@code QuestGiverAsset.Offset}/{@code Match} pattern):
- * {@link Party} (the party in front of a mob), {@link Difficulty} (caps + the nested
- * {@link DistanceEscalation} with its own nested {@link EscalationOrigin}, {@link StatCurve} and
- * {@link Clamps}), {@link Hud} ({@code ZoneHud}) and {@link InspectorHud}.
+ * {@link Pace} (how strong every scaled mob is), {@link Party} (the party in front of a mob),
+ * {@link Difficulty} (caps + the nested {@link DistanceEscalation} with its own nested
+ * {@link EscalationOrigin}), {@link Hud} ({@code ZoneHud}) and {@link InspectorHud}.
  *
  * <p><b>Fields are NULLABLE wrappers on purpose, at every nesting level.</b> {@code decodeJson}
  * calls a field's setter ONLY for a key present in the JSON, so decoding the jar Default.json
@@ -48,6 +48,7 @@ public final class MobScalingSettingsAsset
 
     @Nullable private String activePreset;
     @Nullable private Boolean enabled;
+    @Nullable private Pace pace;
     @Nullable private Double raritySpawnChance;
     @Nullable private Difficulty difficulty;
     @Nullable private Hud zoneHud;
@@ -76,15 +77,21 @@ public final class MobScalingSettingsAsset
             .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN, false),
                     (a, v) -> a.enabled = v, a -> a.enabled)
             .add()
+            // How strong every scaled mob is: the base game's mob times these two numbers.
+            .append(new KeyedCodec<>("Pace", Pace.CODEC, false),
+                    (a, v) -> a.pace = v, a -> a.pace)
+            .documentation("How strong every monster is, as a multiple of the base game's: its health and its hits."
+                    + " A rarity's and a variant's Step multiply on top.")
+            .add()
             // Chance a hostile mob rolls a non-plain rarity (before the distance-escalation bonus).
             .append(new KeyedCodec<>("RaritySpawnChance", Codec.DOUBLE, false),
                     (a, v) -> a.raritySpawnChance = v, a -> a.raritySpawnChance)
             .add()
-            // Effective-difficulty clamps + the distance-from-spawn escalation curve + the stat curve.
+            // Which special mobs may roll here: the difficulty caps + the distance-from-spawn escalation.
             .append(new KeyedCodec<>("Difficulty", Difficulty.CODEC, false),
                     (a, v) -> a.difficulty = v, a -> a.difficulty)
             .add()
-            // Zone-difficulty HUD (per-player overlay: the effective local difficulty).
+            // Zone HUD (per-player overlay: the name of the zone the player stands in).
             .append(new KeyedCodec<>("ZoneHud", Hud.CODEC, false),
                     (a, v) -> a.zoneHud = v, a -> a.zoneHud)
             .add()
@@ -108,11 +115,42 @@ public final class MobScalingSettingsAsset
 
     @Nullable public String getActivePreset() { return activePreset; }
     @Nullable public Boolean getEnabled() { return enabled; }
+    @Nullable public Pace getPace() { return pace; }
     @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
     @Nullable public Difficulty getDifficulty() { return difficulty; }
     @Nullable public Hud getZoneHud() { return zoneHud; }
     @Nullable public InspectorHud getInspectorHud() { return inspectorHud; }
     @Nullable public Party getParty() { return party; }
+
+    /**
+     * How strong every scaled mob is, as two multipliers on the base game's own mob. The fold holds each number to
+     * {@code StrengthRange.PACE}; the content audit names one written outside it. Every leaf is a NULLABLE wrapper, so
+     * a preset, the owner's file or a world file may set one number alone.
+     */
+    public static final class Pace {
+        public static final BuilderCodec<Pace> CODEC = BuilderCodec.builder(Pace.class, Pace::new)
+                .append(new KeyedCodec<>("Health", Codec.DOUBLE, false),
+                        (p, v) -> p.health = v, p -> p.health)
+                .metadata(EditorSchema.defaultValue(1.0))
+                .documentation("How much health every monster has: 1 is the base game's, 1.25 is a quarter more. Held to"
+                        + " 0.25 through 4. A file that leaves it out keeps the number under it: a world file the"
+                        + " server's, the server's own file its preset's.")
+                .add()
+                .append(new KeyedCodec<>("Damage", Codec.DOUBLE, false),
+                        (p, v) -> p.damage = v, p -> p.damage)
+                .metadata(EditorSchema.defaultValue(1.0))
+                .documentation("How hard every monster hits: 1 is the base game's, 1.25 is a quarter harder. Held to"
+                        + " 0.25 through 4. A file that leaves it out keeps the number under it: a world file the"
+                        + " server's, the server's own file its preset's.")
+                .add()
+                .build();
+
+        @Nullable private Double health;
+        @Nullable private Double damage;
+
+        @Nullable public Double getHealth() { return health; }
+        @Nullable public Double getDamage() { return damage; }
+    }
 
     /**
      * The party in front of a mob, read as Update 7's goblin dungeon reads it: the first time the mob turns on a
@@ -128,7 +166,7 @@ public final class MobScalingSettingsAsset
                 .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN, false),
                         (p, v) -> p.enabled = v, p -> p.enabled)
                 .documentation("Whether a mob counts the players near it the first time it turns on one of them, and"
-                        + " grows its health for a party. Off leaves every mob's health to the place alone.")
+                        + " grows its health for a party. Off leaves every mob's health as it spawned.")
                 .add()
                 .append(new KeyedCodec<>("Radius", Codec.DOUBLE, false),
                         (p, v) -> p.radius = v, p -> p.radius)
@@ -186,14 +224,15 @@ public final class MobScalingSettingsAsset
     }
 
     /**
-     * Effective-difficulty clamps + the world-baseline floor + the nested distance-from-spawn escalation,
-     * the difficulty-to-stat curve and the safety clamps under it.
+     * The place's difficulty: its clamps, the world-baseline floor and the nested distance-from-spawn escalation. It
+     * decides which rarities, variants and affixes may roll (their {@code MinDifficulty}) and never a mob's strength,
+     * which is {@link Pace}'s.
      */
     public static final class Difficulty {
         public static final BuilderCodec<Difficulty> CODEC = BuilderCodec.builder(Difficulty.class, Difficulty::new)
                 // The WORLD-BASELINE difficulty floor: what a place no authored zone/biome Difficulty/*.json
                 // mapping covers starts from, never added to a mapping's own. Ships at the lowest
-                // difficulty, so a world this mod knows nothing about plays as authored.
+                // difficulty, so a world this mod knows nothing about rolls only the lowest specials.
                 .append(new KeyedCodec<>("Floor", Codec.DOUBLE, false),
                         (d, v) -> d.floor = v, d -> d.floor)
                 .add()
@@ -205,17 +244,9 @@ public final class MobScalingSettingsAsset
                 .append(new KeyedCodec<>("MaxCap", Codec.DOUBLE, false),
                         (d, v) -> d.maxCap = v, d -> d.maxCap)
                 .add()
-                // The farther from world spawn, the harder: an additive bonus on the zone/biome floor.
+                // The farther from world spawn, the higher the difficulty: an additive bonus on the zone/biome floor.
                 .append(new KeyedCodec<>("DistanceEscalation", DistanceEscalation.CODEC, false),
                         (d, v) -> d.distanceEscalation = v, d -> d.distanceEscalation)
-                .add()
-                // The difficulty -> stat curve: the slopes and the two ceilings that are the curve's range.
-                .append(new KeyedCodec<>("StatCurve", StatCurve.CODEC, false),
-                        (d, v) -> d.statCurve = v, d -> d.statCurve)
-                .add()
-                // The safety rails that are not the curve's shape: per-axis floors and ceilings.
-                .append(new KeyedCodec<>("Clamps", Clamps.CODEC, false),
-                        (d, v) -> d.clamps = v, d -> d.clamps)
                 .add()
                 .build();
 
@@ -223,15 +254,11 @@ public final class MobScalingSettingsAsset
         @Nullable private Double minCap;
         @Nullable private Double maxCap;
         @Nullable private DistanceEscalation distanceEscalation;
-        @Nullable private StatCurve statCurve;
-        @Nullable private Clamps clamps;
 
         @Nullable public Double getFloor() { return floor; }
         @Nullable public Double getMinCap() { return minCap; }
         @Nullable public Double getMaxCap() { return maxCap; }
         @Nullable public DistanceEscalation getDistanceEscalation() { return distanceEscalation; }
-        @Nullable public StatCurve getStatCurve() { return statCurve; }
-        @Nullable public Clamps getClamps() { return clamps; }
     }
 
     /**
@@ -340,125 +367,6 @@ public final class MobScalingSettingsAsset
     }
 
     /**
-     * The difficulty -> stat curve applied to every hostile mob, evaluated at the mob's difficulty times
-     * its rarity's and variant's {@code DifficultyMultiplier}: ONE effective-HP slope
-     * ({@code EffectiveHpPerPoint}) that {@code VisibleHpShare} turns into health ({@code hp = ehp ^ share}; no
-     * leaf changes what a hit on the mob is worth), the outgoing-damage curve
-     * ({@code out = 1 + OutDamageScale * (d - 1) ^ OutDamageShape}: a shape of 1.0 is a straight line whose
-     * scale is a plain per-point slope, a shape above 1.0 bends it upward), and the two ceilings that are the
-     * curve's own range ({@code MaxEffectiveHpMult} on the slope's result, before the share;
-     * {@code MaxOutDamageMult}). Fed to {@code MobScaleFold.DifficultyStatCurve}.
-     *
-     * <p>Every leaf is a NULLABLE wrapper so a preset overlay may partially fill the group (an
-     * unset leaf folds through to the jar Default).
-     */
-    public static final class StatCurve {
-        public static final BuilderCodec<StatCurve> CODEC = BuilderCodec.builder(StatCurve.class, StatCurve::new)
-                // Effective-HP multiplier gained per difficulty point above 1 (the one tank slope).
-                .append(new KeyedCodec<>("EffectiveHpPerPoint", Codec.DOUBLE, false),
-                        (c, v) -> c.effectiveHpPerPoint = v, c -> c.effectiveHpPerPoint)
-                .documentation("How much tougher a mob is for each difficulty point above 1, as a fraction:"
-                        + " 0.05 means a toughness of 2 at difficulty 21. It is the whole tank axis;"
-                        + " VisibleHpShare below decides how much health that toughness is worth.")
-                .add()
-                // The exponent that turns the toughness into the health multiplier, in [0, 1].
-                .append(new KeyedCodec<>("VisibleHpShare", Codec.DOUBLE, false),
-                        (c, v) -> c.visibleHpShare = v, c -> c.visibleHpShare)
-                .documentation("How much health the toughness is worth, from 0 to 1: health is the toughness"
-                        + " raised to this power. At 1.0 a toughness of 4 is four times the health; at 0.5 it"
-                        + " is the square root, twice the health; at 0 it adds none. Every hit on the mob"
-                        + " lands for its full damage whatever this says.")
-                .add()
-                // The coefficient of the outgoing-damage curve, 1 + Scale * (d - 1) ^ Shape (before MaxOutDamageMult).
-                .append(new KeyedCodec<>("OutDamageScale", Codec.DOUBLE, false),
-                        (c, v) -> c.outDamageScale = v, c -> c.outDamageScale)
-                .documentation("How fast a mob's hit grows with difficulty: the extra fraction of its base hit"
-                        + " gained per unit of the shaped distance above difficulty 1. With OutDamageShape at 1.0"
-                        + " it is a plain per-point slope, so 0.25 means a mob at difficulty 5 hits for twice its"
-                        + " base; with a shape above 1.0 the same scale buys less early and more late.")
-                .add()
-                // The exponent of the outgoing-damage curve: 1.0 is a straight line.
-                .append(new KeyedCodec<>("OutDamageShape", Codec.DOUBLE, false),
-                        (c, v) -> c.outDamageShape = v, c -> c.outDamageShape)
-                .documentation("How the outgoing-damage curve bends. 1.0 is a straight line: every difficulty"
-                        + " point adds the same amount. Above 1.0 the curve starts gently and steepens, so a"
-                        + " low-difficulty mob hits a little harder than a plain one while a high-difficulty mob"
-                        + " hits a great deal harder; below 1.0 the reverse. It does not touch the tank axis.")
-                .add()
-                // The ceiling on the toughness the slope reaches, before the share turns it into health.
-                .append(new KeyedCodec<>("MaxEffectiveHpMult", Codec.DOUBLE, false),
-                        (c, v) -> c.maxEffectiveHpMult = v, c -> c.maxEffectiveHpMult)
-                .documentation("The most toughness the slope may reach, before VisibleHpShare turns it into"
-                        + " health. An affix's own extra health and a resistance affix come on top of it."
-                        + " Keep it well above where the curve lands at your highest difficulty, or every"
-                        + " tier ends up identical there.")
-                .add()
-                // Safety cap on the outgoing-damage multiplier the curve may reach.
-                .append(new KeyedCodec<>("MaxOutDamageMult", Codec.DOUBLE, false),
-                        (c, v) -> c.maxOutDamageMult = v, c -> c.maxOutDamageMult)
-                .documentation("The most times its base hit any mob may deal. The same advice: keep it well"
-                        + " above the curve's own top so the rarity ladder still means something there.")
-                .add()
-                .build();
-
-        @Nullable private Double effectiveHpPerPoint;
-        @Nullable private Double visibleHpShare;
-        @Nullable private Double outDamageScale;
-        @Nullable private Double outDamageShape;
-        @Nullable private Double maxEffectiveHpMult;
-        @Nullable private Double maxOutDamageMult;
-
-        @Nullable public Double getEffectiveHpPerPoint() { return effectiveHpPerPoint; }
-        @Nullable public Double getVisibleHpShare() { return visibleHpShare; }
-        @Nullable public Double getOutDamageScale() { return outDamageScale; }
-        @Nullable public Double getOutDamageShape() { return outDamageShape; }
-
-        @Nullable public Double getMaxEffectiveHpMult() { return maxEffectiveHpMult; }
-        @Nullable public Double getMaxOutDamageMult() { return maxOutDamageMult; }
-    }
-
-    /**
-     * The safety rails that are NOT the curve's shape: the floor under the health multiplier, the floor under
-     * the outgoing-damage multiplier, and the band the loot pass count stays in. Applied per axis after the
-     * affix deltas. Fed to {@code MobScaleFold.Clamps}. Every leaf is a NULLABLE wrapper so a preset overlay
-     * may partially fill the group.
-     */
-    public static final class Clamps {
-        public static final BuilderCodec<Clamps> CODEC = BuilderCodec.builder(Clamps.class, Clamps::new)
-                .append(new KeyedCodec<>("MinHpMult", Codec.DOUBLE, false),
-                        (c, v) -> c.minHpMult = v, c -> c.minHpMult)
-                .documentation("The least a mob's health may be scaled to, as a multiple of its base. Only an"
-                        + " affix with a negative health fraction can pull below 1.0, and never below this.")
-                .add()
-                .append(new KeyedCodec<>("MinOutDamageMult", Codec.DOUBLE, false),
-                        (c, v) -> c.minOutDamageMult = v, c -> c.minOutDamageMult)
-                .documentation("The least a mob's hit may be scaled to, as a multiple of its base hit.")
-                .add()
-                .append(new KeyedCodec<>("MinLootMult", Codec.DOUBLE, false),
-                        (c, v) -> c.minLootMult = v, c -> c.minLootMult)
-                .documentation("The fewest passes any death-loot block is rolled; a fraction is that chance of"
-                        + " one pass.")
-                .add()
-                .append(new KeyedCodec<>("MaxLootMult", Codec.DOUBLE, false),
-                        (c, v) -> c.maxLootMult = v, c -> c.maxLootMult)
-                .documentation("The most passes any death-loot block is rolled, whatever the rarity, variant"
-                        + " and affix multipliers come to. Raise it when a stacked tier should pay out more;"
-                        + " a boss carrying an overlay reaches the product of both loot multipliers.")
-                .add()
-                .build();
-
-        @Nullable private Double minHpMult;
-        @Nullable private Double minOutDamageMult;
-        @Nullable private Double minLootMult;
-        @Nullable private Double maxLootMult;
-
-        @Nullable public Double getMinHpMult() { return minHpMult; }
-        @Nullable public Double getMinOutDamageMult() { return minOutDamageMult; }
-        @Nullable public Double getMinLootMult() { return minLootMult; }
-        @Nullable public Double getMaxLootMult() { return maxLootMult; }
-    }
-
-    /**
      * A screen-anchored HUD overlay: enabled flag + named corner preset + pixel offsets. Positions
      * are the {@code ziggfreed-common ui/hud/HudPosition.parse} corner names (TOP_LEFT | TOP_CENTER | ... | BOTTOM_RIGHT).
      */
@@ -478,7 +386,7 @@ public final class MobScalingSettingsAsset
                 .append(new KeyedCodec<>("OffsetY", Codec.INTEGER, false),
                         (h, v) -> h.offsetY = v, h -> h.offsetY)
                 .add()
-                // Whether the zone-difficulty HUD shows the current native zone/biome location name line.
+                // Whether the zone card shows at all: the zone's name is what it says, so false hides the card.
                 // (Meaningful only on ZoneHud; InspectorHud has its own codec and never decodes this leaf.)
                 .append(new KeyedCodec<>("ShowLocationName", Codec.BOOLEAN, false),
                         (h, v) -> h.showLocationName = v, h -> h.showLocationName)

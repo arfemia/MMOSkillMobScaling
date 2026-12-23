@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import javax.annotation.Nonnull;
-import javax.annotation.Nullable;
 
 import com.google.gson.JsonObject;
 import com.hypixel.hytale.assetstore.event.LoadedAssetsEvent;
@@ -15,7 +14,6 @@ import com.hypixel.hytale.assetstore.map.DefaultAssetMap;
 import com.hypixel.hytale.builtin.tagset.config.NPCGroup;
 import com.hypixel.hytale.server.core.asset.type.entityeffect.config.EntityEffect;
 import com.hypixel.hytale.server.core.asset.type.item.config.ItemDropList;
-import com.hypixel.hytale.server.core.modules.entity.damage.ResistanceModifier;
 import com.hypixel.hytale.server.core.modules.interaction.interaction.config.RootInteraction;
 import com.hypixel.hytale.server.core.plugin.JavaPlugin;
 import com.hypixel.hytale.server.npc.NPCPlugin;
@@ -223,11 +221,12 @@ public final class MobScalingAssetRegistrar {
     }
 
     /**
-     * Fold the loaded settings store (the engine has already merged jar Default.json + Casual/Hardcore/
-     * Playtest + any external pack overlay by id, last-pack-wins) into {@link MobScalingConfig}. Passes
+     * Fold the loaded settings store (the engine has already merged the jar's presets + any
+     * external pack overlay by id, last-pack-wins) into {@link MobScalingConfig}. Passes
      * the WHOLE preset map (keyed by name): the config selects the ACTIVE preset to fold as the store
      * layer over the owner file, lists the presets for {@code /mobscaling preset}, and re-folds live on a
-     * swap. Does NOT skip the engine-base pack: the bundled assets ARE our defaults (mirrors Kweebec's
+     * swap. Then names every {@code Pace} number written out of range, in the owner's file and in each preset.
+     * Does NOT skip the engine-base pack: the bundled assets ARE our defaults (mirrors Kweebec's
      * preset fold).
      */
     static void onSettingsLoaded(
@@ -248,6 +247,7 @@ public final class MobScalingAssetRegistrar {
             } catch (Throwable ignored) {
                 // log-manager-less JVMs
             }
+            warnFindings(ScalingContentValidator.validateSettings(MobScalingConfig.getInstance().settingsLayers()));
         }
     }
 
@@ -356,13 +356,15 @@ public final class MobScalingAssetRegistrar {
      * <p>Findings are WARNINGS only - a dangling reference degrades (the content still rolls, it just
      * applies nothing), it never fails the load.
      *
-     * <p>The same moment names every setting an owner's file or a pack still carries that this mod no longer
-     * reads ({@link RetiredLeavesReport}), rewriting nothing. It reads the files themselves, so it reports the
-     * same whether the mod is enabled or not.
+     * <p>The same moment names a 1.x preset the owner's file still picks and the one in use for it
+     * ({@link MobScalingConfig#reportMovedPreset()}), and every setting an owner's file or a pack still carries that
+     * this mod no longer reads ({@link RetiredLeavesReport}), rewriting nothing. The latter reads the files
+     * themselves, so it reports the same whether the mod is enabled or not.
      */
     public static void runBootAudit() {
         PackDependencyAudit.run();
         validateReferences();
+        MobScalingConfig.getInstance().reportMovedPreset();
         reportRetiredLeaves();
     }
 
@@ -375,7 +377,6 @@ public final class MobScalingAssetRegistrar {
         }
     }
 
-
     /** Run the reference-existence sweep over every folded store, resolved against the LIVE asset maps. */
     private static void validateReferences() {
         try {
@@ -386,46 +387,10 @@ public final class MobScalingAssetRegistrar {
                     VariantConfig.getInstance().all().values(), resolvers));
             warnFindings(ScalingContentValidator.validateAffixReferences(
                     AffixConfig.getInstance().all().values(), resolvers));
-            warnFindings(ScalingContentValidator.validateAffixResistanceMirrors(
-                    AffixConfig.getInstance().all().values(), MobScalingAssetRegistrar::effectPercentResistance));
             warnFindings(ScalingContentValidator.validateCasterRosterReferences(
                     CasterRosterConfig.getInstance().all().values(), resolvers));
         } catch (Throwable t) {
             warnFindings(List.of("reference audit skipped: " + t));
-        }
-    }
-
-    /**
-     * The LARGEST percent {@code DamageResistance} amount the named {@code EntityEffect} grants across
-     * its causes (the number an affix's {@code FoldDeltas.ResistancePercent} mirrors); {@code 0.0} for an
-     * effect with no percent resistance; {@code null} when it cannot tell (the effect is missing, or the
-     * engine is absent), so the mirror check skips the affix rather than warning falsely.
-     */
-    @Nullable
-    private static Double effectPercentResistance(@Nonnull String effectId) {
-        try {
-            EntityEffect effect = EntityEffect.getAssetMap().getAsset(effectId);
-            if (effect == null) {
-                return null;
-            }
-            Map<?, ResistanceModifier[]> resistances = effect.getDamageResistanceValues();
-            double max = 0.0;
-            if (resistances != null) {
-                for (ResistanceModifier[] modifiers : resistances.values()) {
-                    if (modifiers == null) {
-                        continue;
-                    }
-                    for (ResistanceModifier modifier : modifiers) {
-                        if (modifier != null
-                                && modifier.getCalculationType() == ResistanceModifier.ResistanceCalculationType.PERCENT) {
-                            max = Math.max(max, modifier.getAmount());
-                        }
-                    }
-                }
-            }
-            return max;
-        } catch (Throwable t) {
-            return null;
         }
     }
 

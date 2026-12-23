@@ -236,7 +236,7 @@ public class MobScalingPlugin extends JavaPlugin {
         WorldEvictors.registerEvictor(world -> ZoneDifficultyResolver.get().onWorldRemoved(world.getName()));
         WorldEvictors.registerEvictor(world -> MobScalingConfig.getInstance().onWorldRemoved(world.getName()));
 
-        // Player-facing overlays: the zone-difficulty card + the crosshair mob inspector, driven by one
+        // Player-facing overlays: the zone card + the crosshair mob inspector, driven by one
         // per-player ticking system (lazy HUD install self-heals world-transfer teardown). Registered
         // even when both HUDs start config-disabled so /mobscaling hud ... on works without a restart;
         // a disabled tick is two boolean reads.

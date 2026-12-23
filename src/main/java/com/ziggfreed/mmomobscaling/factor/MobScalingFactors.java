@@ -50,7 +50,7 @@ public final class MobScalingFactors {
      * weakest authored tier, one more for each stronger tier. Numeric on purpose - it is the shape a
      * {@code Min:} gate ("elite or better") and a ladder floor both want, and it stays meaningful
      * when a pack adds a tier in the middle, because the ordering is derived from the tiers'
-     * authored strength rather than from a hardcoded list.
+     * authored {@code Rank} rather than from a hardcoded list.
      */
     public static final String MOB_RARITY_TIER = "mmomobscaling:mob_rarity_tier";
 
@@ -68,8 +68,8 @@ public final class MobScalingFactors {
     public static final String MOB_AFFIX = "mmomobscaling:mob_affix";
 
     /**
-     * The target's frozen difficulty: the one its health and damage read, the difficulty of the PLACE it spawned
-     * at (the zone floor and the distance ramp). Its rarity's premium on top of that is a separate reading
+     * The target's frozen difficulty: that of the PLACE it spawned at (the zone floor and the distance ramp), which
+     * decided what specials it could roll and moves none of its health or damage. Its rarity is a separate reading
      * ({@link #MOB_RARITY_TIER}), so content can gate on the place and on the tier independently.
      */
     public static final String MOB_DIFFICULTY = "mmomobscaling:mob_difficulty";
@@ -166,7 +166,7 @@ public final class MobScalingFactors {
         return 0.0;
     }
 
-    /** The target's frozen difficulty, the one its health and damage read. */
+    /** The target's frozen difficulty, the one its rarity, variant and affixes were rolled at. */
     @Nullable
     private static Double difficulty(@Nonnull FactorContext ctx) {
         MobScaleResult result = scaleOf(ctx);

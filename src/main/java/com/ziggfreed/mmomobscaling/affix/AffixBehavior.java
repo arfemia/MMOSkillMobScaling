@@ -6,8 +6,8 @@ import javax.annotation.Nullable;
 /**
  * A mod-side BEHAVIORAL affix descriptor: the per-hit policy the native engine has no data hook for. Per the
  * native-leverage audit, only genuinely per-hit-DEALT behavior stays mod-side (Vampiric lifesteal has no
- * native on-hit sensor; the Freezing on-hit TRIGGER is mod-side even though the slow it applies IS a native
- * {@code EntityEffect}). Everything data-shaped (Armored/Stalwart/Swift) is a pure native effect and needs
+ * native on-hit sensor; the Freezing and Venomous on-hit TRIGGERS are mod-side even though the slow and the poison
+ * they apply ARE native {@code EntityEffect}s). Everything data-shaped (Armored/Stalwart/Swift) is a pure native effect and needs
  * NO behavior.
  *
  * <p>This is a plain descriptor (id + kind + params), resolved by {@link AffixBehaviorRegistry}. The LIFESTEAL
@@ -29,12 +29,19 @@ public final class AffixBehavior {
     private final Kind kind;
     private final double magnitude;
     @Nullable private final String effectId;
+    @Nullable private final String sparedUnderEffectId;
 
     public AffixBehavior(@Nonnull String id, @Nonnull Kind kind, double magnitude, @Nullable String effectId) {
+        this(id, kind, magnitude, effectId, null);
+    }
+
+    public AffixBehavior(@Nonnull String id, @Nonnull Kind kind, double magnitude, @Nullable String effectId,
+            @Nullable String sparedUnderEffectId) {
         this.id = id;
         this.kind = kind;
         this.magnitude = magnitude;
         this.effectId = effectId;
+        this.sparedUnderEffectId = sparedUnderEffectId;
     }
 
     @Nonnull public String id() { return id; }
@@ -45,4 +52,7 @@ public final class AffixBehavior {
 
     /** APPLY_EFFECT_ON_HIT: the native {@code EntityEffect} id applied to the victim on hit. Null otherwise. */
     @Nullable public String effectId() { return effectId; }
+
+    /** APPLY_EFFECT_ON_HIT: the native {@code EntityEffect} id whose wearer is passed over. Null = no one is. */
+    @Nullable public String sparedUnderEffectId() { return sparedUnderEffectId; }
 }

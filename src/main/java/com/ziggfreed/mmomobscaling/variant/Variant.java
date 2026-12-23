@@ -8,6 +8,7 @@ import javax.annotation.Nullable;
 
 import com.ziggfreed.common.loot.LootRef;
 import com.ziggfreed.mmomobscaling.family.FamilyFilter;
+import com.ziggfreed.mmomobscaling.scaling.Step;
 
 /**
  * A resolved mob VARIANT: a family-flavored OVERLAY that stacks on top of a base rarity (the runtime model
@@ -16,9 +17,9 @@ import com.ziggfreed.mmomobscaling.family.FamilyFilter;
  *
  * <p>A variant is a SECOND, independent roll axis beside the {@link com.ziggfreed.mmomobscaling.rarity.Rarity}
  * ladder: a mob rolls its base rarity as before, then INDEPENDENTLY rolls at most one variant (family-gated).
- * The two compose - "Horrific Epic Spider" is an epic base + a horrific overlay. Like a rarity, a variant is a
- * multiplier on the DIFFICULTY the curve is evaluated at ({@link #difficultyMultiplier}; the fold multiplies
- * the rarity's and the variant's together), and a variant contributes its OWN affix slots + allow-list (so an
+ * The two compose - "Horrific Epic Spider" is an epic base + a horrific overlay. Like a rarity, a variant adds a
+ * fixed {@link #step} to the mob's health and hits (the rarity's and the variant's multiply together,
+ * {@code com.ziggfreed.mmomobscaling.scaling.MobStrength}), and it contributes its OWN affix slots + allow-list (so an
  * affix can be variant-exclusive via the affix's {@code AllowedVariants} gate - the transitive "spider-only
  * venom" pattern). A variant carries NO aura/body-tint of its own beyond a fallback (the RARITY owns the
  * single tint channel); its identity is the name decoration + its affix(es).
@@ -37,7 +38,7 @@ public record Variant(
         @Nonnull String displayNameKey,
         double chance,
         double minDifficulty,
-        double difficultyMultiplier,
+        @Nonnull Step step,
         double lootMult,
         int affixSlots,
         @Nonnull List<String> allowedAffixes,
@@ -61,9 +62,9 @@ public record Variant(
      * {@link #loot}).
      */
     public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nonnull Step step, double lootMult,
             int affixSlots, @Nonnull List<String> allowedAffixes) {
-        this(id, displayNameKey, chance, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, chance, minDifficulty, step, lootMult,
                 affixSlots, allowedAffixes, List.of("*"), null, "", FamilyFilter.ALLOW_ALL, null);
     }
 
@@ -72,10 +73,10 @@ public record Variant(
      * death loot (any base rarity, no aura, no {@link #loot}).
      */
     public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nonnull Step step, double lootMult,
             int affixSlots, @Nonnull List<String> allowedAffixes, @Nonnull String nameColor,
             @Nonnull FamilyFilter familyFilter) {
-        this(id, displayNameKey, chance, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, chance, minDifficulty, step, lootMult,
                 affixSlots, allowedAffixes, List.of("*"), null, nameColor, familyFilter, null);
     }
 
@@ -84,10 +85,10 @@ public record Variant(
      * but no death loot ({@link #loot} = none).
      */
     public Variant(@Nonnull String id, @Nonnull String displayNameKey, double chance, double minDifficulty,
-            double difficultyMultiplier, double lootMult,
+            @Nonnull Step step, double lootMult,
             int affixSlots, @Nonnull List<String> allowedAffixes, @Nonnull List<String> allowedRarities,
             @Nullable String auraEffectId, @Nonnull String nameColor, @Nonnull FamilyFilter familyFilter) {
-        this(id, displayNameKey, chance, minDifficulty, difficultyMultiplier, lootMult,
+        this(id, displayNameKey, chance, minDifficulty, step, lootMult,
                 affixSlots, allowedAffixes, allowedRarities, auraEffectId, nameColor,
                 familyFilter, null);
     }

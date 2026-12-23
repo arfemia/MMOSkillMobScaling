@@ -1,10 +1,11 @@
 {
   "Name": "DungeonOfFear_III",
   "Payload": {
-    "$Comment": "III keeps mob scaling on (I and II turn it off entirely), with distance escalation switched off. Floor is the difficulty its mobs start from, since the dungeon has no zone of its own to give one: raise it for tougher mobs, or set it to 1 for mobs with the health and damage they were made with. The contains pattern reaches a live instance world (named instance-<Name>-<uuid>, so the token sits mid-name), and the trailing '-' inside it is the delimiter the engine puts between the instance name and its id, so each of the three Dungeon of Fear rules matches exactly its own instance. Add \"GameplayConfig\": [\"YourKey\"] beside the pattern if your instance authors one - that axis outranks every name pattern and never changes when the instance is rebuilt.",
+    "$Comment": "III keeps mob scaling on (I and II turn it off entirely), with its own Pace: every mob here has twice the base game's health and hits half again as hard, whatever the server's Pace is. Set both numbers to 1 for mobs with the health and damage they were made with. Floor is the difficulty its rarities, variants, affixes and casters roll at, since the dungeon has no zone of its own to give one; it moves no mob's health or damage. Distance escalation is switched off. The contains pattern reaches a live instance world (named instance-<Name>-<uuid>, so the token sits mid-name), and the trailing '-' inside it is the delimiter the engine puts between the instance name and its id, so each of the three Dungeon of Fear rules matches exactly its own instance. Add \"GameplayConfig\": [\"YourKey\"] beside the pattern if your instance authors one - that axis outranks every name pattern and never changes when the instance is rebuilt.",
     "Where": {
       "Match": ["*dungeon_of_fear_iii-*"]
     },
+    "Pace": { "Health": 2.0, "Damage": 1.5 },
     "Difficulty": { "Floor": 30.0, "DistanceEscalation": { "Enabled": false } }
   }
 }

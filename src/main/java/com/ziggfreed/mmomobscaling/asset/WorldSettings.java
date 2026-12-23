@@ -10,6 +10,7 @@ import com.ziggfreed.common.world.WorldSelector;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Difficulty;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Hud;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.InspectorHud;
+import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Pace;
 import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
 
 /**
@@ -32,11 +33,13 @@ import com.ziggfreed.mmomobscaling.asset.MobScalingSettingsAsset.Party;
  *       pool-only BASE (a {@code Parent} target, never matched).</li>
  *   <li>{@code Enabled} - the per-world kill-switch (absorbs the removed hyMMO
  *       {@code WorldRules.MobScaling.Enabled}); {@code false} = no scaling in matching worlds.</li>
+ *   <li>{@code Pace} - REUSES the settings {@link Pace} codec: how strong every mob of this world is, in place of
+ *       the server's own numbers.</li>
  *   <li>{@code RaritySpawnChance} - the per-world rarity dial.</li>
  *   <li>{@code Difficulty} - REUSES the settings {@link Difficulty} codec: {@code Floor} (the
  *       world-baseline floor absorbing the removed {@code WorldRules.MobScaling.DifficultyFloor};
- *       lowest precedence under the zone/biome {@code Difficulty/*.json} mappings), caps,
- *       {@code DistanceEscalation}, {@code StatCurve}, {@code Clamps}.</li>
+ *       lowest precedence under the zone/biome {@code Difficulty/*.json} mappings), caps and
+ *       {@code DistanceEscalation}. It gates which specials may roll, never a mob's strength.</li>
  *   <li>{@code ZoneHud} / {@code InspectorHud} - REUSE the settings HUD codecs, every leaf
  *       per-world: {@code Enabled} (hide a HUD inside an instance), {@code Position} /
  *       {@code OffsetX} / {@code OffsetY}, the zone card's {@code ShowLocationName} and its two
@@ -65,15 +68,21 @@ public final class WorldSettings {
             .append(new KeyedCodec<>("Enabled", Codec.BOOLEAN, false),
                     (w, v) -> w.enabled = v, w -> w.enabled)
             .add()
+            // Per-world pace: how strong every mob here is, in place of the server's own numbers.
+            .append(new KeyedCodec<>("Pace", Pace.CODEC, false),
+                    (w, v) -> w.pace = v, w -> w.pace)
+            .documentation("How strong every monster of this world is, as a multiple of the base game's: its health"
+                    + " and its hits. It takes the place of the server's own Pace here; it does not multiply it.")
+            .add()
             // Per-world rarity spawn chance (overrides the global; clamped [0,1] at resolve).
             .append(new KeyedCodec<>("RaritySpawnChance", Codec.DOUBLE, false),
                     (w, v) -> w.raritySpawnChance = v, w -> w.raritySpawnChance)
             .add()
-            // Per-world difficulty group: Floor (world baseline) + caps + escalation + stat curve.
+            // Per-world difficulty group: Floor (world baseline) + caps + escalation.
             .append(new KeyedCodec<>("Difficulty", Difficulty.CODEC, false),
                     (w, v) -> w.difficulty = v, w -> w.difficulty)
             .add()
-            // Per-world zone-difficulty HUD overlay (every leaf).
+            // Per-world zone HUD overlay (every leaf).
             .append(new KeyedCodec<>("ZoneHud", Hud.CODEC, false),
                     (w, v) -> w.zoneHud = v, w -> w.zoneHud)
             .add()
@@ -93,6 +102,7 @@ public final class WorldSettings {
 
     @Nullable private WorldSelector where;
     @Nullable private Boolean enabled;
+    @Nullable private Pace pace;
     @Nullable private Double raritySpawnChance;
     @Nullable private Difficulty difficulty;
     @Nullable private Hud zoneHud;
@@ -105,6 +115,7 @@ public final class WorldSettings {
 
     @Nullable public WorldSelector getWhere() { return where; }
     @Nullable public Boolean getEnabled() { return enabled; }
+    @Nullable public Pace getPace() { return pace; }
     @Nullable public Double getRaritySpawnChance() { return raritySpawnChance; }
     @Nullable public Difficulty getDifficulty() { return difficulty; }
     @Nullable public Hud getZoneHud() { return zoneHud; }

@@ -81,23 +81,41 @@ public final class RetiredLeavesReport {
 
     private static final Set<Kind> SETTINGS_AND_WORLDS = EnumSet.of(Kind.SETTINGS, Kind.WORLD);
 
-    private static final String TANK_CURVE = "Difficulty.StatCurve.EffectiveHpPerPoint with VisibleHpShare";
+    /** Follows a replacement in another unit: a curve's number means nothing to a flat multiplier. */
+    private static final String BY_HAND = " (set it by hand, since no number carries over)";
+    private static final String PACE_HEALTH = "Pace.Health" + BY_HAND;
+    private static final String PACE_DAMAGE = "Pace.Damage" + BY_HAND;
 
     /** The retired settings the boot report names. */
     static final List<Row> TABLE = List.of(
-            new Row(SETTINGS_AND_WORLDS, "Intensity", TANK_CURVE + " for health, and Difficulty.StatCurve.OutDamageScale"
-                    + " with OutDamageShape for damage, set by hand since no number carries over"),
-            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.HpPerPoint", TANK_CURVE),
-            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.InDamageReductionPerPoint", TANK_CURVE),
-            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.OutDamagePerPoint",
-                    "Difficulty.StatCurve.OutDamageScale with OutDamageShape (at a shape of 1.0 the scale is the old number)"),
-            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MaxHpMult", "Difficulty.StatCurve.MaxEffectiveHpMult"),
-            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MinInDamageMult",
-                    "Difficulty.StatCurve.MaxEffectiveHpMult"),
+            new Row(SETTINGS_AND_WORLDS, "Intensity", "Pace.Health and Pace.Damage" + BY_HAND),
+            // The curves over the place's difficulty: a mob is the base game's times Pace wherever it spawns.
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.HpPerPoint", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.InDamageReductionPerPoint", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.OutDamagePerPoint", PACE_DAMAGE),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MaxHpMult", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MinInDamageMult", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.EffectiveHpPerPoint", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.VisibleHpShare", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MaxEffectiveHpMult", PACE_HEALTH),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.OutDamageScale", PACE_DAMAGE),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.OutDamageShape", PACE_DAMAGE),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.StatCurve.MaxOutDamageMult", PACE_DAMAGE),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MinHpMult", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MinOutDamageMult", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MinLootMult", null),
+            new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MaxLootMult", null),
+            new Row(EnumSet.of(Kind.RARITY), "DifficultyMultiplier",
+                    "Step.Health and Step.Hits for its strength and Rank for its place on the ladder" + BY_HAND),
+            new Row(EnumSet.of(Kind.VARIANT), "DifficultyMultiplier", "Step.Health and Step.Hits" + BY_HAND),
             // Scaling changes no hit a mob takes: what its health bar shows is what there is to get through.
             new Row(SETTINGS_AND_WORLDS, "Difficulty.Clamps.MaxInDamageMult", null),
-            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.InDamage",
-                    "FoldDeltas.Hp to make the mob take longer or shorter to kill, set by hand since no number carries over"),
+            // A trait adds nothing to a mob's own numbers: what it does is its effect's and its behaviour's.
+            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.InDamage", null),
+            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.Hp", null),
+            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.OutDamage", null),
+            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.LootBonus", null),
+            new Row(EnumSet.of(Kind.AFFIX), "FoldDeltas.ResistancePercent", null),
             new Row(EnumSet.of(Kind.SETTINGS), "PresetMode", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.AllowDifficultyIncreaseOnPartyJoin", null),
             new Row(SETTINGS_AND_WORLDS, "OpenWorld.LateArrivalBumpFactor", null),

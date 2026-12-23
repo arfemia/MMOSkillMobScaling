@@ -37,12 +37,20 @@
       "Heading": "mmomobscaling.form.variant.heading.strength",
       "Fields": [
         {
-          "Path": "DifficultyMultiplier",
+          "Path": "Step.Health",
           "Kind": "Number",
-          "Label": "mmomobscaling.form.variant.difficulty_mult",
-          "Hint": "mmomobscaling.form.variant.difficulty_mult.hint",
-          "Min": 0.01,
-          "Max": 100
+          "Label": "mmomobscaling.form.variant.step_health",
+          "Hint": "mmomobscaling.form.variant.step_health.hint",
+          "Min": 0.25,
+          "Max": 10
+        },
+        {
+          "Path": "Step.Hits",
+          "Kind": "Number",
+          "Label": "mmomobscaling.form.variant.step_hits",
+          "Hint": "mmomobscaling.form.variant.step_hits.hint",
+          "Min": 0.25,
+          "Max": 10
         },
         {
           "Path": "Multipliers.Loot",

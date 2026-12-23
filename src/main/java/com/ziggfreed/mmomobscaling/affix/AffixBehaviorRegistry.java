@@ -17,12 +17,12 @@ import com.ziggfreed.common.health.HealthUtil;
 
 /**
  * The registry of mod-side {@link AffixBehavior}s, keyed by lowercase behavior id (the affix's
- * {@code BehaviorId}). The two MVP builtins register at class init; a new behavioral affix is one
+ * {@code BehaviorId}). The builtins register at class init; a new behavioral affix is one
  * {@link #register} call. {@code event/MobScalingOnHitSystem} reads these off a scaled attacker on every hit that
  * lands.
  *
- * <p>Behavioral params are mod POLICY (the audit keeps Vampiric/Freezing on-hit logic mod-side), so the
- * lifesteal fraction + slow effect id live here, not in pack JSON; a future enhancement can promote them to
+ * <p>Behavioral params are mod POLICY (the audit keeps the on-hit logic mod-side), so the
+ * lifesteal fraction + the on-hit effect ids live here, not in pack JSON; a future enhancement can promote them to
  * asset fields if pack authors need to tune them.
  */
 public final class AffixBehaviorRegistry {
@@ -58,6 +58,10 @@ public final class AffixBehaviorRegistry {
         register(new AffixBehavior("vampiric", AffixBehavior.Kind.LIFESTEAL, 0.02, null));
         // Freezing: on a hit dealt, apply the native slow EntityEffect to the victim (the slow itself is pure data).
         register(new AffixBehavior("freezing", AffixBehavior.Kind.APPLY_EFFECT_ON_HIT, 0.0, "Mmoscaling_Affix_Freezing_Slow"));
+        // Venomous: a hit dealt poisons the victim with the base game's own poison, and spares one the base game's
+        // Antidote protects, as a vanilla spider's bite does.
+        register(new AffixBehavior("venomous", AffixBehavior.Kind.APPLY_EFFECT_ON_HIT, 0.0,
+                "Ability_Poison_Stack_A", "Antidote"));
     }
 
     /** Register (or replace) a behavior; keyed by lowercase id. */

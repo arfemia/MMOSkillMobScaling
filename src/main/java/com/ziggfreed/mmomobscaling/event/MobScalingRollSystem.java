@@ -1,6 +1,7 @@
 package com.ziggfreed.mmomobscaling.event;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
@@ -13,6 +14,9 @@ import com.hypixel.hytale.component.CommandBuffer;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.component.Store;
+import com.hypixel.hytale.component.dependency.Dependency;
+import com.hypixel.hytale.component.dependency.Order;
+import com.hypixel.hytale.component.dependency.SystemDependency;
 import com.hypixel.hytale.component.query.Query;
 import com.hypixel.hytale.component.system.tick.EntityTickingSystem;
 import com.hypixel.hytale.math.util.ChunkUtil;
@@ -24,6 +28,7 @@ import com.hypixel.hytale.server.core.modules.entity.component.PersistentDisplay
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
+import com.hypixel.hytale.server.npc.NPCPlugin;
 import com.hypixel.hytale.server.npc.components.SpawnMarkerReference;
 import com.hypixel.hytale.server.npc.components.NPCComponent;
 import com.hypixel.hytale.server.spawning.spawnmarkers.SpawnMarkerEntity;
@@ -41,8 +46,8 @@ import com.ziggfreed.mmomobscaling.i18n.MobScalingTextUtil;
 import com.ziggfreed.mmomobscaling.rarity.Rarity;
 import com.ziggfreed.mmomobscaling.rarity.RarityRoster;
 import com.ziggfreed.mmomobscaling.roster.Rosters;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
+import com.ziggfreed.mmomobscaling.scaling.MobStrength;
 import com.ziggfreed.mmomobscaling.variant.Variant;
 import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
 
@@ -68,10 +73,9 @@ import com.ziggfreed.mmomobscaling.world.ZoneDifficultyResolver;
  * back the scale his fight's engage gave him instead of being stripped.
  *
  * <p>What the roll decides: the same {@code SplitMix64} seed off the entity's uuid and the world seed, the
- * same rosters, the same family and pool gates, the same fold; a given mob at a given difficulty gets the
- * same result. The picks and the fold read the one difficulty of the place. What moves against the spawn hook
- * is WHEN: the
- * {@link ScaledMobComponent} stamp, the display-name decoration, the HP reconcile, the aura and affix
+ * same rosters, the same family and pool gates; a given mob at a given difficulty gets the same result. The picks
+ * read the place's difficulty; the strength is the world's pace times the steps of what was picked
+ * ({@link MobStrength}). What moves against the spawn hook is WHEN: the {@link ScaledMobComponent} stamp, the display-name decoration, the HP reconcile, the aura and affix
  * effects and the caster kit all land on the first tick after the add rather than inside it. The one
  * visible artefact is that a freshly spawned mob enters the world at its base maximum health and is
  * reconciled to its scaled maximum a tick later (the first apply heals to the new max).
@@ -98,8 +102,23 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     @Nonnull
     private final ComponentType<EntityStore, NPCComponent> npcType = NPCComponent.getComponentType();
 
+    /**
+     * Before the engine's NPC health regeneration: a mob read back from a save has its role's own maximum until this
+     * system writes, and a step of regeneration is a share of the maximum it finds, so the first one after a load is
+     * taken on the scaled one.
+     */
+    @Nonnull
+    private final Set<Dependency<EntityStore>> dependencies = Set.of(
+            new SystemDependency<>(Order.BEFORE, NPCPlugin.NPCEntityRegenerateStatsSystem.class));
+
     @Nonnull
     private final Query<EntityStore> query = pendingType;
+
+    @Nonnull
+    @Override
+    public Set<Dependency<EntityStore>> getDependencies() {
+        return dependencies;
+    }
 
     @Nonnull
     @Override
@@ -192,9 +211,9 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
     }
 
     /**
-     * The roll itself, on the place's one difficulty: it picks the rarity, the variant and the affixes and gates
-     * their bands, the fold reads it for the mob's health and damage, and the stamp carries it (the caster arm
-     * gates on it).
+     * The roll itself. The place's one difficulty picks the rarity, the variant and the affixes and gates their
+     * bands, and the stamp carries it (the caster arm gates on it); it never moves the mob's health or damage, which
+     * are the world's pace times the steps of what was picked.
      */
     private void roll(@Nonnull Store<EntityStore> store, @Nonnull Ref<EntityStore> ref,
             @Nonnull CommandBuffer<EntityStore> cb, @Nonnull NPCComponent npc, @Nonnull World world, byte scope) {
@@ -236,11 +255,8 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         List<Affix> affixes = Rosters.affix().pick(difficulty, rarity, variant,
                 spawn.getExtraAffixSlots(), a -> spawn.isAffixAllowed(a.id()), rng);
 
-        // The fold evaluates the curve at the place's difficulty times the rarity's and variant's
-        // DifficultyMultiplier; the result carries the place's own (what the inspector, the mob_difficulty
-        // factor and the caster arm read).
-        MobScaleResult result = MobScaleFold.fold(rarity, variant, affixes, difficulty, scope,
-                spawn.statCurveModel(), spawn.clampsModel());
+        // The place's difficulty only rides along on the result (the mob_difficulty factor and the caster arm read it).
+        MobScaleResult result = MobStrength.of(spawn.pace(), rarity, variant, affixes, difficulty, scope);
         // IDEMPOTENT stamp (putComponent, never addComponent), deferred through the command buffer so the
         // archetype move lands after this tick's iteration.
         cb.putComponent(ref, scaledType, new ScaledMobComponent(result));
@@ -258,7 +274,7 @@ public final class MobScalingRollSystem extends EntityTickingSystem<EntityStore>
         // HP: RECONCILE the mmoscaling_hp MAX amount to the fresh hpMult on the live stat map: the health the
         // multiplier adds to (or takes off) what every other flat modifier makes, so another mod's own multiplier
         // multiplies with it. hpMult==1 removes any prior modifier; a shrink auto-clamps current HP; the first
-        // apply heals to the new max. This is the place's health; the party joins later through
+        // apply heals to the new max. This is the mob's own health; the party joins later through
         // scaled.healthMult().
         HealthUtil.reconcileMaxHealthAdditive(store, ref, result.hpMult(), MobScalingSpawnHook.HP_KEY);
 

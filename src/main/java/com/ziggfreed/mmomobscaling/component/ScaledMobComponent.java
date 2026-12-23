@@ -1,5 +1,7 @@
 package com.ziggfreed.mmomobscaling.component;
 
+import java.util.List;
+
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
@@ -7,8 +9,9 @@ import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.ziggfreed.mmomobscaling.MobScalingPlugin;
-import com.ziggfreed.mmomobscaling.scaling.MobScaleFold;
 import com.ziggfreed.mmomobscaling.scaling.MobScaleResult;
+import com.ziggfreed.mmomobscaling.scaling.MobStrength;
+import com.ziggfreed.mmomobscaling.scaling.Pace;
 
 /**
  * The FROZEN per-mob scaling data, stamped once at spawn by {@code MobScalingSpawnHook} and read (never
@@ -93,7 +96,7 @@ public final class ScaledMobComponent implements Component<EntityStore> {
 
     @Nonnull
     private static MobScaleResult unscaled() {
-        return MobScaleFold.plain(0.0, MobScaleResult.SCOPE_HOSTILE, MobScaleFold.DifficultyStatCurve.NONE);
+        return MobStrength.of(Pace.BASE_GAME, null, null, List.of(), 0.0, MobScaleResult.SCOPE_HOSTILE);
     }
 
     @Nonnull
@@ -127,8 +130,8 @@ public final class ScaledMobComponent implements Component<EntityStore> {
     }
 
     /**
-     * The health multiplier this mob's maximum health carries in all: the place's ({@link MobScaleResult#hpMult()})
-     * times its party's ({@link #partyHealthMult()}). What the {@code mmoscaling_hp} reconcile writes once the party
+     * The health multiplier this mob's maximum health carries in all: the roll's ({@link MobScaleResult#hpMult()},
+     * Pace times its tier's and its variant's steps) times its party's ({@link #partyHealthMult()}). What the {@code mmoscaling_hp} reconcile writes once the party
      * is counted.
      */
     public double healthMult() {

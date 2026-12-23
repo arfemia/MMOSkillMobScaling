@@ -35,6 +35,8 @@ public final class MobScalingOwnerWriter {
     // Top-level leaves.
     private static final String ENABLED = "Enabled";
     private static final String ACTIVE_PRESET = "ActivePreset";
+    private static final String PACE_HEALTH = "Pace.Health";
+    private static final String PACE_DAMAGE = "Pace.Damage";
     // Difficulty group (nested DistanceEscalation).
     private static final String ESC_ENABLED = "Difficulty.DistanceEscalation.Enabled";
     // ZoneHud group.
@@ -97,7 +99,19 @@ public final class MobScalingOwnerWriter {
     // ---------------------------------------------------------------------
 
     public static boolean saveEnabled(boolean v) { return saveLeaf(ENABLED, v); }
-    public static boolean saveActivePreset(@Nonnull String name) { return saveLeaf(ACTIVE_PRESET, name); }
+
+    /**
+     * Persist the active preset and take the owner's own {@code Pace} numbers out in the same write: the owner's file
+     * wins over a preset, and a preset is a pace, so with them in place picking one would change nothing.
+     */
+    public static boolean saveActivePreset(@Nonnull String name) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put(ACTIVE_PRESET, name);
+        m.put(PACE_HEALTH, null);
+        m.put(PACE_DAMAGE, null);
+        return saveLeaves(m);
+    }
+
     public static boolean saveEscalationEnabled(boolean v) { return saveLeaf(ESC_ENABLED, v); }
 
     // ---------------------------------------------------------------------
