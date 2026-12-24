@@ -4,8 +4,8 @@
 # so a key found here never means MMO Skill Tree is installed.
 
 # How hard each land is for a trained fighter, one word per land file (the land's id in lower case).
-land.emerald_wilds = Лёгкая
-land.howling_sands = Сложная
-land.whisperfrost_frontiers = Суровая
-land.devastated_lands = Смертельная
-land.oceans = Лёгкая
+land.emerald_wilds = Легко
+land.howling_sands = Сложно
+land.whisperfrost_frontiers = Сурово
+land.devastated_lands = Смертельно
+land.oceans = Легко

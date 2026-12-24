@@ -138,7 +138,7 @@ ui.global.party_header = Gruppengröße
 ui.global.party_enabled = Gruppenskalierung
 ui.global.party_boss_per_player = Boss-Gesundheit pro zusätzlichem Spieler
 ui.global.party_boss_most = Höchstzahl Spieler, die für einen Boss zählen
-ui.lands.note = Jedes Land legt fest, wie oft seine Monster besondere sind und wie sich die Stufen darauf verteilen. Ein leeres Feld behält, was das Land mitbringt. Ein Ort ohne Land folgt Emerald Wilds.
+ui.lands.note = Jedes Land legt fest, wie oft seine Monster besondere sind und wie sich die Stufen darauf verteilen. Ein leeres Feld behält, was das Land mitbringt. Ein Ort ohne Land folgt der Smaragdwildnis.
 ui.lands.empty = Keine Länder geladen. Sie werden beim Serverstart geladen, wenn die Skalierung an ist.
 ui.lands.off = Besondere Monster sind auf dem Reiter Global ausgeschaltet, daher warten diese Zahlen, bis du sie anschaltest.
 ui.lands.chance = Chance auf besondere Monster
@@ -201,7 +201,7 @@ ui.world.pool_affixes_deny = Verbotene Affixe
 ui.world.pool_extra_slots = Zusätzliche Affix-Plätze
 ui.world.zone_hud_header = Zonen-HUD
 ui.world.inspector_hud_header = Inspektor-HUD
-ui.world.hint = Ein leeres Feld oder Erben folgt der übergeordneten Datei, dann der globalen Einstellung; eine leere Chance auf besondere Monster folgt dem Land. Die eigenen Stufen einer Welt legst du in ihrer Datei unter Stufen fest. Erlaubnis- und Verbotslisten sind IDs, durch Kommas getrennt, und Verbieten gewinnt.
+ui.world.hint = Ein leeres Feld oder Erben folgt der übergeordneten Datei, dann der globalen Einstellung; eine leere Chance auf besondere Monster folgt dem Land. Die eigenen Stufen einer Welt legst du in ihrer Datei unter Tiers fest. Erlaubnis- und Verbotslisten sind IDs, durch Kommas getrennt, und Verbieten gewinnt.
 # Appended to a blank/Inherit field's hint (a computed line, {value} is DATA); shows what it currently
 # resolves to (the parent file, then the global setting) so a blank field is never a mystery.
 ui.world.inherits = Erbt von: {value}

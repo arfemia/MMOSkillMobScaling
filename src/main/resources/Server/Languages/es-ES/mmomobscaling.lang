@@ -203,7 +203,7 @@ ui.world.pool_affixes_deny = Afijos denegados
 ui.world.pool_extra_slots = Espacios de afijo adicionales
 ui.world.zone_hud_header = HUD de Zona
 ui.world.inspector_hud_header = HUD de Inspector
-ui.world.hint = Un campo en blanco o Heredar sigue al archivo padre y después al ajuste global; una probabilidad de monstruo especial en blanco sigue a la tierra. Fija los niveles propios de un mundo en su archivo, en Niveles. Las listas de permitidos y denegados son ids separados por comas, y denegar gana.
+ui.world.hint = Un campo en blanco o Heredar sigue al archivo padre y después al ajuste global; una probabilidad de monstruo especial en blanco sigue a la tierra. Fija los niveles propios de un mundo en su archivo, en Tiers. Las listas de permitidos y denegados son ids separados por comas, y denegar gana.
 # Se añade a la sugerencia de un campo en blanco/Heredar (una línea calculada, {value} es DATOS); muestra lo que actualmente
 # se resuelve en (el archivo padre, luego el ajuste global) para que un campo en blanco nunca sea un misterio.
 ui.world.inherits = Hereda: {value}

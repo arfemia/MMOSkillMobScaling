@@ -32,6 +32,9 @@ Update 8 (0.8.x) server, not Update 7. It is loaded before this mod:
   a fight, which world a file applies to and what MMO Skill Tree's talent trees can grant, and it
   draws the settings page.
 
+An existing singleplayer world leaves a newly added mod off until you tick it in the world's Mods tab; a
+dedicated server turns it on by itself.
+
 MMO Skill Tree is optional. With it installed, kill XP follows a monster's health, caster rosters can
 cast its abilities, monsters of the later lands have more health and hit harder, and four more wards
 turn up.
