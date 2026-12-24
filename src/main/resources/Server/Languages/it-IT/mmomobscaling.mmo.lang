@@ -1,0 +1,11 @@
+# Ziggfreed's Mob Scaling - en-US, the words that only mean something beside MMO Skill Tree. The engine derives the
+# "mmomobscaling.mmo." namespace from THIS file's name, so keys here are UNPREFIXED
+# (land.howling_sands -> mmomobscaling.mmo.land.howling_sands). The file loads on every server, that mod or not,
+# so a key found here never means MMO Skill Tree is installed.
+
+# How hard each land is for a trained fighter, one word per land file (the land's id in lower case).
+land.emerald_wilds = Mite
+land.howling_sands = Dura
+land.whisperfrost_frontiers = Aspra
+land.devastated_lands = Letale
+land.oceans = Mite
