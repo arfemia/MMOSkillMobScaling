@@ -68,6 +68,8 @@ Every file the mod reads, and how to change its boss and excluded mob lists, is 
 2. Drop `MmoMobScaling-<version>.jar` into your server's `Mods/` folder.
 3. Start the server.
 
+In singleplayer, a world you already made needs one more click: switch the new jars on in that world's Mods tab. Hytale leaves a newly added mod off there, and a dedicated server switches it on itself.
+
 ## Links & Support
 
 - Works with: [MMO Skill Tree](https://www.curseforge.com/hytale/mods/mmo-skill-tree)

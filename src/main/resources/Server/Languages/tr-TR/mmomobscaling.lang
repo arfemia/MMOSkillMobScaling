@@ -200,7 +200,7 @@ ui.world.pool_affixes_deny = Reddedilen affixler
 ui.world.pool_extra_slots = Ek affix yuvaları
 ui.world.zone_hud_header = Bölge HUD'u
 ui.world.inspector_hud_header = İnceleme HUD'u
-ui.world.hint = Boş bir alan ya da Devral önce üst dosyayı, sonra genel ayarı izler; boş bir özel canavar şansı diyarı izler. Bir dünyanın kendi kademelerini dosyasında, Kademeler altında ayarla. İzin ve ret listeleri virgülle ayrılmış kimliklerdir ve ret kazanır.
+ui.world.hint = Boş bir alan ya da Devral önce üst dosyayı, sonra genel ayarı izler; boş bir özel canavar şansı diyarı izler. Bir dünyanın kendi kademelerini dosyasında, Tiers altında ayarla. İzin ve ret listeleri virgülle ayrılmış kimliklerdir ve ret kazanır.
 # Appended to a blank/Inherit field's hint (a computed line, {value} is DATA); shows what it currently
 # resolves to (the parent file, then the global setting) so a blank field is never a mystery.
 ui.world.inherits = Devralıyor: {value}
